@@ -3,5 +3,10 @@
     "date": "2026-11-26T12:05:00Z",
     "title": "Gates loosened: 5m move 0.5% -> 0.25%, 24h liquidity 50M -> 25M USDT",
     "detail": "Recorded from the scanner's configured_gates. Add one entry per config change (date in UTC, a short title). The Insights page compares alerts before and after each date."
+  },
+  {
+    "date": "2026-11-29T13:00:00Z",
+    "title": "5m volume-spike floor 1.2 -> 1.5",
+    "detail": "Config-only change (scanner commit 219b63c). Dashboard proposal: would have removed 6 losers and lost 0 winners on 108 alerts."
   }
 ]
