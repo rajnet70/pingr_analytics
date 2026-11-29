@@ -12,6 +12,7 @@ import base64
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from streamlit_autorefresh import st_autorefresh
+import pingr_data as pdata
 
 st.set_page_config(page_title="Pingr Analytics", page_icon="📊", layout="wide")
 
@@ -143,8 +144,12 @@ R2_FILE_URL = f"{R2_WORKER_URL}/dashboard/file"
 
 @st.cache_data(ttl=60, show_spinner=False)
 def r2_archive_index():
-    # Dashboard view is restricted to today's Pakistan-local R2 folder.
-    target_date = datetime.now(ZoneInfo("Asia/Karachi")).date()
+    """List every compressed archive under pingr/logs/ (cheap JSON pages).
+
+    No date filtering happens here: pingr_data.build_items keeps files stamped
+    after 27 Nov 2026 00:00 Pakistan time, and days are assigned later by the
+    event timestamp (not by the UTC folder name).
+    """
     objects = []
     cursor = None
     seen_cursors = set()
@@ -167,21 +172,10 @@ def r2_archive_index():
         seen_cursors.add(next_cursor)
         cursor = next_cursor
 
-    # Include compressed JSONL archives from 27 Nov 2026 onwards.
-    # Expected R2 key layout: pingr/logs/YYYY/MM/DD/<archive>.gz
     archives = []
     for item in objects:
         key = item.get("key", "").lstrip("/")
         if not key.lower().endswith(".gz") or not key.startswith("pingr/logs/"):
-            continue
-        parts = key.split("/")
-        if len(parts) < 5:
-            continue
-        try:
-            folder_date = datetime.strptime("/".join(parts[2:5]), "%Y/%m/%d").date()
-        except ValueError:
-            continue
-        if folder_date != target_date:
             continue
         archives.append({
             "key": item["key"],
@@ -193,9 +187,6 @@ def r2_archive_index():
     return archives, last_run
 
 def load_archive():
-    # Return only the paginated object index. File contents are fetched and parsed
-    # sequentially below so multiple large decompressed archives are never resident
-    # in Streamlit memory at the same time.
     objects, last_run = r2_archive_index()
     latest = max((item.get("uploaded") or item["name"] for item in objects), default="Not available")
     return objects, {
@@ -207,69 +198,32 @@ def load_archive():
         "objects": objects
     }
 
-def parse_r2_archives(objects):
-    per_file = {}
-    all_records = []
-    errors = []
-    seen_global = set()
-    duplicate_count = 0
-    loaded_count = 0
-    latest_name = None
-    latest_rows = []
+@st.cache_resource
+def get_store():
+    """One summary per closed archive file, kept for the life of the app process."""
+    store = pdata.SummaryStore()
+    store.scope_cache = {}
+    return store
 
-    for item in objects:
-        rows = []
-        try:
-            response = requests.get(
-                R2_FILE_URL,
-                params={"key": item["key"]},
-                timeout=(15, 180),
-                stream=True
-            )
-            response.raise_for_status()
-            # Worker response is JSONL. Iterate lines from the response body,
-            # parse each record, then release the response before next object.
-            for line_no, raw_line in enumerate(response.iter_lines(), 1):
-                if not raw_line:
-                    continue
-                try:
-                    obj = json.loads(raw_line.decode("utf-8-sig", errors="replace"))
-                    if not isinstance(obj, dict):
-                        raise ValueError("JSON line is not an object")
-                    fingerprint = hashlib.sha256(
-                        json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str).encode()
-                    ).hexdigest()
-                    if fingerprint in seen_global:
-                        duplicate_count += 1
-                        continue
-                    seen_global.add(fingerprint)
-                    record = dict(obj)
-                    record["_source_file"] = item["name"]
-                    record["_line"] = line_no
-                    all_records.append(record)
-                    rows.append(record)
-                except Exception as exc:
-                    errors.append({"file": item["name"], "line": line_no, "error": str(exc)})
-            response.close()
-            loaded_count += 1
-            latest_name = item["name"]
-            latest_rows = rows
-        except Exception as exc:
-            errors.append({"file": item["name"], "line": 0, "error": f"{type(exc).__name__}: {exc}"})
-            try:
-                response.close()
-            except Exception:
-                pass
-
-    if latest_name is not None:
-        per_file[latest_name] = latest_rows
-    return per_file, all_records, errors, duplicate_count, loaded_count
+def fetch_lines(key):
+    """Stream one decompressed archive from the Worker, line by line."""
+    response = requests.get(R2_FILE_URL, params={"key": key}, timeout=(15, 180), stream=True)
+    try:
+        response.raise_for_status()
+        for raw_line in response.iter_lines():
+            yield raw_line
+    finally:
+        response.close()
 
 today_label = datetime.now(ZoneInfo("Asia/Karachi")).strftime("%d %b %Y")
 control_left, control_right = st.columns([1, 5])
 with control_left:
     if st.button("↻  Refresh archive", use_container_width=True):
         st.cache_data.clear()
+        _store = get_store()
+        _store.attempts.clear()       # give previously failed files another chance
+        _store.failures.clear()
+        _store.scope_cache.clear()
         st.rerun()
 with control_right:
     st.markdown(
@@ -334,6 +288,17 @@ def ncol(df, name):
     if name not in df.columns:
         return pd.Series(index=df.index, dtype="float64")
     return pd.to_numeric(df[name], errors="coerce")
+
+
+def pattern_compact_volume(value):
+    value = float(value)
+    if abs(value) >= 1_000_000_000:
+        return f"{value / 1_000_000_000:.2f}B"
+    if abs(value) >= 1_000_000:
+        return f"{value / 1_000_000:.1f}M"
+    if abs(value) >= 1_000:
+        return f"{value / 1_000:.1f}K"
+    return f"{value:.0f}"
 
 
 def metric_row(items):
@@ -665,39 +630,78 @@ if not archive_objects:
     st.warning("No compressed JSONL log files were found in the R2 archive.")
     st.stop()
 
-with st.spinner(f"Processing {len(archive_objects):,} R2 archive files sequentially…"):
-    per_file, combined_rows, errors, duplicate_count, loaded_count = parse_r2_archives(archive_objects)
+# ---- Scope: one Pakistan day, or every day accumulated -------------------------
+store = get_store()
+items_all = pdata.build_items(archive_objects)
+if not items_all:
+    st.warning("No archive files from 27 Nov 2026 (Pakistan time) onwards were found yet.")
+    st.stop()
+days_available = pdata.available_days(items_all)
+ALL_DAYS = "All days · accumulated"
+scope_options = [d.isoformat() for d in reversed(days_available)] + [ALL_DAYS]
+scope_col, scope_info_col = st.columns([2, 5])
+with scope_col:
+    scope_choice = st.selectbox(
+        "View", scope_options, key="pingr_scope",
+        format_func=lambda v: v if v == ALL_DAYS else datetime.fromisoformat(v).strftime("%a %d %b %Y") + " (PKT day)",
+        help="Pick one Pakistan-time day, or accumulate every day from 27 Nov.")
+scope_day = None if scope_choice == ALL_DAYS else datetime.fromisoformat(scope_choice).date()
+scope_items = items_all if scope_day is None else pdata.items_for_day(items_all, scope_day)
+
+# Load a few not-yet-cached files per run (newest first) so the page shows data
+# immediately and fills in; each closed file is parsed once and kept as a tiny summary.
+load_order = sorted(scope_items, key=lambda i: i["stamp"], reverse=True)
+files_remaining = pdata.load_pending(store, load_order, fetch_lines, max_files=4, workers=3)
+failed_files = store.failed_items(scope_items)
+errors = [{"file": k.rsplit("/", 1)[-1], "line": 0, "error": e} for k, e in failed_files]
+loaded_count = len(store.summaries(scope_items))
 archive_status["loaded"] = loaded_count
 archive_status["errors"] = errors
+with scope_info_col:
+    if files_remaining:
+        st.progress(loaded_count / max(1, len(scope_items)),
+                    text=f"Loading archives… {loaded_count}/{len(scope_items)} files cached. The page fills in as files arrive.")
+    else:
+        st.caption(f"{loaded_count} of {len(scope_items)} archive files loaded for this view.")
 if errors:
-    with st.expander(f'{len(errors)} R2 file/line issue(s) encountered'):
+    with st.expander(f"{len(errors)} archive file(s) could not be read (retried 3 times)"):
         st.write(errors[:200])
-if not combined_rows:
-    st.error("No valid JSON objects found. Check that each line contains one JSON object.")
+
+scope_summaries = store.summaries(scope_items)
+if not scope_summaries:
+    st.info("First files are still loading…")
+    if files_remaining:
+        st.rerun()
     st.stop()
 
-combined, alerts, outcomes, generic = prepare(combined_rows)
+_cache_key = (scope_choice, tuple(sorted((s["key"], s["size"]) for s in scope_summaries)))
+if _cache_key not in store.scope_cache:
+    if len(store.scope_cache) >= 3:
+        store.scope_cache.pop(next(iter(store.scope_cache)))
+    store.scope_cache[_cache_key] = pdata.build_scope(scope_summaries, scope_day)
+scope = store.scope_cache[_cache_key]
+duplicate_count = scope["duplicates"]
+snap_df = scope["snapshots"]
+
+rec_df, alerts, outcomes, generic_rec = prepare(scope["records"])
+for _frame in (rec_df, alerts, outcomes, generic_rec):
+    if not _frame.empty and "timestamp" in _frame.columns:
+        _frame["_ts"] = pd.to_datetime(_frame["timestamp"], errors="coerce", utc=True)
+_parts = [f for f in (rec_df, snap_df) if f is not None and not f.empty]
+combined = pd.concat(_parts, ignore_index=True, sort=False) if _parts else pd.DataFrame()
+_gparts = [f for f in (generic_rec, snap_df) if f is not None and not f.empty]
+generic = pd.concat(_gparts, ignore_index=True, sort=False) if _gparts else pd.DataFrame()
+if combined.empty and not scope["event_counts"]:
+    st.error("No valid JSON objects found in the loaded archive files.")
+    st.stop()
+if "_ts" not in combined.columns:
+    combined["_ts"] = pd.NaT
 valid = alerts.dropna(subset=["final_percent"]).copy() if not alerts.empty and "final_percent" in alerts else pd.DataFrame()
 
-# Parse timestamps once for reliable newest-first views.
-if "timestamp" in combined.columns:
-    combined["_ts"] = pd.to_datetime(combined["timestamp"], errors="coerce", utc=True)
-else:
-    combined["_ts"] = pd.NaT
-if not alerts.empty and "timestamp" in alerts.columns:
-    alerts["_ts"] = pd.to_datetime(alerts["timestamp"], errors="coerce", utc=True)
-if not outcomes.empty and "timestamp" in outcomes.columns:
-    outcomes["_ts"] = pd.to_datetime(outcomes["timestamp"], errors="coerce", utc=True)
-
-# Latest archive file is determined from the timestamp embedded in its archive name.
-latest_name = max(per_file.keys(), default=None)
-latest_rows = per_file.get(latest_name, []) if latest_name else []
-latest_df = make_df(latest_rows)
-if not latest_df.empty and "timestamp" in latest_df:
-    latest_df["_ts"] = pd.to_datetime(latest_df["timestamp"], errors="coerce", utc=True)
-else:
-    latest_df["_ts"] = pd.NaT
-latest_time = latest_df["_ts"].max() if not latest_df.empty else pd.NaT
+# Newest loaded archive file (by the timestamp in its name) drives the "latest" panels.
+latest_summary = max(scope_summaries, key=lambda s: s["stamp"] or datetime.min.replace(tzinfo=ZoneInfo("UTC")))
+latest_name = latest_summary["name"]
+latest_time = pd.Timestamp(latest_summary["last"]) if latest_summary["last"] else pd.NaT
 latest_time_pak = latest_time.tz_convert("Asia/Karachi").strftime("%d %b %Y · %I:%M:%S %p PKT") if pd.notna(latest_time) else "Timestamp unavailable"
 
 today_hero_label = datetime.now(ZoneInfo("Asia/Karachi")).strftime("%a · %d %b %Y")
@@ -962,23 +966,9 @@ if active_page == "Overview":
         st.markdown("### Market & Signal Patterns")
         st.caption("Aggregate statistics from the available R2 archive events. Each metric reports its own captured sample count; repeated snapshots are not treated as unique closed trades.")
 
-        pattern_source = combined.copy()
-        def first_available_numeric(frame, candidates):
-            result = pd.Series(index=frame.index, dtype="float64")
-            for candidate in candidates:
-                if candidate in frame.columns:
-                    result = result.combine_first(pd.to_numeric(frame[candidate], errors="coerce"))
-            return result
-
-        pattern_metrics = [
-            ("24h quote liquidity (USDT)", ["diagnostic.volume_24h_quote_usdt", "volume_24h_quote_usdt", "original_quote_volume_24h", "original_volume_24h", "original_turnover_24h"], "volume"),
-            ("5m volume ratio", ["diagnostic.volume_spike_5m", "volume_spike_5m", "original_volume_5m"], "multiple"),
-            ("15m volume ratio", ["diagnostic.volume_spike_15m", "volume_spike_15m", "original_volume_15m", "vol_ratio"], "multiple"),
-            ("5m price change", ["diagnostic.price_change_5m_pct", "price_change_5m", "original_price_change_5m"], "percent"),
-            ("15m price change", ["diagnostic.price_change_15m_pct", "price_change_15m", "original_price_change_15m"], "percent"),
-            ("Signal score", ["signal_score", "score", "original_score"], "number"),
-            ("15m RSI", ["diagnostic.rsi_15m", "rsi_15m", "rsi_14", "original_rsi_15m"], "number"),
-        ]
+        # Market conditions come ONLY from signal_quality_snapshot rows at the market-data stage
+        # (pairs that passed the liquidity gate). Medians and p10/p90 are used because a few
+        # giants (BTC/ETH) distort averages. Snapshots repeat per scan, so n is snapshots, not trades.
         def pattern_compact_volume(value):
             value = float(value)
             if abs(value) >= 1_000_000_000:
@@ -989,22 +979,36 @@ if active_page == "Overview":
                 return f"{value / 1_000:.1f}K"
             return f"{value:.0f}"
 
-        pattern_rows_all = []
-        for metric_label, candidates, kind in pattern_metrics:
-            values = first_available_numeric(pattern_source, candidates).dropna()
-            if values.empty:
-                pattern_rows_all.append({"Metric": metric_label, "Min": "Not captured", "Average": "Not captured", "Max": "Not captured", "Captured n": 0})
-                continue
-            lo, avg, hi = values.min(), values.mean(), values.max()
+        def pattern_fmt(kind):
             if kind == "volume":
-                fmt = lambda x: pattern_compact_volume(x) + " USDT"
-            elif kind == "multiple":
-                fmt = lambda x: f"{x:.2f}×"
-            elif kind == "percent":
-                fmt = lambda x: f"{x:+.2f}%"
-            else:
-                fmt = lambda x: f"{x:.2f}"
-            pattern_rows_all.append({"Metric": metric_label, "Min": fmt(lo), "Average": fmt(avg), "Max": fmt(hi), "Captured n": int(values.size)})
+                return lambda x: pattern_compact_volume(x) + " USDT"
+            if kind == "multiple":
+                return lambda x: f"{x:.2f}×"
+            if kind == "percent":
+                return lambda x: f"{x:+.2f}%"
+            return lambda x: f"{x:.2f}"
+
+        _stage_c = pdata.stage_col(snap_df) if not snap_df.empty else None
+        market_snap = snap_df[snap_df[_stage_c].astype(str).eq(pdata.MARKET_STAGE)] if _stage_c else pd.DataFrame()
+        indicator_snap = snap_df[snap_df[_stage_c].astype(str).eq(pdata.INDICATOR_STAGE)] if _stage_c else pd.DataFrame()
+        pattern_specs = [
+            (market_snap, "24h quote liquidity", "diagnostic.volume_24h_quote_usdt", "volume"),
+            (market_snap, "5m volume ratio", "diagnostic.volume_spike_5m", "multiple"),
+            (market_snap, "15m volume ratio", "diagnostic.volume_spike_15m", "multiple"),
+            (market_snap, "5m price change", "diagnostic.price_change_5m_pct", "percent"),
+            (market_snap, "15m price change", "diagnostic.price_change_15m_pct", "percent"),
+            (indicator_snap, "15m RSI", "diagnostic.rsi_15m", "number"),
+        ]
+        pattern_rows_all = []
+        for frame_, label_, col_, kind_ in pattern_specs:
+            q = pdata.quantile_row(frame_[col_]) if (not frame_.empty and col_ in frame_.columns) else {"n": 0}
+            if not q["n"]:
+                pattern_rows_all.append({"Metric": label_, "Typical (median)": "Not captured", "Low (p10)": "—", "High (p90)": "—", "Snapshots n": 0})
+                continue
+            f_ = pattern_fmt(kind_)
+            pattern_rows_all.append({"Metric": label_, "Typical (median)": f_(q["median"]), "Low (p10)": f_(q["p10"]), "High (p90)": f_(q["p90"]), "Snapshots n": q["n"]})
+        _pairs = int(market_snap["symbol"].nunique()) if (not market_snap.empty and "symbol" in market_snap) else 0
+        st.caption(f"Gate-passing pairs only · {len(market_snap):,} market snapshots · {_pairs:,} distinct pairs · gate regime: {pdata._gate_regime(market_snap) if not market_snap.empty else '—'}")
         st.dataframe(pd.DataFrame(pattern_rows_all), use_container_width=True, hide_index=True)
 
         # Outcome-linked pattern comparison: one latest outcome per alert ID.
@@ -1026,10 +1030,10 @@ if active_page == "Overview":
                 for result_name, prefix in [("win", "Winners"), ("loss", "Losers")]:
                     vals = pd.to_numeric(classified_outcomes.loc[classified_outcomes["result"].astype(str).str.lower().eq(result_name), field], errors="coerce").dropna()
                     if vals.empty:
-                        row[prefix + " avg"] = "Not captured"
-                        row[prefix + " n"] = 0
+                        row[prefix + " median"] = "Not captured"
+                        row[prefix + " n"] = "0"
                     else:
-                        value = vals.mean()
+                        value = vals.median()
                         if kind == "volume":
                             shown = pattern_compact_volume(value) + " USDT"
                         elif kind == "multiple":
@@ -1038,8 +1042,8 @@ if active_page == "Overview":
                             shown = f"{value:+.2f}%"
                         else:
                             shown = f"{value:.2f}"
-                        row[prefix + " avg"] = shown
-                        row[prefix + " n"] = int(vals.size)
+                        row[prefix + " median"] = shown
+                        row[prefix + " n"] = int(vals.size) if vals.size >= 20 else f"{int(vals.size)} (low sample)"
                 comparison_rows.append(row)
             if comparison_rows:
                 st.dataframe(pd.DataFrame(comparison_rows), use_container_width=True, hide_index=True)
@@ -1412,6 +1416,21 @@ if active_page == "Patterns":
     st.header("Pattern intelligence")
     st.caption("Explore what separates successful and unsuccessful signals. Use these findings to evaluate Pingr improvements; no scanner rules are changed here.")
 
+    st.subheader("Day by day (Pakistan time)")
+    _all_summ = store.summaries(items_all)
+    _dk = len(_all_summ)
+    if "day_table_cache" not in store.scope_cache or store.scope_cache["day_table_cache"][0] != _dk:
+        store.scope_cache["day_table_cache"] = (_dk, pdata.day_table(_all_summ))
+    _dt = store.scope_cache["day_table_cache"][1].copy()
+    if not _dt.empty:
+        _dt["Median 24h liquidity (USDT)"] = _dt["Median 24h liquidity (USDT)"].map(lambda v: pattern_compact_volume(v) if pd.notna(v) else "—")
+        _dt["Median 5m volume spike"] = _dt["Median 5m volume spike"].map(lambda v: f"{v:.2f}×" if pd.notna(v) else "—")
+        _dt["Weak 5m move share"] = _dt["Weak 5m move share"].map(lambda v: f"{v*100:.0f}%" if pd.notna(v) else "—")
+        st.dataframe(_dt, use_container_width=True, hide_index=True)
+        st.caption(f"Built from {_dk} cached files of {len(items_all)} available. Win = final move ≥ +1.0%, loss ≤ −0.5%. Gate regime changed on 26 Nov 12:05 UTC (0.5%/50M → 0.25%/25M), so compare days with that in mind. Small samples (<20) are indicative only.")
+    else:
+        st.info("Day-by-day table appears once files are loaded.")
+
     # Enrich outcome records with detector labels from the corresponding alert record
     # only when the outcome stream does not already contain a usable detector field.
     pattern_data = classified.copy()
@@ -1640,7 +1659,7 @@ if active_page == "Patterns":
                 recommendations.append((1, label, f"Collect more evidence for {label}: only {wn} winning and {ln} losing records have usable values. No rule change is justified yet."))
                 continue
             wmed, lmed = win_stats["median"], loss_stats["median"]
-            if pd.isclose(wmed, lmed):
+            if abs(wmed - lmed) <= 1e-9 * max(1.0, abs(wmed), abs(lmed)):
                 recommendations.append((2, label, f"{label} medians are similar for winners and losers. It is not separating outcomes clearly in this sample."))
             elif wmed > lmed:
                 recommendations.append((0, label, f"Winners have a higher median {label} ({display_value(wmed, kind)} vs {display_value(lmed, kind)}). Investigate this as a possible confirmation feature; validate on future alerts."))
@@ -1726,38 +1745,39 @@ if active_page == "Scanner intelligence":
     alert_records = len(alerts)
     latest_eval_for_summary = latest_outcomes(outcomes)
     unique_evaluated = len(latest_eval_for_summary)
-    other_log_events = len(generic)
+    ev_totals = {}
+    for (_d, _et), _c in scope["event_counts"].items():
+        ev_totals[_et] = ev_totals.get(_et, 0) + _c
     metric_row([
-        ("Distinct symbols in logs", f"{unique_symbols:,}" if unique_symbols else "Not logged"),
-        ("Other logged events", f"{other_log_events:,}"),
+        ("Distinct symbols (snapshots)", f"{unique_symbols:,}" if unique_symbols else "Not logged"),
+        ("Scan skips", f"{ev_totals.get('scanner_skip', 0):,}"),
+        ("Gate rejections", f"{ev_totals.get('scanner_gate_rejection', 0):,}"),
         ("Alert records", f"{alert_records:,}"),
         ("Unique evaluated alert IDs", f"{unique_evaluated:,}"),
     ])
-    event_mix = generic.get("event_type", pd.Series(dtype="object")).fillna("unknown").astype(str).value_counts()
-    st.subheader("Other event types in the logs")
-    if not event_mix.empty:
-        event_mix_df = event_mix.rename_axis("Event type").reset_index(name="Records")
+    st.subheader("Event types in the logs")
+    if ev_totals:
+        event_mix_df = (pd.DataFrame(sorted(ev_totals.items(), key=lambda kv: -kv[1]), columns=["Event type", "Records"]))
         st.dataframe(event_mix_df, use_container_width=True, hide_index=True)
     else:
-        st.info("No separate scanner/diagnostic event types were found in the loaded R2 archives.")
+        st.info("No event types were found in the loaded R2 archives.")
 
-    st.subheader("Recorded diagnostic stages and reasons")
-    diagnostic_parts = []
-    if "diagnostic.stage" in generic.columns:
-        stages = generic["diagnostic.stage"].dropna().astype(str).value_counts()
-        if not stages.empty:
-            diagnostic_parts.append(stages.rename_axis("Stage").reset_index(name="Records"))
-    if "diagnostic.reason" in generic.columns:
-        reasons = generic["diagnostic.reason"].dropna().astype(str).value_counts().head(12)
-        if not reasons.empty:
-            diagnostic_parts.append(reasons.rename_axis("Reason").reset_index(name="Records"))
-    if diagnostic_parts:
-        for part in diagnostic_parts:
-            st.dataframe(part, use_container_width=True, hide_index=True)
+    st.subheader("Skip and rejection reasons")
+    rc = scope["reason_counts"]
+    if rc:
+        agg = {}
+        for (_d, _et, _stg, _rsn), _c in rc.items():
+            k = (_et, _stg or "—", _rsn or "—")
+            agg[k] = agg.get(k, 0) + _c
+        reason_df = pd.DataFrame([(*k, v) for k, v in agg.items()], columns=["Event", "Stage", "Reason", "Records"])
+        reason_df["Share of event"] = reason_df["Records"] / reason_df.groupby("Event")["Records"].transform("sum")
+        reason_df = reason_df.sort_values("Records", ascending=False).head(25)
+        reason_df["Share of event"] = (reason_df["Share of event"] * 100).round(1).astype(str) + "%"
+        st.dataframe(reason_df, use_container_width=True, hide_index=True)
     else:
-        st.info("Stage/rejection breakdown is not available in the current log fields. No funnel counts are inferred.")
+        st.info("Stage/rejection breakdown is not available in the loaded logs. No funnel counts are inferred.")
 
-    st.caption("These are log-derived counts, not a scanner funnel. Distinct symbols in the logs do not necessarily equal symbols scanned. A true scanned → qualified → rejected → alerted funnel requires explicit scanner-stage events.")
+    st.caption("These are log-derived counts, not a scanner funnel. Skip/rejection events are counted while reading each file (their full rows are not kept, to keep the dashboard fast).")
 
 if active_page == "Detector performance":
     # 3. Detector performance
@@ -1859,32 +1879,30 @@ if active_page == "Logs & diagnostics":
                 st.error(f"R2 ARCHIVE IS STALE · Newest archived event is {archive_age_hours:.1f} hours old. This is not proof that Pingr is currently logging or syncing.")
             else:
                 st.success(f"R2 freshness: newest event is {archive_age_hours:.1f} hours old.")
-        file_event_counts = latest_df.get("event_type", pd.Series(dtype="object")).fillna("unknown").value_counts()
-        file_records = len(latest_rows)
+        _lc = {}
+        for (_d, _et), _c in latest_summary["counts"].items():
+            _lc[_et] = _lc.get(_et, 0) + _c
+        _size_kb = latest_summary["size"] / 1024
         metric_row([
-            ("Records in latest file", f"{file_records:,}"),
-            ("Distinct symbols", f'{latest_df["symbol"].nunique() if "symbol" in latest_df else 0:,}'),
+            ("Records in latest file", f"{latest_summary['lines']:,}"),
+            ("Snapshot rows kept", f"{len(latest_summary['snaps']):,}"),
             ("Latest event time", latest_time_pak),
-            ("File size", f'{next((x["size"] for x in archive_status["objects"] if x["name"] == latest_name), 0) / 1024:.1f} KB'),
+            ("Compressed size", f"{_size_kb:.1f} KB"),
         ])
-        if not file_event_counts.empty:
-            st.caption("Event mix: " + " · ".join(f"{k}: {v:,}" for k, v in file_event_counts.head(6).items()))
-        if "diagnostic.reason" in latest_df:
-            reasons = latest_df["diagnostic.reason"].dropna().astype(str).value_counts().head(5)
-            if not reasons.empty:
-                st.caption("Most common gate/skip reasons: " + " · ".join(f"{k} ({v})" for k, v in reasons.items()))
-        if not latest_df.empty and "_ts" in latest_df:
-            latest_activity = latest_df.sort_values("_ts", ascending=False, na_position="last")
-            useful = latest_activity[
-                ~latest_activity.get("event_type", pd.Series("", index=latest_activity.index)).astype(str).isin(
-                    ["volume_cache_snapshot", "signal_quality_snapshot"]
-                )
-            ].head(12)
-            cols = [c for c in ["timestamp", "symbol", "event_type", "alert_type", "signal_score", "final_percent", "diagnostic.stage", "diagnostic.reason"] if c in useful]
-            if not useful.empty and cols:
-                st.dataframe(useful[cols], use_container_width=True, hide_index=True)
-            else:
-                st.info("The newest file contains telemetry snapshots but no alert/rejection events to display.")
+        if _lc:
+            st.caption("Event mix: " + " · ".join(f"{k}: {v:,}" for k, v in sorted(_lc.items(), key=lambda kv: -kv[1])[:6]))
+        _lr = {}
+        for (_d, _et, _stg, _rsn), _c in latest_summary["reasons"].items():
+            _lr[_rsn] = _lr.get(_rsn, 0) + _c
+        if _lr:
+            st.caption("Most common gate/skip reasons: " + " · ".join(f"{k} ({v:,})" for k, v in sorted(_lr.items(), key=lambda kv: -kv[1])[:5]))
+        _rare = pd.DataFrame([r for _d, r in latest_summary["records"]])
+        if not _rare.empty:
+            _cols = [c for c in ["timestamp", "symbol", "event_type", "alert_type", "signal_score", "final_percent"] if c in _rare]
+            if _cols:
+                st.dataframe(_rare[_cols].tail(12).iloc[::-1], use_container_width=True, hide_index=True)
+        else:
+            st.info("The newest file contains telemetry only (no alert events).")
     else:
         st.info("No archive log file is available.")
 
@@ -1903,15 +1921,25 @@ if active_page == "Logs & diagnostics":
     # Keep raw detail available only when deliberately requested.
     with st.expander("Advanced diagnostics · raw data and exports"):
         st.caption("Open only when investigating a specific issue. This section is intentionally hidden by default.")
+        ev_tot_all = {}
+        for (_d, _et), _c in scope["event_counts"].items():
+            ev_tot_all[_et] = ev_tot_all.get(_et, 0) + _c
         st.write(f"Archive files loaded: {archive_status['loaded']:,} · Read errors: {len(archive_status['errors']):,} · Parse errors: {len(errors):,}")
         if errors:
             st.dataframe(pd.DataFrame(errors).head(100), use_container_width=True, hide_index=True)
-        event_counts = combined.get("event_type", pd.Series("unknown", index=combined.index)).fillna("unknown").value_counts()
-        st.dataframe(event_counts.rename_axis("Event type").reset_index(name="Records"), use_container_width=True, hide_index=True)
-        csv_data = combined.drop(columns=["_ts"], errors="ignore").to_csv(index=False).encode("utf-8")
-        st.download_button("Download all parsed records (CSV)", csv_data, "pingr_parsed_records.csv", "text/csv")
-        jsonl_out = "\\n".join(json.dumps(r, default=str) for r in combined_rows)
+        ec = pd.DataFrame(sorted(ev_tot_all.items(), key=lambda kv: -kv[1]), columns=["Event type", "Records"])
+        st.dataframe(ec, use_container_width=True, hide_index=True)
+        st.write(f"Duplicates removed: {duplicate_count:,} · Lines unreadable: {scope['bad']:,}")
+        _exp = pd.DataFrame(scope["records"])
+        st.download_button("Download alert/outcome/rare-event records (CSV)",
+                           _exp.to_csv(index=False).encode("utf-8"), "pingr_records.csv", "text/csv")
+        jsonl_out = "\n".join(json.dumps(r, default=str) for r in scope["records"])
         st.download_button("Download deduplicated records (JSONL)", jsonl_out, "pingr_deduplicated.jsonl", "application/json")
 
 st.divider()
 st.caption("PINGR ANALYTICS · Read-only analytics · R2 archive and Pingr engine are not modified by this dashboard.")
+
+if files_remaining:
+    import time
+    time.sleep(0.3)
+    st.rerun()

@@ -1,0 +1,442 @@
+"""Slim, cache-friendly data layer for the Pingr analytics dashboard.
+
+Why this exists: the old loader kept EVERY record of EVERY archive in memory
+(plus a SHA-256 per line and a json_normalize of everything), which crashes
+Streamlit once many days of logs are loaded.
+
+Approach: each closed archive file is read once, streamed line by line, and
+reduced to a small "summary":
+  * alert_record / alert_outcome / dispatch / rare events -> kept as dicts
+  * signal_quality_snapshot -> compact columnar DataFrame (float32, categories)
+  * scanner_skip / scanner_gate_rejection -> counters only
+  * volume_cache_snapshot (bulk of the bytes) -> dropped (count only)
+Summaries are stored once per (key, size) and then combined per day or for
+"all days". Days are Pakistan days (Asia/Karachi), assigned by the event
+timestamp, not by the UTC folder name.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import threading
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+PKT = ZoneInfo("Asia/Karachi")
+START_DAY = date(2026, 11, 27)
+START_UTC = datetime(2026, 11, 27, 0, 0, tzinfo=PKT).astimezone(timezone.utc)
+
+SNAPSHOT_EVENT = "signal_quality_snapshot"
+COUNT_ONLY_EVENTS = {"scanner_skip", "scanner_gate_rejection"}
+DROP_EVENTS = {"volume_cache_snapshot"}
+MARKET_STAGE = "post_market_data_pre_gates"
+INDICATOR_STAGE = "post_indicator_pre_rsi_gate"
+
+STAMP_RE = re.compile(r"(\d{8}T\d{6}Z)")
+MAX_ATTEMPTS = 3
+
+# float64 on purpose: values this large lose meaning in float32
+_KEEP_F64 = ("volume_24h_quote_usdt", "quote_volume", "price")
+
+
+# ---------------------------------------------------------------- time utils
+def parse_stamp(name: str):
+    m = STAMP_RE.search(name or "")
+    if not m:
+        return None
+    try:
+        return datetime.strptime(m.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def parse_ts(value):
+    if value is None or value == "":
+        return None
+    try:
+        if isinstance(value, (int, float)):
+            v = float(value)
+            if v > 1e12:
+                v /= 1000.0
+            return datetime.fromtimestamp(v, tz=timezone.utc)
+        s = str(value).strip().replace("Z", "+00:00")
+        dt = datetime.fromisoformat(s)
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except (ValueError, OSError, OverflowError):
+        return None
+
+
+def pkt_day(dt: datetime) -> str:
+    return dt.astimezone(PKT).date().isoformat()
+
+
+def _record_dt(rec: dict, fallback: datetime | None):
+    for k in ("timestamp", "ts", "time", "created_at", "evaluated_at", "alert_time"):
+        dt = parse_ts(rec.get(k))
+        if dt:
+            return dt
+    return fallback
+
+
+# ------------------------------------------------------------------ flatten
+def _flatten(prefix: str, value, out: dict, depth: int = 0):
+    if isinstance(value, dict):
+        if depth >= 3:
+            return
+        for k, v in value.items():
+            if k in ("candle_ids", "candles"):
+                continue
+            _flatten(f"{prefix}.{k}" if prefix else k, v, out, depth + 1)
+    elif isinstance(value, (list, tuple)):
+        return  # lists are never needed for the pattern work
+    else:
+        out[prefix] = value
+
+
+# ------------------------------------------------------------ file summary
+def summarize_lines(lines, name: str = "", key: str = "", size: int = 0) -> dict:
+    """Reduce one archive file (iterable of text lines) to a small summary."""
+    stamp = parse_stamp(name or key)
+    records: list[tuple[str, dict]] = []
+    snap_rows: list[dict] = []
+    counts: Counter = Counter()
+    reasons: Counter = Counter()
+    n = bad = 0
+    first = last = None
+
+    for raw in lines:
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", "replace")
+        raw = raw.strip()
+        if not raw:
+            continue
+        n += 1
+        try:
+            rec = json.loads(raw)
+        except ValueError:
+            bad += 1
+            continue
+        if not isinstance(rec, dict):
+            bad += 1
+            continue
+        etype = str(rec.get("event_type") or rec.get("type") or "unknown")
+        dt = _record_dt(rec, stamp)
+        if dt is None:
+            dt = datetime.now(timezone.utc)
+        if first is None or dt < first:
+            first = dt
+        if last is None or dt > last:
+            last = dt
+        day = pkt_day(dt)
+        counts[(day, etype)] += 1
+
+        if etype in DROP_EVENTS:
+            continue
+        diag = rec.get("diagnostic") if isinstance(rec.get("diagnostic"), dict) else {}
+        if etype in COUNT_ONLY_EVENTS:
+            stage = str(diag.get("stage") or rec.get("stage") or "")
+            reason = str(diag.get("reason") or rec.get("reason") or rec.get("skip_reason") or "")
+            reasons[(day, etype, stage, reason)] += 1
+            continue
+        if etype == SNAPSHOT_EVENT:
+            row: dict = {}
+            _flatten("", rec, row)
+            row.pop("event_type", None)   # rebuilt in build_scope
+            row.pop("timestamp", None)    # rebuilt from _ts in build_scope
+            row["_ts"] = dt
+            row["_day"] = day
+            snap_rows.append(row)
+            continue
+        records.append((day, rec))
+
+    snaps = _snapshots_frame(snap_rows)
+    return {
+        "key": key, "name": name, "size": size, "stamp": stamp,
+        "records": records, "snaps": snaps,
+        "counts": counts, "reasons": reasons,
+        "lines": n, "bad": bad, "errors": [],
+        "first": first, "last": last,
+    }
+
+
+def _snapshots_frame(rows: list[dict]) -> pd.DataFrame:
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    df = df.dropna(axis=1, how="all")
+    for col in df.columns:
+        if col in ("_ts", "_day"):
+            continue
+        s = df[col]
+        if s.dtype == object:
+            num = pd.to_numeric(s, errors="coerce")
+            if num.notna().sum() >= s.notna().sum() and s.notna().any():
+                df[col] = num
+            else:
+                try:
+                    df[col] = s.astype("category")
+                except TypeError:
+                    df[col] = s.astype(str).astype("category")
+        if pd.api.types.is_float_dtype(df[col]) and not col.endswith(_KEEP_F64):
+            df[col] = df[col].astype("float32")
+    df["_day"] = df["_day"].astype("category")
+    return df
+
+
+# ------------------------------------------------------------------- store
+class SummaryStore:
+    """Thread-safe store of per-file summaries keyed by (key, size)."""
+
+    def __init__(self):
+        self.data: dict = {}
+        self.attempts: Counter = Counter()
+        self.failures: dict = {}
+        self.lock = threading.Lock()
+
+    def has(self, item) -> bool:
+        k = (item["key"], item["size"])
+        with self.lock:
+            return k in self.data or self.attempts[k] >= MAX_ATTEMPTS
+
+    def put(self, item, summary):
+        with self.lock:
+            self.data[(item["key"], item["size"])] = summary
+
+    def fail(self, item, err: str):
+        k = (item["key"], item["size"])
+        with self.lock:
+            self.attempts[k] += 1
+            self.failures[k] = err
+
+    def summaries(self, items=None):
+        with self.lock:
+            if items is None:
+                return list(self.data.values())
+            return [self.data[(i["key"], i["size"])] for i in items
+                    if (i["key"], i["size"]) in self.data]
+
+    def failed_items(self, items):
+        with self.lock:
+            return [(i["key"], self.failures.get((i["key"], i["size"]), ""))
+                    for i in items
+                    if self.attempts[(i["key"], i["size"])] >= MAX_ATTEMPTS]
+
+
+def load_pending(store: SummaryStore, items, fetch_lines, max_files: int = 4,
+                 workers: int = 3, on_progress=None) -> int:
+    """Load up to max_files not-yet-loaded items; return how many remain."""
+    todo = [i for i in items if not store.has(i)]
+    batch = todo[:max_files]
+
+    def work(item):
+        try:
+            name = item["key"].rsplit("/", 1)[-1]
+            summary = summarize_lines(fetch_lines(item["key"]), name, item["key"], item["size"])
+            store.put(item, summary)
+        except Exception as exc:  # network / parse trouble: retry later, cap attempts
+            store.fail(item, str(exc)[:200])
+        if on_progress:
+            on_progress(item)
+
+    if batch:
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            list(ex.map(work, batch))
+    return len([i for i in items if not store.has(i)])
+
+
+# ------------------------------------------------------------------ scoping
+def build_items(index_objects):
+    """Keep gz archives whose stamp is after the Pakistan start of 27 Nov."""
+    items = []
+    for o in index_objects or []:
+        key = o.get("key", "")
+        if not key.lower().endswith(".gz"):
+            continue
+        st = parse_stamp(key)
+        if st is None or st <= START_UTC:
+            continue
+        items.append({"key": key, "size": int(o.get("size") or 0),
+                      "uploaded": o.get("uploaded"), "stamp": st})
+    items.sort(key=lambda i: i["stamp"])
+    return items
+
+
+def available_days(items):
+    """Pakistan days covered by the files' stamps (a file's content ends at its stamp)."""
+    days = set()
+    for i in items:
+        d = (i["stamp"] - timedelta(seconds=1)).astimezone(PKT).date()
+        if d >= START_DAY:
+            days.add(d)
+    return sorted(days)
+
+
+def day_bounds(day: date):
+    s = datetime(day.year, day.month, day.day, tzinfo=PKT).astimezone(timezone.utc)
+    return s, s + timedelta(days=1)
+
+
+def items_for_day(items, day: date):
+    s, e = day_bounds(day)
+    # a file stamped just after midnight still holds the last 2h of the previous day
+    return [i for i in items if s < i["stamp"] <= e + timedelta(hours=2)]
+
+
+def _digest(rec: dict) -> str:
+    return hashlib.sha1(json.dumps(rec, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def build_scope(summaries, day: date | None = None) -> dict:
+    """Combine summaries into one scope (a single Pakistan day, or all days)."""
+    want = day.isoformat() if day else None
+    seen: set = set()
+    dupes = 0
+    records: list[dict] = []
+    frames = []
+    event_counts: Counter = Counter()
+    reason_counts: Counter = Counter()
+    lines = bad = 0
+    for s in summaries:
+        lines += s["lines"]
+        bad += s["bad"]
+        for (d, et), c in s["counts"].items():
+            if want is None or d == want:
+                event_counts[(d, et)] += c
+        for (d, et, stg, rsn), c in s["reasons"].items():
+            if want is None or d == want:
+                reason_counts[(d, et, stg, rsn)] += c
+        for d, rec in s["records"]:
+            if want is not None and d != want:
+                continue
+            h = _digest({k: v for k, v in rec.items() if k != "_source_file"})
+            if h in seen:
+                dupes += 1
+                continue
+            seen.add(h)
+            records.append(rec)
+        sn = s["snaps"]
+        if sn is not None and len(sn):
+            frames.append(sn if want is None else sn[sn["_day"].astype(str) == want])
+
+    frames = [f for f in frames if len(f)]
+    if frames:
+        snap = pd.concat([f.astype({c: object for c in f.columns
+                                    if str(f[c].dtype) == "category"}) for f in frames],
+                         ignore_index=True)
+        subset = [c for c in ("symbol", "_ts", "diagnostic.stage") if c in snap.columns]
+        if subset:
+            before = len(snap)
+            snap = snap.drop_duplicates(subset=subset)
+            dupes += before - len(snap)
+        snap = snap.sort_values("_ts").reset_index(drop=True)
+        snap["timestamp"] = snap["_ts"].dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        snap["event_type"] = SNAPSHOT_EVENT
+    else:
+        snap = pd.DataFrame()
+    return {"records": records, "snapshots": snap, "event_counts": event_counts,
+            "reason_counts": reason_counts, "duplicates": dupes,
+            "files": len(summaries), "lines": lines, "bad": bad}
+
+
+# ---------------------------------------------------------- by-day helpers
+def stage_col(df: pd.DataFrame) -> str | None:
+    for c in ("diagnostic.stage", "stage"):
+        if c in df.columns:
+            return c
+    return None
+
+
+def quantile_row(s: pd.Series) -> dict:
+    s = pd.to_numeric(s, errors="coerce").dropna()
+    if s.empty:
+        return {"n": 0, "median": None, "p10": None, "p90": None}
+    return {"n": int(len(s)), "median": float(s.median()),
+            "p10": float(s.quantile(0.1)), "p90": float(s.quantile(0.9))}
+
+
+# ------------------------------------------------------------- day by day
+WIN_PCT = 1.0
+LOSS_PCT = -0.5
+
+
+def _gate_regime(snap: pd.DataFrame) -> str:
+    cols = [c for c in snap.columns if "configured_gates" in c]
+    parts = []
+    for c in cols[:6]:
+        s = snap[c].dropna()
+        if s.empty:
+            continue
+        m = s.mode().iloc[0]
+        label = c.split("configured_gates.")[-1]
+        parts.append(f"{label}={m:g}" if isinstance(m, (int, float)) else f"{label}={m}")
+    return ", ".join(parts)[:80] or "—"
+
+
+def day_table(summaries) -> pd.DataFrame:
+    """One row per Pakistan day, built only from compact summaries."""
+    counts: Counter = Counter()
+    reasons: Counter = Counter()
+    files: Counter = Counter()
+    finals: dict = {}
+    snaps = []
+    for s in summaries:
+        for (d, et), c in s["counts"].items():
+            counts[(d, et)] += c
+        for (d, et, stg, rsn), c in s["reasons"].items():
+            reasons[(d, et, rsn)] += c
+        if s["last"] is not None:
+            files[pkt_day(s["last"])] += 1
+        for d, rec in s["records"]:
+            if rec.get("event_type") == "alert_record":
+                v = rec.get("final_percent")
+                try:
+                    v = float(v)
+                except (TypeError, ValueError):
+                    v = None
+                finals.setdefault(d, []).append(v)
+        sn = s["snaps"]
+        if sn is not None and len(sn):
+            snaps.append(sn)
+    days = sorted(d for d in {d for d, _ in counts} if d >= START_DAY.isoformat())
+    if not days:
+        return pd.DataFrame()
+    snap_all = (pd.concat([f.astype({c: object for c in f.columns if str(f[c].dtype) == "category"})
+                           for f in snaps], ignore_index=True) if snaps else pd.DataFrame())
+    rows = []
+    for d in days:
+        sc = counts[(d, "scanner_skip")]
+        rj = counts[(d, "scanner_gate_rejection")]
+        weak = sum(c for (dd, et, rsn), c in reasons.items()
+                   if dd == d and rsn == "weak_5m_price_change")
+        fin = [v for v in finals.get(d, [])]
+        done = [v for v in fin if v is not None]
+        wins = sum(v >= WIN_PCT for v in done)
+        losses = sum(v <= LOSS_PCT for v in done)
+        row = {"Day (PKT)": d, "Files": files[d], "Alerts": len(fin),
+               "Wins": wins, "Losses": losses, "Neutral": len(done) - wins - losses,
+               "Scan skips": sc, "Gate rejections": rj,
+               "Weak 5m move share": (weak / (sc + rj)) if (sc + rj) else None}
+        liq = spike = None
+        n_snap = 0
+        regime = "—"
+        if not snap_all.empty:
+            m = snap_all[snap_all["_day"].astype(str) == d]
+            n_snap = len(m)
+            st_c = stage_col(m)
+            if st_c is not None:
+                m = m[m[st_c].astype(str) == MARKET_STAGE]
+            if len(m):
+                if "diagnostic.volume_24h_quote_usdt" in m:
+                    liq = pd.to_numeric(m["diagnostic.volume_24h_quote_usdt"], errors="coerce").median()
+                if "diagnostic.volume_spike_5m" in m:
+                    spike = pd.to_numeric(m["diagnostic.volume_spike_5m"], errors="coerce").median()
+                regime = _gate_regime(m)
+        row.update({"Snapshots": n_snap, "Median 24h liquidity (USDT)": liq,
+                    "Median 5m volume spike": spike, "Gate regime": regime})
+        rows.append(row)
+    return pd.DataFrame(rows)
