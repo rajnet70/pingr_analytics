@@ -845,6 +845,49 @@ if not alerts_x.empty and not snap_df.empty:
 feature_cols = [c for c in alerts_x.columns if c.startswith(pdata.FEATURE_PREFIX)] if not alerts_x.empty else []
 
 
+def render_radar(alerts_df, snaps):
+    """Coins on the radar: busiest coins per PKT trading session or whole day, logs only."""
+    st.markdown("### Coins on the radar")
+    mode = st.radio("Group by", ["By session", "Whole day"], horizontal=True, key="radar_mode")
+    rd = pdata.session_radar(snaps, alerts_df, "day" if mode == "Whole day" else "session")
+    if rd.empty:
+        st.info("No coin activity in this view yet.")
+        return
+    days = sorted(rd["Session day"].unique(), reverse=True)
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        day = st.selectbox("Day (Pakistan time)", days, format_func=lambda x: x.strftime("%a %d %b"), key="radar_day")
+    with c2:
+        sort_by = st.selectbox("Sort by", ["Biggest move", "Most alerts", "Most seen", "24h volume"], key="radar_sort")
+    with c3:
+        only_missed = st.checkbox("Only coins with no alert", key="radar_missed")
+    r = rd[rd["Session day"] == day].copy()
+    if only_missed:
+        r = r[r["Alerts"] == 0]
+    sessions = ["Whole day"] if mode == "Whole day" else list(pdata.SESSIONS)
+    if r["Move %"].notna().sum() == 0:
+        st.caption("No price history was logged for this day, so moves are blank. Alerts, results and volume are still shown.")
+    keyf = {"Biggest move": lambda x: x["Move %"].abs().fillna(-1), "Most alerts": lambda x: x["Alerts"],
+            "Most seen": lambda x: x["Times seen"], "24h volume": lambda x: x["24h volume"].fillna(-1)}[sort_by]
+    for ses in sessions:
+        g = r[r["Session"] == ses]
+        full = rd[(rd["Session day"] == day) & (rd["Session"] == ses)]
+        hrs = "" if ses == "Whole day" else f" · {pdata.SESSION_HOURS[ses]} PKT"
+        w, l = int(full["Wins"].sum()), int(full["Losses"].sum())
+        wr = f"{w / (w + l) * 100:.0f}%" if w + l else "—"
+        st.markdown(f"**{ses}{hrs}** — {len(full)} coins · {int(full['Alerts'].sum())} alerts · win rate {wr}")
+        if g.empty:
+            st.caption("Nothing in this session.")
+            continue
+        g = g.assign(_k=keyf(g)).sort_values("_k", ascending=False).head(15)
+        show = pd.DataFrame({
+            "Coin": g["Coin"], "Move %": g["Move %"].round(2), "Range %": g["Range %"].round(2),
+            "Times seen": g["Times seen"], "Alerts": g["Alerts"],
+            "Wins / Losses": g["Wins"].astype(str) + " / " + g["Losses"].astype(str),
+            "24h volume (M$)": (g["24h volume"] / 1e6).round(1), "Days with alerts": g["Days with alerts"]})
+        st.dataframe(show, use_container_width=True, hide_index=True)
+
+
 def render_feature_lab(done_f, key):
     """Every scanner feature we log, ranked, with a tidy limit and a check on later alerts."""
     try:
@@ -954,6 +997,8 @@ if active_page == "Overview":
         st.info(verdict)
     else:
         st.info("No alerts recorded in this view yet.")
+
+    render_radar(alerts_x, snap_df)
 
     if n_alerts:
         if scope_day is None:

@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 
 PKT = ZoneInfo("Asia/Karachi")
@@ -910,3 +911,71 @@ def build_proposals(done: pd.DataFrame, live_cfg: dict, lab: pd.DataFrame | None
     df["_a"] = (df["Action"] != "Config now").astype(int)
     df = df.sort_values(["_a", "_free", "_net"], ascending=[True, True, False]).drop(columns=["_a", "_free"]).reset_index(drop=True)
     return df
+
+
+# ------------------------------------------------------------ session radar
+SESSIONS = ("Asia", "Europe", "US")
+SESSION_HOURS = {"Asia": "05:00-13:00", "Europe": "13:00-21:00", "US": "21:00-05:00"}
+
+
+def session_radar(snap: pd.DataFrame, alerts: pd.DataFrame, by: str = "session") -> pd.DataFrame:
+    """One row per coin per PKT trading session, from logs only.
+
+    Sessions (PKT): Asia 05-13, Europe 13-21, US 21-05 (the US session belongs to the
+    day it starts on). Move = first to latest logged price in the session; it needs two
+    or more logged prices, otherwise it stays blank.
+    """
+    parts = []
+    if snap is not None and not snap.empty and "symbol" in snap.columns and "_ts" in snap.columns:
+        sn = pd.DataFrame({"symbol": snap["symbol"].astype(str), "_ts": pd.to_datetime(snap["_ts"], errors="coerce", utc=True)})
+        sn["price"] = pd.to_numeric(snap["price"], errors="coerce") if "price" in snap.columns else np.nan
+        vc = next((c for c in ("diagnostic.volume_24h_quote_usdt", "quote_volume") if c in snap.columns), None)
+        sn["vol"] = pd.to_numeric(snap[vc], errors="coerce") if vc else np.nan
+        sn["seen"], sn["Result"] = 1, ""
+        parts.append(sn)
+    if alerts is not None and not alerts.empty and "symbol" in alerts.columns and "_ts" in alerts.columns:
+        al = pd.DataFrame({"symbol": alerts["symbol"].astype(str), "_ts": pd.to_datetime(alerts["_ts"], errors="coerce", utc=True)})
+        al["price"] = pd.to_numeric(alerts["price"], errors="coerce") if "price" in alerts.columns else np.nan
+        vc = next((c for c in ("Liquidity", "volume_24h") if c in alerts.columns), None)
+        al["vol"] = pd.to_numeric(alerts[vc], errors="coerce") if vc else np.nan
+        al["seen"] = 0
+        al["Result"] = alerts["Result"].astype(str) if "Result" in alerts.columns else "Open"
+        al["is_alert"] = 1
+        parts.append(al)
+    if not parts:
+        return pd.DataFrame()
+    d = pd.concat(parts, ignore_index=True, sort=False)
+    if "is_alert" not in d.columns:
+        d["is_alert"] = 0
+    d["is_alert"] = d["is_alert"].fillna(0)
+    d = d.dropna(subset=["_ts"])
+    d = d[d["symbol"].ne("") & d["symbol"].ne("nan")]
+    if d.empty:
+        return pd.DataFrame()
+    t = d["_ts"].dt.tz_convert(PKT)
+    sh = t - pd.Timedelta(hours=5)
+    d["Session"] = pd.Series(sh.dt.hour // 8, index=d.index).map({0: "Asia", 1: "Europe", 2: "US"})
+    d["Session day"] = sh.dt.date
+    d["Day"] = t.dt.date
+    if by == "day":
+        d["Session"], d["Session day"] = "Whole day", d["Day"]
+    d = d.sort_values("_ts")
+    rows = []
+    for (sd, ses, sym), g in d.groupby(["Session day", "Session", "symbol"], sort=False):
+        p = g.dropna(subset=["price"])
+        p = p[p["price"] > 0]
+        mv = rng = np.nan
+        if len(p) >= 2 and p["price"].iloc[0] > 0:
+            mv = (p["price"].iloc[-1] / p["price"].iloc[0] - 1) * 100
+            rng = (p["price"].max() / p["price"].min() - 1) * 100
+        a = g[g["is_alert"] == 1]
+        rows.append({"Session day": sd, "Session": ses, "Coin": sym, "Move %": mv, "Range %": rng,
+                     "Price points": len(p), "Times seen": int(g["seen"].sum()), "Alerts": len(a),
+                     "Wins": int((a["Result"] == "Win").sum()), "Losses": int((a["Result"] == "Loss").sum()),
+                     "24h volume": g["vol"].max()})
+    out = pd.DataFrame(rows)
+    # days with at least one alert, per coin, across everything loaded
+    dd = d[d["is_alert"] == 1].groupby("symbol")["Day"].nunique()
+    out["Days with alerts"] = out["Coin"].map(dd).fillna(0).astype(int)
+    return out
+
