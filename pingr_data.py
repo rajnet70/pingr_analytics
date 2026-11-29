@@ -866,6 +866,10 @@ def build_proposals(done: pd.DataFrame, live_cfg: dict, lab: pd.DataFrame | None
     grid("5m RSI floor", "RSI", "RSI5", "min", [40, 45, 50, 55], "rsi_5m_min (new)", None, "Needs scanner change", "number")
     strict_loose("5m RSI ceiling", "RSI", "RSI5", "max", "rsi_5m_max (new)", None, "Needs scanner change", "number")
     strict_loose("Heat score floor", "Summary", "Heat", "min", "heat_min (new)", None, "Needs scanner change", "number")
+    strict_loose("Heat score ceiling", "Summary", "Heat", "max", "heat_max (new)", None, "Needs scanner change", "number")
+    if "Heat" in done.columns and done["Heat"].notna().sum() >= 20:
+        hq = [float(round(done["Heat"].quantile(q), 1)) for q in (0.5, 0.6, 0.7, 0.8, 0.9)]
+        grid("Heat score ceiling", "Heat bands", "Heat", "max", sorted(set(hq)), "heat_max (new)", None, "Needs scanner change", "number")
 
     # cooldown: drop alerts that repeat the same coin too soon
     if "symbol" in done.columns and "_ts" in done.columns:
@@ -882,6 +886,15 @@ def build_proposals(done: pd.DataFrame, live_cfg: dict, lab: pd.DataFrame | None
             if m and m["Winners lost"] == 0 and m["Losers removed"] >= 3:
                 out.append(dict(m, Type="Free (keeps every winner)"))
     df = pd.DataFrame(out)
+    if df.empty:
+        return df
+    # closed: the setting is already at or past the proposed limit (the live config snapshot is updated on every change)
+    def _applied(r):
+        now = r["Now"]
+        if now is None or pd.isna(now):
+            return False
+        return (now >= r["Proposed"]) if r["Direction"] == "min" else (now <= r["Proposed"])
+    df = df[~df.apply(_applied, axis=1)]
     if df.empty:
         return df
     df["_free"] = (~df["Type"].str.startswith("Free")).astype(int)
