@@ -88,7 +88,8 @@ def _record_dt(rec: dict, fallback: datetime | None):
 # ------------------------------------------------------------------ flatten
 def _flatten(prefix: str, value, out: dict, depth: int = 0):
     if isinstance(value, dict):
-        if depth >= 3:
+        # shadow MACD sits one level deeper in snapshots (diagnostic.shadow_macd.5m.*)
+        if depth >= (5 if "shadow_macd" in prefix else 3):
             return
         for k, v in value.items():
             if k in ("candle_ids", "candles"):
@@ -928,7 +929,8 @@ def session_radar(snap: pd.DataFrame, alerts: pd.DataFrame, by: str = "session")
     parts = []
     if snap is not None and not snap.empty and "symbol" in snap.columns and "_ts" in snap.columns:
         sn = pd.DataFrame({"symbol": snap["symbol"].astype(str), "_ts": pd.to_datetime(snap["_ts"], errors="coerce", utc=True)})
-        sn["price"] = pd.to_numeric(snap["price"], errors="coerce") if "price" in snap.columns else np.nan
+        pcol = next((c for c in ("diagnostic.price", "price") if c in snap.columns), None)
+        sn["price"] = pd.to_numeric(snap[pcol], errors="coerce") if pcol else np.nan
         vc = next((c for c in ("diagnostic.volume_24h_quote_usdt", "quote_volume") if c in snap.columns), None)
         sn["vol"] = pd.to_numeric(snap[vc], errors="coerce") if vc else np.nan
         pc = next((c for c in ("diagnostic.price_change_5m_pct", "price_change_5m_pct", "price_change_5m") if c in snap.columns), None)
@@ -1031,7 +1033,7 @@ def field_check(snap, alerts, generic, since: datetime = FIELD_CHECK_SINCE) -> p
     else:
         liq = pd.DataFrame()
     rows = []
-    rows += _check_cols(sn, "snapshots", "Snapshots", [("price", [eq("price")]), ("shadow_macd", [pre("shadow_macd")])])
+    rows += _check_cols(sn, "snapshots", "Snapshots", [("price", [eq("price"), eq("diagnostic.price")]), ("shadow_macd", [pre("shadow_macd")])])
     rows += _check_cols(al, "alerts", "Alert records", [("rsi_5m", [eq("rsi_5m")]), ("price_change_5m / 15m", [eq("price_change_5m"), eq("price_change_15m")]),
                                                         ("volume_spike_5m / 15m", [eq("volume_spike_5m"), eq("volume_spike_15m")]),
                                                         ("volume_24h", [eq("volume_24h")]), ("shadow_macd", [pre("shadow_macd")])])

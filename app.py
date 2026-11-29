@@ -15,7 +15,7 @@ from streamlit_autorefresh import st_autorefresh
 import importlib
 import pingr_data as pdata
 importlib.reload(pdata)   # Streamlit Cloud can keep an old copy of this module across deploys
-STORE_VERSION = "2026-11-29-v4"   # bump when the summary format changes so old cached files are re-read
+STORE_VERSION = "2026-11-29-v5"   # bump when the summary format changes so old cached files are re-read
 
 st.set_page_config(page_title="Pingr Analytics", page_icon="📊", layout="wide")
 
