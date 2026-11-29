@@ -756,6 +756,13 @@ def to_pkt(series):
 
 # ------------------------------------------------------------- prepared data
 alerts_x = alerts.copy() if not alerts.empty else pd.DataFrame()
+if not alerts_x.empty and not outcomes.empty:
+    # Alert records don't carry liquidity; their outcome records do (original_*).
+    # Strict link: same coin + alert_id time within 180 s, one-to-one only.
+    try:
+        alerts_x = enrich_alert_records_with_outcomes(alerts_x, outcomes)
+    except Exception as _exc:
+        st.caption(f"Could not link alerts to outcomes: {_exc}")
 if not alerts_x.empty:
     alerts_x["final_percent"] = pd.to_numeric(alerts_x.get("final_percent"), errors="coerce")
     alerts_x["Result"] = "Open"
@@ -766,6 +773,8 @@ if not alerts_x.empty:
     alerts_x["Time (PKT)"] = to_pkt(alerts_x["timestamp"]) if "timestamp" in alerts_x else pd.NaT
 if not alerts_x.empty:
     alerts_x["Score"] = pd.to_numeric(alerts_x["signal_score"], errors="coerce") if "signal_score" in alerts_x else float("nan")
+    if "original_score" in alerts_x:
+        alerts_x["Score"] = alerts_x["Score"].fillna(pd.to_numeric(alerts_x["original_score"], errors="coerce"))
     _liq_cols = [c for c in ["original_quote_volume_24h", "diagnostic.volume_24h_quote_usdt", "volume_24h_quote_usdt",
                              "original_turnover_24h", "original_liquidity_usd"] if c in alerts_x.columns]
     alerts_x["Liquidity"] = float("nan")
