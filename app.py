@@ -815,20 +815,26 @@ if not alerts_x.empty:
             alerts_x["Liquidity"] = alerts_x["Liquidity"].fillna(_fill.reindex(alerts_x.index))
 if not alerts_x.empty:
     alerts_x["Heat"] = float("nan")
+    alerts_x["RSI5"] = float("nan")
     alerts_x["RSI15"] = pd.to_numeric(alerts_x["original_rsi_15m"], errors="coerce") if "original_rsi_15m" in alerts_x else float("nan")
     _sc = pdata.stage_col(snap_df) if not snap_df.empty else None
-    if _sc and "heat_index" in snap_df.columns or (_sc and "diagnostic.heat_index" in snap_df.columns):
-        _hc = "diagnostic.heat_index" if "diagnostic.heat_index" in snap_df.columns else "heat_index"
-        _ind = snap_df[snap_df[_sc].astype(str).eq(pdata.INDICATOR_STAGE)]
-        _ind = _ind[["symbol", "_ts", _hc]].dropna(subset=[_hc]).sort_values("_ts")
-        _al = alerts_x[["symbol", "_ts"]].copy()
-        _al["_ts"] = _utc_ns(_al["_ts"])
-        _al["_i"] = _al.index
-        _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
-        if not _ind.empty and not _al.empty:
-            _ind["_ts"] = _utc_ns(_ind["_ts"])
-            _m = pd.merge_asof(_al, _ind, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=900), direction="backward")
-            alerts_x["Heat"] = _m.set_index("_i")[_hc].reindex(alerts_x.index)
+    if _sc:
+        _want = {"diagnostic.heat_index": "Heat", "diagnostic.rsi_5m": "RSI5", "diagnostic.rsi_15m": "RSI15_snap"}
+        _have = [c for c in _want if c in snap_df.columns]
+        if _have:
+            _ind = snap_df[snap_df[_sc].astype(str).eq(pdata.INDICATOR_STAGE)][["symbol", "_ts"] + _have].sort_values("_ts")
+            _al = alerts_x[["symbol", "_ts"]].copy()
+            _al["_ts"] = _utc_ns(_al["_ts"])
+            _al["_i"] = _al.index
+            _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
+            if not _ind.empty and not _al.empty:
+                _ind["_ts"] = _utc_ns(_ind["_ts"])
+                _m = pd.merge_asof(_al, _ind, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=900), direction="backward").set_index("_i")
+                for _src, _dst in _want.items():
+                    if _src in _m.columns:
+                        alerts_x[_dst] = _m[_src].reindex(alerts_x.index)
+                if "RSI15_snap" in alerts_x.columns:
+                    alerts_x["RSI15"] = alerts_x["RSI15"].fillna(pd.to_numeric(alerts_x["RSI15_snap"], errors="coerce"))
 n_alerts = len(alerts_x)
 wins = int((alerts_x["Result"] == "Win").sum()) if n_alerts else 0
 losses = int((alerts_x["Result"] == "Loss").sum()) if n_alerts else 0
@@ -1071,6 +1077,7 @@ elif active_page == "Config Lab":
         ("min_score_alert", "Minimum signal score", "Score", "min", "number"),
         ("rsi_alert_max", "RSI ceiling (alert max / hard ceiling)", "RSI15", "max", "number"),
         ("(no setting)", "Heat score", "Heat", "min", "number"),
+        ("(no setting)", "5m RSI ceiling", "RSI5", "max", "number"),
     ]
     summary, proposal = [], []
     for key, label, col, direction, kind in specs:
@@ -1113,6 +1120,26 @@ elif active_page == "Config Lab":
         summary.append(row)
         if status.startswith("Candidate") and key != "(no setting)" and isinstance(cur, (int, float)):
             proposal.append((key, cur, nr["threshold"], nr))
+    for rcol, rlab in (("RSI15", "15m RSI"), ("RSI5", "5m RSI")):
+        for q, qlab in ((0.0, "keeps every winner"), (0.05, "middle 90% of winners")):
+            bn = pdata.band_no_regret(done_c, rcol, q) if (not done_c.empty and rcol in done_c.columns) else None
+            row = {"Setting": f"{rlab} entry band, {qlab}", "Current": "no floor; ceiling " + (f"{live_cfg.get('rsi_alert_max'):g}" if live_cfg.get("rsi_alert_max") is not None else "—")}
+            if bn is None:
+                row.update({"Free limit": "—", "Win rate": "—", "Alerts kept": "—", "Holds on later alerts?": "—", "Status": "Too few winners / no data"})
+            else:
+                bh = pdata.band_holdout(done_c, rcol, q)
+                row["Free limit"] = f"{bn['lo']:g} – {bn['hi']:g}"
+                row["Win rate"] = f"{bn['wr_before']*100:.0f}% → {bn['wr_after']*100:.0f}%" if bn["wr_after"] is not None and bn["wr_before"] is not None else "—"
+                row["Alerts kept"] = f"{bn['kept']} of {bn['total']}"
+                if bh is None:
+                    row["Holds on later alerts?"] = "Not enough alerts to test"
+                else:
+                    row["Holds on later alerts?"] = (f"Yes: {bh['losers_removed']} losers removed, {bh['winners_lost']} winners lost" if bh["losers_removed"] > bh["winners_lost"]
+                                                     else f"No: removed {bh['losers_removed']} losers, lost {bh['winners_lost']} winners")
+                helps = bn["losers_removed"] > bn["winners_lost"]
+                row["Status"] = ("Candidate: ceiling via config, floor needs a scanner change" if helps and (bh is None or bh["losers_removed"] > bh["winners_lost"])
+                                 else "No clear help")
+            summary.append(row)
     st.markdown("### Summary")
     st.dataframe(pd.DataFrame(summary), use_container_width=True, hide_index=True)
     st.caption("Free limit = the strictest limit that would have kept every winner so far and still removed some losers. It is worked out on the earlier 60% of alerts and tested on the later 40% ('Holds on later alerts?'). It only knows about alerts that already passed today's gates.")
@@ -1127,8 +1154,64 @@ elif active_page == "Config Lab":
     else:
         st.info("No setting qualifies as a candidate yet. That is a valid answer on a small sample.")
 
-    tabs = st.tabs(["Winner ranges", "Liquidity bands", "MACD", "Cooldown", "Win/loss rule", "Detectors", "Coins", "Can't measure yet"])
+    tabs = st.tabs(["RSI", "Winner ranges", "Liquidity bands", "MACD", "Cooldown", "Win/loss rule", "Detectors", "Coins", "Can't measure yet"])
     with tabs[0]:
+        done_r = done_c
+        st.caption("Live RSI settings: " + ", ".join(f"{k}={live_cfg.get(k)}" for k in ["rsi_alert_max", "rsi_hard_ceiling", "rsi_scoring_high_threshold", "rsi_volume_bypass_threshold", "volume_exhaustion_rsi_threshold"]) +
+                   ". Config can set a ceiling (rsi_alert_max). An RSI floor or band would need a scanner change.")
+        if done_r.empty or ("RSI15" not in done_r.columns and "RSI5" not in done_r.columns):
+            st.info("No RSI values on finished alerts yet.")
+        else:
+            rsi_edges = [0, 30, 40, 50, 60, 70, 80, 101]
+            rsi_labels = ["<30", "30–40", "40–50", "50–60", "60–70", "70–80", "80+"]
+            for rcol, rlab in (("RSI15", "15m RSI"), ("RSI5", "5m RSI")):
+                if rcol not in done_r.columns or done_r[rcol].notna().sum() < 5:
+                    st.info(f"No {rlab} values yet.")
+                    continue
+                st.markdown(f"### {rlab}: results by band")
+                rb = done_r.dropna(subset=[rcol]).copy()
+                rb["Band"] = pd.cut(pd.to_numeric(rb[rcol], errors="coerce"), rsi_edges, labels=rsi_labels, right=False).astype(str)
+                tb = rb.groupby("Band").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                            Losses=("Result", lambda r: int((r == "Loss").sum())), Median_move=("final_percent", "median")).reindex(rsi_labels).dropna(how="all").reset_index()
+                tb["Win rate"] = (tb["Wins"] / (tb["Wins"] + tb["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+                tb["Median move"] = tb.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+                cA, cB = st.columns(2)
+                with cA:
+                    fig = px.bar(tb, x="Band", y=["Wins", "Losses"], barmode="group", color_discrete_map={"Wins": "#4cc38a", "Losses": "#e5707a"})
+                    st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+                with cB:
+                    st.dataframe(tb, use_container_width=True, hide_index=True)
+                sc_df = rb.assign(RSI=pd.to_numeric(rb[rcol], errors="coerce"))
+                fig = px.scatter(sc_df, x="RSI", y="final_percent", color="Result",
+                                 color_discrete_map={"Win": "#4cc38a", "Loss": "#e5707a", "Neutral": "#5d7a90"})
+                fig.update_layout(xaxis_title=f"{rlab} at alert", yaxis_title="Final move %")
+                st.plotly_chart(style_fig(fig, 280), use_container_width=True)
+            st.markdown("### Where alerts fire compared with the whole market (15m RSI)")
+            mk = pd.to_numeric(indicator_snap["diagnostic.rsi_15m"], errors="coerce").dropna() if (not indicator_snap.empty and "diagnostic.rsi_15m" in indicator_snap.columns) else pd.Series(dtype=float)
+            al_r = pd.to_numeric(done_r["RSI15"], errors="coerce").dropna() if "RSI15" in done_r.columns else pd.Series(dtype=float)
+            if len(mk) and len(al_r):
+                cmp_ = pd.concat([pd.DataFrame({"RSI": mk.sample(min(len(mk), 5000), random_state=1), "Group": "Every coin scanned"}),
+                                  pd.DataFrame({"RSI": al_r, "Group": "Alerts"})])
+                fig = px.histogram(cmp_, x="RSI", color="Group", barmode="overlay", histnorm="percent", nbins=40, opacity=0.6,
+                                   color_discrete_map={"Every coin scanned": "#5d7a90", "Alerts": "#4fb3d9"})
+                st.plotly_chart(style_fig(fig, 280), use_container_width=True)
+                st.caption("Share of each group at every RSI level. If alerts cluster in a narrower zone than the market, that zone is where the scanner already finds its signals.")
+            st.markdown("### RSI × volume")
+            if "RSI15" in done_r.columns and "original_volume_5m" in done_r.columns:
+                gg = done_r[done_r["Result"].isin(["Win", "Loss"])].copy()
+                gg["RSI band"] = pdata.bin_labels(gg["RSI15"]); gg["Volume band"] = pdata.bin_labels(pd.to_numeric(gg["original_volume_5m"], errors="coerce"))
+                gg = gg.dropna(subset=["RSI band", "Volume band"])
+                if len(gg) >= 6:
+                    cells = gg.groupby(["RSI band", "Volume band"]).agg(n=("Result", "size"), w=("Result", lambda r: int((r == "Win").sum()))).reset_index()
+                    cells["cell"] = cells.apply(lambda r: f"{r['w']/r['n']*100:.0f}% ({int(r['n'])})", axis=1)
+                    pv = cells.pivot(index="RSI band", columns="Volume band", values="cell").fillna("—")
+                    pv = pv[[c for c in ["Low", "Mid", "High", "All"] if c in pv.columns]].reindex([r for r in ["Low", "Mid", "High", "All"] if r in pv.index])
+                    pv.index.name = "15m RSI ↓ / 5m volume →"
+                    st.dataframe(pv.reset_index(), use_container_width=True, hide_index=True)
+                    st.caption("Win rate (wins ÷ wins+losses) and alert count in each cell. Low / Mid / High are thirds of this sample.")
+            st.caption("MACD joins this view once the logging-only MACD has collected data.")
+
+    with tabs[1]:
         rows = []
         for key, label, col, direction, kind in specs:
             e = pdata.envelope(done_c, col) if (not done_c.empty and col in done_c.columns) else None
@@ -1142,7 +1225,7 @@ elif active_page == "Config Lab":
             st.caption("Where winners actually sit for each signal. A high 'losers outside winners' range' share means that signal can filter losers cheaply.")
         else:
             st.info("Not enough winners and losers yet.")
-    with tabs[1]:
+    with tabs[2]:
         if done_c.empty or "Liquidity" not in done_c or done_c["Liquidity"].notna().sum() < 5:
             st.info("No liquidity values yet.")
         else:
@@ -1157,7 +1240,7 @@ elif active_page == "Config Lab":
             st.dataframe(t, use_container_width=True, hide_index=True)
             fig = px.bar(t, x="Band", y=["Wins", "Losses"], barmode="group", color_discrete_map={"Wins": "#4cc38a", "Losses": "#e5707a"})
             st.plotly_chart(style_fig(fig, 260), use_container_width=True)
-    with tabs[2]:
+    with tabs[3]:
         mrows = []
         for fld, lab_ in [("original_macd_5m", "5m"), ("original_macd_15m", "15m"), ("original_macd_1h", "1h")]:
             if not done_c.empty and fld in done_c.columns:
@@ -1172,7 +1255,7 @@ elif active_page == "Config Lab":
             st.dataframe(pd.DataFrame(mrows), use_container_width=True, hide_index=True)
         else:
             st.info("No MACD state on finished alerts yet.")
-    with tabs[3]:
+    with tabs[4]:
         if done_c.empty or "symbol" not in done_c or "_ts" not in done_c:
             st.info("No alert history yet.")
         else:
@@ -1186,7 +1269,7 @@ elif active_page == "Config Lab":
             ct["Median move"] = ct.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
             st.caption(f"Setting: per_symbol_cooldown_minutes={live_cfg.get('per_symbol_cooldown_minutes')}. If quick repeats do much worse, a longer cooldown helps.")
             st.dataframe(ct, use_container_width=True, hide_index=True)
-    with tabs[4]:
+    with tabs[5]:
         fin_c = done_c.dropna(subset=["final_percent"]) if not done_c.empty else pd.DataFrame()
         if fin_c.empty:
             st.info("No finished alerts yet.")
@@ -1203,7 +1286,7 @@ elif active_page == "Config Lab":
                 hit = fin_c[wk <= -stop]
                 st.write(f"**Momentum stop (momentum_stop_drop_percent = {stop:g}%)**: {len(hit)} of {len(fin_c)} alerts dipped that far; "
                          + (f"their median final move was {hit['final_percent'].median():+.2f}% and {int((hit['final_percent'] >= pdata.WIN_PCT).sum())} still ended as wins." if len(hit) else "none did."))
-    with tabs[5]:
+    with tabs[6]:
         if done_c.empty or "detector" not in done_c:
             st.info("No detector information yet.")
         else:
@@ -1214,7 +1297,7 @@ elif active_page == "Config Lab":
             st.dataframe(dt_.rename(columns={"detector": "Detector"}), use_container_width=True, hide_index=True)
             flags = {k: live_cfg.get(k) for k in live_cfg if k.startswith("enable_")}
             st.caption("Switches in the live config: " + ", ".join(f"{k}={v}" for k, v in flags.items()))
-    with tabs[6]:
+    with tabs[7]:
         if done_c.empty or "symbol" not in done_c:
             st.info("No coin history yet.")
         else:
@@ -1225,7 +1308,7 @@ elif active_page == "Config Lab":
             ch_["Median move"] = ch_.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
             st.caption(f"Coins with at least 3 alerts, worst first. The live list has {live_cfg.get('_favorite_pairs_count', '?')} favourite pairs.")
             st.dataframe(ch_.sort_values(["Wins", "Losses"], ascending=[True, False]).head(25).rename(columns={"symbol": "Coin"}), use_container_width=True, hide_index=True)
-    with tabs[7]:
+    with tabs[8]:
         st.markdown(
             "- **Coins removed by the liquidity prefilter** (`enable_liquidity_prefilter`): never scanned, never logged. We can't see what a lower or higher floor would have caught.\n"
             "- **Price at rejection time:** snapshots log moves but not the price, so we can't tell if rejected coins later ran.\n"
@@ -1278,6 +1361,7 @@ elif active_page == "Tuning":
         ("24h liquidity (minimum)", "Liquidity", "min", _num(market_snap, "diagnostic.volume_24h_quote_usdt"), "volume"),
         ("Heat score (minimum)", "Heat", "min", _num(ind_snap, "diagnostic.heat_index"), "number"),
         ("15m RSI (maximum)", "RSI15", "max", _num(ind_snap, "diagnostic.rsi_15m"), "number"),
+        ("5m RSI (maximum)", "RSI5", "max", _num(ind_snap, "diagnostic.rsi_5m"), "number"),
     ]
     suggestions = []
     verdict_rows = []

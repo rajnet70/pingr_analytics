@@ -664,3 +664,42 @@ def envelope(df: pd.DataFrame, col: str) -> dict | None:
     return {"w_min": float(w.min()), "w_p5": lo, "w_med": float(w.median()), "w_p95": hi, "w_max": float(w.max()),
             "l_med": float(l.median()), "losers_outside": float(((l < lo) | (l > hi)).mean()),
             "n_w": len(w), "n_l": len(l)}
+
+
+def band_eval(d: pd.DataFrame, col: str, lo: float, hi: float) -> dict:
+    x = pd.to_numeric(d[col], errors="coerce")
+    keep = d[(x >= lo) & (x <= hi)]
+    w_all = int((d["Result"] == "Win").sum()); l_all = int((d["Result"] == "Loss").sum())
+    w = int((keep["Result"] == "Win").sum()); l = int((keep["Result"] == "Loss").sum())
+    return {"lo": lo, "hi": hi, "kept": len(keep), "total": len(d),
+            "winners_lost": w_all - w, "losers_removed": l_all - l,
+            "wr_before": w_all / (w_all + l_all) if (w_all + l_all) else None,
+            "wr_after": w / (w + l) if (w + l) else None}
+
+
+def band_no_regret(df: pd.DataFrame, col: str, q: float = 0.0):
+    """Band around the winners: q=0 keeps every winner; q=0.05 keeps their middle 90%."""
+    if col not in df.columns:
+        return None
+    d = df.dropna(subset=[col]).copy()
+    d = d[d["Result"].isin(["Win", "Loss", "Neutral"])]
+    w = pd.to_numeric(d.loc[d["Result"] == "Win", col], errors="coerce").dropna()
+    if len(w) < 8:
+        return None
+    lo, hi = math.floor(float(w.quantile(q))), math.ceil(float(w.quantile(1 - q)))
+    return band_eval(d, col, lo, hi)
+
+
+def band_holdout(df: pd.DataFrame, col: str, q: float = 0.0, ts_col: str = "_ts", frac: float = 0.6):
+    if col not in df.columns or ts_col not in df.columns:
+        return None
+    d = df.dropna(subset=[col, ts_col]).copy()
+    d = d[d["Result"].isin(["Win", "Loss", "Neutral"])].sort_values(ts_col)
+    if len(d) < 20:
+        return None
+    cut = int(len(d) * frac)
+    train, test = d.iloc[:cut], d.iloc[cut:]
+    b = band_no_regret(train, col, q)
+    if b is None or (test["Result"] == "Win").sum() < 3:
+        return None
+    return band_eval(test, col, b["lo"], b["hi"])
