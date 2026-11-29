@@ -892,6 +892,37 @@ def render_radar(alerts_df, snaps):
             st.caption(f"{n_quiet} other coins had no measurable move and no alert, so they are hidden. 'est.' = chained from logged 5m changes, a rough guide.")
 
 
+def render_shadow_macd(done, snaps):
+    """Log-only MACD recorded while MACD is switched off in the scanner (Build 4.4.2 onward)."""
+    st.markdown("#### Shadow MACD (log-only test data)")
+    st.caption("MACD is off in the scanner, so this is what MACD would have said at the time. It does not affect any alert.")
+    s_cols = [c for c in (snaps.columns if snaps is not None and not snaps.empty else []) if "shadow_macd" in c and c.endswith(".bullish")]
+    n_snap = int(snaps[s_cols].notna().any(axis=1).sum()) if s_cols else 0
+    flds = {"5m": "shadow_macd.5m.bullish", "15m": "shadow_macd.15m.bullish", "1h": "shadow_macd.1h.bullish"}
+    have = {k: v for k, v in flds.items() if done is not None and not done.empty and v in done.columns}
+    n_alert = int(done[list(have.values())].notna().any(axis=1).sum()) if have else 0
+    c1, c2 = st.columns(2)
+    c1.metric("Snapshots with shadow MACD", f"{n_snap:,}")
+    c2.metric("Finished alerts with shadow MACD", f"{n_alert:,}")
+    if not have or n_alert == 0:
+        st.info("No finished alerts carry shadow MACD yet. It appears on alerts fired after the 4.4.2 deploy, once their results are in.")
+        return
+    d = done.copy()
+    rows = []
+    for tf, col in have.items():
+        flag = d[col].map(lambda v: bool(v) if pd.notna(v) else None)
+        for lab_, val in (("bullish", True), ("not bullish", False)):
+            g = d[flag == val]
+            if len(g):
+                w_ = int((g["Result"] == "Win").sum()); l_ = int((g["Result"] == "Loss").sum())
+                rows.append({"MACD": tf, "State": lab_, "Alerts": len(g), "Wins": w_, "Losses": l_,
+                             "Win rate": f"{w_ / (w_ + l_) * 100:.0f}%" if (w_ + l_) else "—"})
+    if rows:
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    if n_alert < 30:
+        st.caption(f"Only {n_alert} finished alerts so far, so treat these win rates as a first look, not a result.")
+
+
 def render_feature_lab(done_f, key):
     """Every scanner feature we log, ranked, with a tidy limit and a check on later alerts."""
     try:
@@ -1411,6 +1442,7 @@ elif active_page == "Config Lab":
             st.dataframe(pd.DataFrame(mrows), use_container_width=True, hide_index=True)
         else:
             st.info("No MACD state on finished alerts yet.")
+        render_shadow_macd(done_c, snap_df)
     with tabs[4]:
         if done_c.empty or "symbol" not in done_c or "_ts" not in done_c:
             st.info("No alert history yet.")
