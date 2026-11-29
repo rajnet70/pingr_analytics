@@ -30,9 +30,9 @@ html,body{width:100%!important;max-width:100vw!important;overflow-x:hidden!impor
 .winner-ledger,.winner-card,.winner-fields,.winner-field{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .winner-card{overflow-wrap:anywhere}
 @media(max-width:767px){.block-container{padding-left:10px!important;padding-right:10px!important}.winner-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.winner-card{margin-left:0!important;margin-right:0!important}}
-:root{--bg:#030b16;--panel:#071a2b;--panel2:#0a2238;--line:rgba(22,177,238,.48);--cyan:#16c9f5;--blue:#168bd0;--ice:#91e8ff;--green:#39e75f;--red:#ff5b63;--muted:#9bb6cb;--text:#f2f8ff}
-.stApp{background:radial-gradient(ellipse at 76% -8%,rgba(0,173,237,.20),transparent 36%),linear-gradient(145deg,#020813,#06182a 58%,#020b17);color:var(--text)}
-.stApp:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.10;background:repeating-radial-gradient(circle at 0% 82%,transparent 0 26px,rgba(22,201,245,.55) 27px 28px,transparent 29px 43px);mask-image:linear-gradient(90deg,black,transparent 24%)}
+:root{--bg:#030b16;--panel:#071a2b;--panel2:#0a2238;--line:rgba(22,177,238,.48);--cyan:#4fb3d9;--blue:#168bd0;--ice:#a9d6e8;--green:#4cc38a;--red:#e5707a;--muted:#9bb6cb;--text:#e3edf5}
+.stApp{background:radial-gradient(ellipse at 76% -8%,rgba(0,173,237,.10),transparent 36%),linear-gradient(145deg,#020813,#06182a 58%,#020b17);color:var(--text)}
+.stApp:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.04;background:repeating-radial-gradient(circle at 0% 82%,transparent 0 26px,rgba(22,201,245,.55) 27px 28px,transparent 29px 43px);mask-image:linear-gradient(90deg,black,transparent 24%)}
 .block-container{max-width:1800px;padding:1.25rem 1.5rem 2.5rem;position:relative}
 [data-testid="stHeader"]{background:rgba(2,8,19,.82);backdrop-filter:blur(14px)}
 [data-testid="stSidebar"]{background:linear-gradient(180deg,#041322,#020b17)!important;border-right:1px solid rgba(22,177,238,.25)}
@@ -43,20 +43,20 @@ html,body{width:100%!important;max-width:100vw!important;overflow-x:hidden!impor
 [data-testid="stSidebar"]>div{padding-top:1rem}
 [data-testid="stSidebar"] [data-testid="stRadio"] label{padding:11px 13px;border-radius:11px;color:#d9eaf7;font-weight:700;margin:3px 0}
 [data-testid="stSidebar"] [data-testid="stRadio"] label:hover{background:rgba(0,177,238,.13)}
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked){background:linear-gradient(100deg,#087fb8,#07528a);box-shadow:0 0 20px rgba(0,183,245,.27);color:white}
-[data-testid="stSidebar"] [data-testid="stRadio"] input{accent-color:#16c9f5}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked){background:linear-gradient(100deg,#087fb8,#07528a);box-shadow:0 0 10px rgba(0,183,245,.14);color:white}
+[data-testid="stSidebar"] [data-testid="stRadio"] input{accent-color:#4fb3d9}
 .sidebar-brand{display:flex;flex-direction:column;align-items:center;padding:8px 0 26px;border-bottom:1px solid rgba(22,177,238,.16);margin-bottom:20px}
 .pingr-radar{width:62px;height:62px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,rgba(48,174,239,.72) 3.7px 4.5px,transparent 5px 8px);filter:drop-shadow(0 0 8px rgba(43,174,240,.25));position:relative}
-.pingr-radar:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#42b8f4;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 10px #42b8f4}
-.pingr-wordmark{font-size:2.65rem;line-height:1.05;font-weight:400;letter-spacing:-.07em;color:#42b8f4;text-shadow:0 2px 0 #176b9e}
+.pingr-radar:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#6fb8dc;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 10px #6fb8dc}
+.pingr-wordmark{font-size:2.65rem;line-height:1.05;font-weight:400;letter-spacing:-.07em;color:#6fb8dc;text-shadow:none}
 .sidebar-analytics{font-size:1.05rem;color:#dceefa;margin-top:6px}
 .app-topline{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(22,177,238,.18);padding:4px 0 16px;margin-bottom:18px;color:#d8eaf8}
 .app-topline>div:first-child{display:flex;flex-direction:column;gap:4px}
-.top-eyebrow,.page-kicker{font-size:.66rem;letter-spacing:.19em;color:#54d7ff;font-weight:900}
+.top-eyebrow,.page-kicker{font-size:.66rem;letter-spacing:.19em;color:#7cc4e0;font-weight:900}
 .topline-right{display:flex;gap:18px;align-items:center;color:#9db9cf;font-size:.78rem}
-.live-pill{border:1px solid rgba(57,231,95,.35);border-radius:999px;padding:7px 12px;color:#b9ffd0}
-.live-pill i,.status-live{display:inline-block;width:8px;height:8px;background:#39e75f;border-radius:50%;margin-right:7px;box-shadow:0 0 10px #39e75f}
-.page-heading{font-size:2rem;font-weight:900;letter-spacing:-.055em;color:#f4f9ff;margin-top:3px}
+.live-pill{border:1px solid rgba(76,195,138,.35);border-radius:999px;padding:7px 12px;color:#a8e3c4}
+.live-pill i,.status-live{display:inline-block;width:8px;height:8px;background:#4cc38a;border-radius:50%;margin-right:7px;box-shadow:0 0 10px #4cc38a}
+.page-heading{font-size:2rem;font-weight:900;letter-spacing:-.055em;color:#e3edf5;margin-top:3px}
 .page-subheading{color:#a9c4d9;font-size:.91rem;margin:0 0 17px}
 .top-status{display:flex;align-items:center;gap:12px;color:#c4d8e9;font-size:.78rem;margin:5px 0 15px}
 .top-status b{font-size:.65rem;letter-spacing:.1em;color:#9ebbd2}
@@ -64,32 +64,32 @@ html,body{width:100%!important;max-width:100vw!important;overflow-x:hidden!impor
 .archive-meta{color:#8daac1}
 .kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:10px 0 18px}
 .kpi-card{position:relative;display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;padding:13px 14px;border:1px solid rgba(22,177,238,.55);border-radius:16px;background:linear-gradient(145deg,rgba(8,34,56,.98),rgba(3,15,29,.98));box-shadow:0 0 16px rgba(0,177,238,.08),inset 0 1px rgba(255,255,255,.04);min-height:92px}
-.kpi-icon{grid-row:1/3;font-size:1.8rem;color:#16c9f5;text-align:center}
+.kpi-icon{grid-row:1/3;font-size:1.8rem;color:#4fb3d9;text-align:center}
 .kpi-label{font-size:.78rem;color:#d6e7f4;font-weight:700}
-.kpi-value{font-size:1.8rem;font-weight:900;color:#f7fbff;line-height:1.1}
-.kpi-card.green .kpi-icon,.kpi-card.green .kpi-value{color:#39e75f}
-.kpi-card.red .kpi-icon,.kpi-card.red .kpi-value{color:#ff5b63}
-.panel-title{font-size:1.05rem;font-weight:900;color:#f1f8ff;padding:12px 14px 8px;border:1px solid rgba(22,177,238,.42);border-bottom:0;border-radius:15px 15px 0 0;background:linear-gradient(100deg,rgba(8,35,57,.98),rgba(4,18,32,.96))}
+.kpi-value{font-size:1.8rem;font-weight:900;color:#e3edf5;line-height:1.1}
+.kpi-card.green .kpi-icon,.kpi-card.green .kpi-value{color:#4cc38a}
+.kpi-card.red .kpi-icon,.kpi-card.red .kpi-value{color:#e5707a}
+.panel-title{font-size:1.05rem;font-weight:900;color:#e3edf5;padding:12px 14px 8px;border:1px solid rgba(22,177,238,.42);border-bottom:0;border-radius:15px 15px 0 0;background:linear-gradient(100deg,rgba(8,35,57,.98),rgba(4,18,32,.96))}
 .panel-sub{font-size:.8rem;color:#8eb1c9;font-weight:500}
 [data-testid="stPlotlyChart"],[data-testid="stDataFrame"]{border:1px solid rgba(22,177,238,.42);border-radius:0 0 15px 15px;overflow:hidden;background:rgba(5,21,37,.86);padding:4px}
 [data-testid="stDataFrame"]{border-radius:12px}
 [data-testid="stMetric"]{background:linear-gradient(145deg,rgba(8,34,56,.96),rgba(3,15,29,.98));border:1px solid rgba(22,177,238,.32);border-radius:14px;padding:13px 15px;min-height:86px}
 [data-testid="stMetricLabel"]{color:#9ebbd2;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;font-weight:800}
-[data-testid="stMetricValue"]{color:#f3f9ff;font-weight:900;font-size:1.55rem}
+[data-testid="stMetricValue"]{color:#e3edf5;font-weight:900;font-size:1.55rem}
 .mini-metric{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid rgba(22,177,238,.25);border-top:0;background:rgba(5,21,37,.84);font-size:.78rem}
 .mini-metric:last-child{border-radius:0 0 12px 12px}
 .mini-metric span{color:#c7ddec;flex:1}.mini-metric b{font-size:.78rem}.mini-metric i{color:#607b91;font-style:normal}
-.positive{color:#39e75f}.negative{color:#ff5b63}
+.positive{color:#4cc38a}.negative{color:#e5707a}
 .insight-strip{display:flex;align-items:stretch;gap:0;border:1px solid rgba(22,177,238,.48);border-radius:15px;margin:18px 0;background:linear-gradient(100deg,rgba(7,29,49,.98),rgba(3,15,29,.98));overflow:hidden}
-.insight-title{display:flex;align-items:center;padding:14px 18px;color:#55dfff;font-weight:900;letter-spacing:.08em;min-width:155px}
+.insight-title{display:flex;align-items:center;padding:14px 18px;color:#7cc4e0;font-weight:900;letter-spacing:.08em;min-width:155px}
 .insight-cell{display:flex;flex-direction:column;justify-content:center;padding:12px 18px;border-left:1px solid rgba(22,177,238,.28);flex:1;min-width:0}
 .insight-cell small{font-size:.63rem;letter-spacing:.1em;color:#8daec5;font-weight:800}
-.insight-cell b{font-size:1rem;color:#f2f8ff;margin:3px 0}
-.insight-cell span{font-size:.76rem;color:#39e75f}
+.insight-cell b{font-size:1rem;color:#e3edf5;margin:3px 0}
+.insight-cell span{font-size:.76rem;color:#4cc38a}
 h1,h2,h3{letter-spacing:-.04em;color:var(--text)}
 h2{font-size:1.2rem!important;margin:1rem 0 .7rem!important;font-weight:850!important}
 h3{font-size:1rem!important;font-weight:800!important}
-.stButton button,.stDownloadButton button{border-radius:10px;border:1px solid rgba(22,177,238,.52);min-height:40px;background:linear-gradient(110deg,#075d8e,#073a63);color:#f2f9ff;font-weight:800}
+.stButton button,.stDownloadButton button{border-radius:10px;border:1px solid rgba(22,177,238,.52);min-height:40px;background:linear-gradient(110deg,#075d8e,#073a63);color:#e3edf5;font-weight:800}
 [data-testid="stExpander"]{border:1px solid rgba(22,177,238,.24);border-radius:12px;background:rgba(7,22,38,.84)}
 [data-testid="stAlert"]{border-radius:12px}
 hr{border-color:rgba(22,177,238,.16)!important}
@@ -118,9 +118,9 @@ hr{border-color:rgba(22,177,238,.16)!important}
 .winner-ledger{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;margin:8px 0 4px}
 .winner-card{min-width:0;border:1px solid rgba(22,177,238,.38);border-radius:13px;background:linear-gradient(145deg,rgba(8,30,49,.98),rgba(3,14,27,.98));padding:12px 13px;box-shadow:0 4px 16px rgba(0,0,0,.14)}
 .winner-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid rgba(22,177,238,.22)}
-.winner-card-title{font-size:.98rem;font-weight:900;color:#f3f9ff;overflow-wrap:anywhere}
-.winner-card-pnl{font-size:1rem;font-weight:900;color:#39e75f;white-space:nowrap}
-.winner-section-label{font-size:.62rem;letter-spacing:.12em;font-weight:900;color:#58d9ff;margin:9px 0 6px}
+.winner-card-title{font-size:.98rem;font-weight:900;color:#e3edf5;overflow-wrap:anywhere}
+.winner-card-pnl{font-size:1rem;font-weight:900;color:#4cc38a;white-space:nowrap}
+.winner-section-label{font-size:.62rem;letter-spacing:.12em;font-weight:900;color:#7cc4e0;margin:9px 0 6px}
 .winner-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .winner-field{min-width:0;border:1px solid rgba(22,177,238,.14);border-radius:8px;background:rgba(2,12,23,.55);padding:7px 8px}
 .winner-field-label{display:block;color:#91abc0;font-size:.62rem;font-weight:800;letter-spacing:.04em;margin-bottom:3px}
@@ -231,7 +231,7 @@ with control_left:
 with control_right:
     st.markdown(
         f'<div style="padding:10px 14px;border:1px solid rgba(66,184,244,.18);border-radius:11px;background:rgba(8,24,40,.72);color:#a9c5da;font-size:.82rem">'
-        f'<strong style="color:#72cefa">CLOUDFLARE R2</strong> &nbsp;·&nbsp; Archive folders from 27 Nov 2026'
+        f'<strong style="color:#8cc9e6">CLOUDFLARE R2</strong> &nbsp;·&nbsp; Archive folders from 27 Nov 2026'
         f' &nbsp;·&nbsp; Auto-refresh every 2 hours &nbsp;·&nbsp; Source: pingr/logs/ · Start: 27 Nov 2026</div>',
         unsafe_allow_html=True
     )
@@ -751,7 +751,7 @@ def fmt_value(x, kind):
 def style_fig(fig, height=300):
     fig.update_layout(height=height, margin=dict(l=8, r=8, t=30, b=8),
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      font=dict(color="#c9dff0", size=13), legend_title_text="",
+                      font=dict(color="#b9cddc", size=13), legend_title_text="",
                       legend=dict(orientation="h", y=1.12, x=0))
     fig.update_xaxes(gridcolor="rgba(22,177,238,.12)")
     fig.update_yaxes(gridcolor="rgba(22,177,238,.12)")
@@ -879,7 +879,7 @@ if active_page == "Overview":
             if not dt.empty:
                 long = dt.melt(id_vars="Day (PKT)", value_vars=["Wins", "Losses", "Neutral"], var_name="Result", value_name="Count")
                 fig = px.bar(long, x="Day (PKT)", y="Count", color="Result", barmode="stack",
-                             color_discrete_map={"Wins": "#39e75f", "Losses": "#ff5b63", "Neutral": "#5d7a90"})
+                             color_discrete_map={"Wins": "#4cc38a", "Losses": "#e5707a", "Neutral": "#5d7a90"})
                 st.markdown("### Alerts per day")
                 st.plotly_chart(style_fig(fig), use_container_width=True)
         else:
@@ -888,7 +888,7 @@ if active_page == "Overview":
                 tmp["Hour"] = tmp["Time (PKT)"].dt.hour
                 hourly = tmp.groupby(["Hour", "Result"]).size().reset_index(name="Alerts")
                 fig = px.bar(hourly, x="Hour", y="Alerts", color="Result", barmode="stack",
-                             color_discrete_map={"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90", "Open": "#16c9f5"})
+                             color_discrete_map={"Win": "#4cc38a", "Loss": "#e5707a", "Neutral": "#5d7a90", "Open": "#4fb3d9"})
                 st.markdown("### Alerts by hour (Pakistan time)")
                 st.plotly_chart(style_fig(fig), use_container_width=True)
 
@@ -899,15 +899,15 @@ if active_page == "Overview":
                 st.markdown("### Cumulative result")
                 cum = fin.assign(Cumulative=fin["final_percent"].cumsum().round(2), Alert=range(1, len(fin) + 1))
                 fig = px.line(cum, x="Alert", y="Cumulative")
-                fig.update_traces(line_color="#39e75f")
+                fig.update_traces(line_color="#4cc38a")
                 st.plotly_chart(style_fig(fig, 260), use_container_width=True)
                 st.caption("Running total of each alert's final move (%), in time order. A rising line = the scanner is paying.")
             with c2:
                 st.markdown("### How alerts ended")
                 fig = px.histogram(fin, x="final_percent", nbins=30)
-                fig.update_traces(marker_color="#16c9f5")
-                fig.add_vline(x=pdata.WIN_PCT, line_color="#39e75f")
-                fig.add_vline(x=pdata.LOSS_PCT, line_color="#ff5b63")
+                fig.update_traces(marker_color="#4fb3d9")
+                fig.add_vline(x=pdata.WIN_PCT, line_color="#4cc38a")
+                fig.add_vline(x=pdata.LOSS_PCT, line_color="#e5707a")
                 st.plotly_chart(style_fig(fig, 260), use_container_width=True)
                 st.caption("Green line = win (+1%), red line = loss (−0.5%).")
 
@@ -959,12 +959,12 @@ elif active_page == "Patterns":
             c1, c2 = st.columns(2)
             with c1:
                 fig = px.bar(dt, x="Day (PKT)", y=["Wins", "Losses"], barmode="group",
-                             color_discrete_map={"Wins": "#39e75f", "Losses": "#ff5b63"})
+                             color_discrete_map={"Wins": "#4cc38a", "Losses": "#e5707a"})
                 st.plotly_chart(style_fig(fig, 260), use_container_width=True)
             with c2:
                 d2 = dt.copy(); d2["Weak 5m move %"] = d2["Weak 5m move share"] * 100
                 fig = px.line(d2, x="Day (PKT)", y="Weak 5m move %", markers=True)
-                fig.update_traces(line_color="#16c9f5")
+                fig.update_traces(line_color="#4fb3d9")
                 st.plotly_chart(style_fig(fig, 260), use_container_width=True)
                 st.caption("Share of rejected pairs that failed only the 5m price-move gate.")
 
@@ -999,7 +999,7 @@ elif active_page == "Patterns":
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
     if chart_rows:
         fig = px.bar(pd.DataFrame(chart_rows), x="Alerts ÷ market", y="Metric", orientation="h")
-        fig.update_traces(marker_color="#16c9f5")
+        fig.update_traces(marker_color="#4fb3d9")
         st.plotly_chart(style_fig(fig, 200), use_container_width=True)
         st.caption("How many times higher the typical alert is than the typical coin (1× = no different).")
     if not market_snap.empty:
@@ -1008,7 +1008,7 @@ elif active_page == "Patterns":
     st.markdown("### Results by signal score and liquidity")
     st.caption("Win = final move ≥ +1%, loss ≤ −0.5%. Counts, not percentages, so you can see how many alerts sit in each band.")
     band_src = alerts_x[alerts_x["Result"].isin(["Win", "Loss", "Neutral"])] if n_alerts else pd.DataFrame()
-    cmap = {"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90"}
+    cmap = {"Win": "#4cc38a", "Loss": "#e5707a", "Neutral": "#5d7a90"}
     cs, cl = st.columns(2)
     with cs:
         sc = band_src.dropna(subset=["Score"]) if not band_src.empty else pd.DataFrame()
@@ -1155,7 +1155,7 @@ elif active_page == "Config Lab":
             t["Win rate"] = (t["Wins"] / (t["Wins"] + t["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
             t["Median move"] = t.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
             st.dataframe(t, use_container_width=True, hide_index=True)
-            fig = px.bar(t, x="Band", y=["Wins", "Losses"], barmode="group", color_discrete_map={"Wins": "#39e75f", "Losses": "#ff5b63"})
+            fig = px.bar(t, x="Band", y=["Wins", "Losses"], barmode="group", color_discrete_map={"Wins": "#4cc38a", "Losses": "#e5707a"})
             st.plotly_chart(style_fig(fig, 260), use_container_width=True)
     with tabs[2]:
         mrows = []
@@ -1258,7 +1258,7 @@ elif active_page == "Tuning":
         st.caption("\"Within 20% of limit\" = blocked coins that just missed. A high share means a small loosening would let many more coins through; a low share means the gate is blocking clearly weak coins.")
         top5 = sc_df.head(6)
         fig = px.bar(top5.iloc[::-1], x="Blocked", y="Gate (reason)", orientation="h")
-        fig.update_traces(marker_color="#ff5b63")
+        fig.update_traces(marker_color="#e5707a")
         st.plotly_chart(style_fig(fig, 260), use_container_width=True)
 
     # ---- 2. Sweeps ----------------------------------------------------------
@@ -1370,7 +1370,7 @@ elif active_page == "Insights":
             st.markdown("### Which logged number best separates winners from losers?")
             top = sep.head(15).iloc[::-1]
             fig = px.bar(top, x="Edge", y="Feature", orientation="h", color="Direction",
-                         color_discrete_map={"Higher in winners": "#39e75f", "Lower in winners": "#ff5b63"})
+                         color_discrete_map={"Higher in winners": "#4cc38a", "Lower in winners": "#e5707a"})
             st.plotly_chart(style_fig(fig, 420), use_container_width=True)
             st.caption("Edge 0 = no signal; ±0.5 = perfect separation. Green: winners tend to have higher values. Red: lower values. With few alerts and many features, some will look good by chance, so only trust edges that stay big as the sample grows.")
             shown = sep.drop(columns=["AUC"]).copy()
@@ -1412,7 +1412,7 @@ elif active_page == "Insights":
                 h["Hour"] = h["Time (PKT)"].dt.hour
                 hh = h.groupby(["Hour", "Result"]).size().reset_index(name="Alerts")
                 fig = px.bar(hh, x="Hour", y="Alerts", color="Result", barmode="stack",
-                             color_discrete_map={"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90"})
+                             color_discrete_map={"Win": "#4cc38a", "Loss": "#e5707a", "Neutral": "#5d7a90"})
                 st.plotly_chart(style_fig(fig, 280), use_container_width=True)
                 tab = h.groupby("Hour").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
                                             Losses=("Result", lambda r: int((r == "Loss").sum())),
@@ -1435,7 +1435,7 @@ elif active_page == "Insights":
                                            Median_move=("final_percent", "median")).reindex([x for x in ["Low", "Mid", "High", "All"] if x in b["Band"].unique()]).reset_index()
                 bt["Win rate %"] = (bt["Wins"] / (bt["Wins"] + bt["Losses"]).replace(0, pd.NA) * 100).astype(float).round(0)
                 fig = px.bar(bt, x="Band", y="Win rate %", text="Alerts")
-                fig.update_traces(marker_color="#16c9f5", texttemplate="n=%{text}")
+                fig.update_traces(marker_color="#4fb3d9", texttemplate="n=%{text}")
                 st.plotly_chart(style_fig(fig, 260), use_container_width=True)
                 st.caption(f"Win rate when {bc} was Low / Mid / High (thirds of this sample). If one band is clearly worse, that's a market-regime filter to consider.")
 
@@ -1456,7 +1456,7 @@ elif active_page == "Insights":
                 ("↗", "Dipped below −0.5% then recovered", f"{int(recovered)} of {len(fin)}", "green"),
             ])
             fig = px.scatter(fin.assign(Peak=pk), x="Peak", y="final_percent", color="Result",
-                             color_discrete_map={"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90"})
+                             color_discrete_map={"Win": "#4cc38a", "Loss": "#e5707a", "Neutral": "#5d7a90"})
             fig.update_layout(xaxis_title="Peak move %", yaxis_title="Final move %")
             st.plotly_chart(style_fig(fig, 320), use_container_width=True)
             st.caption("Points far below the diagonal peaked high but finished low: money left on the table. A big 'gave it back' count points at exit/target timing rather than entry quality.")
@@ -1467,7 +1467,7 @@ elif active_page == "Insights":
             if not o.empty:
                 ot = o.groupby(["timeframe", "result"]).size().reset_index(name="Evaluations")
                 fig = px.bar(ot, x="timeframe", y="Evaluations", color="result", barmode="stack",
-                             color_discrete_map={"win": "#39e75f", "loss": "#ff5b63", "neutral": "#5d7a90"})
+                             color_discrete_map={"win": "#4cc38a", "loss": "#e5707a", "neutral": "#5d7a90"})
                 st.plotly_chart(style_fig(fig, 260), use_container_width=True)
                 st.caption("Each alert is checked at 5, 15 and 30 minutes. If wins fade at longer windows, the move is short-lived.")
 
@@ -1538,7 +1538,7 @@ elif active_page == "Scanner":
             funnel_rows.append({"Step": "Won (≥ +1%)", "Coins": wins})
         st.markdown("### Scanner funnel")
         fig = px.funnel(pd.DataFrame(funnel_rows), x="Coins", y="Step")
-        fig.update_traces(marker_color="#16c9f5")
+        fig.update_traces(marker_color="#4fb3d9")
         st.plotly_chart(style_fig(fig, 340), use_container_width=True)
         st.caption("Approximate: starts from every logged gate rejection plus the alerts, then removes each gate in the scanner's order. Alerts can be lower than the last 'Passed' step because of cooldowns and duplicate suppression.")
         gate_tbl = pd.DataFrame([{"Gate": gate_names[g], "Blocked": known[g]} for g in gate_order if known[g]])
@@ -1550,7 +1550,7 @@ elif active_page == "Scanner":
         top_df = top.head(10).reset_index()
         top_df["Share"] = (top_df["Count"] / total * 100).round(1)
         fig = px.bar(top_df.iloc[::-1], x="Count", y="Reason", orientation="h", text="Share")
-        fig.update_traces(marker_color="#ff5b63", texttemplate="%{text}%")
+        fig.update_traces(marker_color="#e5707a", texttemplate="%{text}%")
         st.markdown("### Top reasons")
         st.plotly_chart(style_fig(fig, 360), use_container_width=True)
         if scope_day is None and rdf["Day"].nunique() > 1:
