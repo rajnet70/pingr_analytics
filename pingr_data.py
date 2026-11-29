@@ -718,7 +718,10 @@ _FEATURE_SKIP = ("volume_24h", "heat_index", "diagnostic.rsi_5m", "diagnostic.rs
 
 
 def join_snapshot_features(alerts: pd.DataFrame, snap_df: pd.DataFrame, tol_s: int = 900) -> pd.DataFrame:
-    """Attach snapshot-only scanner features (latest snapshot at or before each alert) as F· columns."""
+    """Attach snapshot-only scanner features (latest snapshot at or before each alert) as F· columns.
+
+    Each snapshot stage is joined on its own. Joining both stages in one pass picks the newest row,
+    usually the indicator-stage one, which has no market-stage columns, so those features came out blank."""
     if alerts.empty or snap_df.empty or "symbol" not in alerts or "_ts" not in alerts or "symbol" not in snap_df:
         return pd.DataFrame(index=alerts.index)
     cols = []
@@ -738,20 +741,25 @@ def join_snapshot_features(alerts: pd.DataFrame, snap_df: pd.DataFrame, tol_s: i
     al = alerts[["symbol", "_ts"]].copy()
     al["_ts"] = ns(al["_ts"]); al["_i"] = al.index
     al = al.dropna(subset=["_ts"]).sort_values("_ts")
-    sn = snap_df[["symbol", "_ts"] + cols].copy()
-    sn["_ts"] = ns(sn["_ts"])
-    sn = sn.dropna(subset=["_ts"]).sort_values("_ts")
-    for c in cols:
-        if sn[c].dtype == bool:
-            sn[c] = sn[c].astype(float)
-        sn[c] = pd.to_numeric(sn[c], errors="coerce")
-    sn["symbol"] = sn["symbol"].astype(str); al["symbol"] = al["symbol"].astype(str)
-    m = pd.merge_asof(al, sn, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=tol_s), direction="backward").set_index("_i")
+    al["symbol"] = al["symbol"].astype(str)
+    sc = stage_col(snap_df)
+    groups = [snap_df[snap_df[sc].astype(str).eq(s)] for s in (MARKET_STAGE, INDICATOR_STAGE)] if sc else [snap_df]
     out = pd.DataFrame(index=alerts.index)
-    for c in cols:
-        name = FEATURE_PREFIX + c.replace("diagnostic.", "")
-        s = m[c].reindex(alerts.index)
-        out[name] = out[name].combine_first(s) if name in out else s
+    for g in groups:
+        gcols = [c for c in cols if c in g.columns and g[c].notna().any()]
+        if g.empty or not gcols:
+            continue
+        sn = g[["symbol", "_ts"] + gcols].copy()
+        sn["_ts"] = ns(sn["_ts"])
+        sn = sn.dropna(subset=["_ts"]).sort_values("_ts")
+        sn["symbol"] = sn["symbol"].astype(str)
+        for c in gcols:
+            sn[c] = pd.to_numeric(sn[c].astype(float) if sn[c].dtype == bool else sn[c], errors="coerce")
+        m = pd.merge_asof(al, sn, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=tol_s), direction="backward").set_index("_i")
+        for c in gcols:
+            name = FEATURE_PREFIX + c.replace("diagnostic.", "")
+            s = m[c].reindex(alerts.index)
+            out[name] = out[name].combine_first(s) if name in out else s
     return out.dropna(axis=1, how="all")
 
 

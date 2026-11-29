@@ -904,7 +904,7 @@ def render_feature_lab(done_f, key):
                                   From=(fsel, "min"), To=(fsel, "max")).reset_index()
         t["Win rate %"] = (t["Wins"] / t["Alerts"] * 100).round(0)
         t["Range"] = t.apply(lambda r: f"{r['From']:.4g} to {r['To']:.4g}", axis=1)
-        t = t.set_index("Band").reindex([b for b in ["Low", "Mid", "High", "All"] if b in t.index]).reset_index()
+        t = t.set_index("Band").reindex([b for b in ["Low", "Mid", "High", "All"] if b in set(t["Band"])]).reset_index()
         fig = px.bar(t, x="Band", y="Win rate %", text="Alerts")
         fig.update_traces(marker_color="#4fb3d9")
         st.plotly_chart(style_fig(fig, 240), use_container_width=True)
