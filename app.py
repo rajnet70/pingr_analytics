@@ -872,10 +872,12 @@ def render_radar(alerts_df, snaps):
     for ses in sessions:
         g = r[r["Session"] == ses]
         full = rd[(rd["Session day"] == day) & (rd["Session"] == ses)]
+        n_quiet = int((~(g["Move %"].notna() | (g["Alerts"] > 0))).sum())
+        g = g[g["Move %"].notna() | (g["Alerts"] > 0)]
         hrs = "" if ses == "Whole day" else f" · {pdata.SESSION_HOURS[ses]} PKT"
         w, l = int(full["Wins"].sum()), int(full["Losses"].sum())
         wr = f"{w / (w + l) * 100:.0f}%" if w + l else "—"
-        st.markdown(f"**{ses}{hrs}** — {len(full)} coins · {int(full['Alerts'].sum())} alerts · win rate {wr}")
+        st.markdown(f"**{ses}{hrs}** — {int(full['Move %'].notna().sum())} coins with a move · {int(full['Alerts'].sum())} alerts · win rate {wr}")
         if g.empty:
             st.caption("Nothing in this session.")
             continue
@@ -886,6 +888,8 @@ def render_radar(alerts_df, snaps):
             "Wins / Losses": g["Wins"].astype(str) + " / " + g["Losses"].astype(str),
             "24h volume (M$)": (g["24h volume"] / 1e6).round(1), "Days with alerts": g["Days with alerts"]})
         st.dataframe(show, use_container_width=True, hide_index=True)
+        if n_quiet:
+            st.caption(f"{n_quiet} other coins were seen but had no logged price move and no alert, so they are hidden.")
 
 
 def render_feature_lab(done_f, key):
