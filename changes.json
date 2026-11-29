@@ -1,0 +1,7 @@
+[
+  {
+    "date": "2026-11-26T12:05:00Z",
+    "title": "Gates loosened: 5m move 0.5% -> 0.25%, 24h liquidity 50M -> 25M USDT",
+    "detail": "Recorded from the scanner's configured_gates. Add one entry per config change (date in UTC, a short title). The Insights page compares alerts before and after each date."
+  }
+]

@@ -724,7 +724,7 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview", "Patterns", "Tuning", "Scanner", "Alerts", "Logs"]
+page_options = ["Overview", "Patterns", "Tuning", "Insights", "Scanner", "Alerts", "Logs"]
 active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
 scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
@@ -891,6 +891,25 @@ if active_page == "Overview":
                              color_discrete_map={"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90", "Open": "#16c9f5"})
                 st.markdown("### Alerts by hour (Pakistan time)")
                 st.plotly_chart(style_fig(fig), use_container_width=True)
+
+        fin = alerts_x.dropna(subset=["final_percent"]).sort_values("_ts")
+        if len(fin) >= 3:
+            c1, c2 = st.columns(2)
+            with c1:
+                st.markdown("### Cumulative result")
+                cum = fin.assign(Cumulative=fin["final_percent"].cumsum().round(2), Alert=range(1, len(fin) + 1))
+                fig = px.line(cum, x="Alert", y="Cumulative")
+                fig.update_traces(line_color="#39e75f")
+                st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+                st.caption("Running total of each alert's final move (%), in time order. A rising line = the scanner is paying.")
+            with c2:
+                st.markdown("### How alerts ended")
+                fig = px.histogram(fin, x="final_percent", nbins=30)
+                fig.update_traces(marker_color="#16c9f5")
+                fig.add_vline(x=pdata.WIN_PCT, line_color="#39e75f")
+                fig.add_vline(x=pdata.LOSS_PCT, line_color="#ff5b63")
+                st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+                st.caption("Green line = win (+1%), red line = loss (−0.5%).")
 
         st.markdown("### Best and worst coins")
         by_sym = alerts_x.groupby("symbol").agg(Alerts=("symbol", "size"),
@@ -1150,8 +1169,156 @@ elif active_page == "Tuning":
         st.info("No single limit clearly improves the win rate yet while keeping at least half of the alerts. That is a useful answer too: it means no one threshold is a stand-out lever on this sample.")
 
 # =========================================================================
+elif active_page == "Insights":
+    page_head("04 / INSIGHTS", "What drives results?", f"{scope_label} · which logged signals separate winners from losers, and when the scanner works.")
+    done_i = alerts_x[alerts_x["Result"].isin(["Win", "Loss", "Neutral"])].copy() if n_alerts else pd.DataFrame()
+    if len(done_i) < 20:
+        st.warning(f"Only {len(done_i)} finished alerts in this view. Treat everything here as a sketch, and use 'All days · accumulated' for a bigger sample.")
+    t_feat, t_ctx, t_exit, t_chg = st.tabs(["Signal drivers", "Market context", "Exits", "Changes"])
+
+    with t_feat:
+        sep = pdata.feature_separation(done_i)
+        if sep.empty:
+            st.info("Not enough winners and losers yet (need at least 5 of each with recorded values).")
+        else:
+            st.markdown("### Which logged number best separates winners from losers?")
+            top = sep.head(15).iloc[::-1]
+            fig = px.bar(top, x="Edge", y="Feature", orientation="h", color="Direction",
+                         color_discrete_map={"Higher in winners": "#39e75f", "Lower in winners": "#ff5b63"})
+            st.plotly_chart(style_fig(fig, 420), use_container_width=True)
+            st.caption("Edge 0 = no signal; ±0.5 = perfect separation. Green: winners tend to have higher values. Red: lower values. With few alerts and many features, some will look good by chance, so only trust edges that stay big as the sample grows.")
+            shown = sep.drop(columns=["AUC"]).copy()
+            shown["Edge"] = shown["Edge"].map(lambda v: f"{v:+.2f}")
+            for c in ("Winners median", "Losers median"):
+                shown[c] = shown[c].map(lambda v: f"{v:.4g}")
+            with st.expander("Full table"):
+                st.dataframe(shown, use_container_width=True, hide_index=True)
+
+            st.markdown("### Two signals together")
+            names = sep["Feature"].tolist()
+            g1, g2 = st.columns(2)
+            with g1:
+                fx = st.selectbox("Across", names, index=0, key="pingr_grid_x")
+            with g2:
+                fy = st.selectbox("Down", names, index=min(1, len(names) - 1), key="pingr_grid_y")
+            dd = done_i[done_i["Result"].isin(["Win", "Loss"])].copy()
+            dd["_bx"] = pdata.bin_labels(dd[fx]); dd["_by"] = pdata.bin_labels(dd[fy])
+            dd = dd.dropna(subset=["_bx", "_by"])
+            if len(dd) >= 6 and fx != fy:
+                grid = dd.groupby(["_by", "_bx"]).agg(n=("Result", "size"), w=("Result", lambda r: int((r == "Win").sum()))).reset_index()
+                grid["cell"] = grid.apply(lambda r: f"{r['w']/r['n']*100:.0f}% ({int(r['n'])})", axis=1)
+                piv = grid.pivot(index="_by", columns="_bx", values="cell").fillna("—")
+                order = [c for c in ["Low", "Mid", "High", "All"] if c in piv.columns]
+                piv = piv[order].reindex([r for r in ["Low", "Mid", "High", "All"] if r in piv.index])
+                piv.index.name = f"{fy} ↓ / {fx} →"
+                st.dataframe(piv.reset_index(), use_container_width=True, hide_index=True)
+                st.caption("Each cell = win rate among decisive alerts (wins ÷ wins+losses), with the number of alerts in brackets. Bands are Low / Mid / High thirds of each signal.")
+            else:
+                st.info("Pick two different signals with enough alerts to compare.")
+
+    with t_ctx:
+        if done_i.empty:
+            st.info("No finished alerts yet.")
+        else:
+            st.markdown("### By hour of the day (Pakistan time)")
+            h = done_i.dropna(subset=["Time (PKT)"]).copy()
+            if not h.empty:
+                h["Hour"] = h["Time (PKT)"].dt.hour
+                hh = h.groupby(["Hour", "Result"]).size().reset_index(name="Alerts")
+                fig = px.bar(hh, x="Hour", y="Alerts", color="Result", barmode="stack",
+                             color_discrete_map={"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90"})
+                st.plotly_chart(style_fig(fig, 280), use_container_width=True)
+                tab = h.groupby("Hour").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                            Losses=("Result", lambda r: int((r == "Loss").sum())),
+                                            Median_move=("final_percent", "median")).reset_index()
+                tab["Win rate"] = (tab["Wins"] / (tab["Wins"] + tab["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+                tab["Median move"] = tab.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+                with st.expander("Hour table"):
+                    st.dataframe(tab, use_container_width=True, hide_index=True)
+            btc_cols = [c for c in done_i.columns if c.lower().startswith("btc") and pd.to_numeric(done_i[c], errors="coerce").notna().sum() >= 10]
+            st.markdown("### By Bitcoin trend at alert time")
+            if not btc_cols:
+                st.info("No Bitcoin context fields found on the alert records yet.")
+            else:
+                bc = st.selectbox("Bitcoin measure", btc_cols, key="pingr_btc_col")
+                b = done_i.copy()
+                b["Band"] = pdata.bin_labels(b[bc])
+                b = b.dropna(subset=["Band"])
+                bt = b.groupby("Band").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                           Losses=("Result", lambda r: int((r == "Loss").sum())),
+                                           Median_move=("final_percent", "median")).reindex([x for x in ["Low", "Mid", "High", "All"] if x in b["Band"].unique()]).reset_index()
+                bt["Win rate %"] = (bt["Wins"] / (bt["Wins"] + bt["Losses"]).replace(0, pd.NA) * 100).astype(float).round(0)
+                fig = px.bar(bt, x="Band", y="Win rate %", text="Alerts")
+                fig.update_traces(marker_color="#16c9f5", texttemplate="n=%{text}")
+                st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+                st.caption(f"Win rate when {bc} was Low / Mid / High (thirds of this sample). If one band is clearly worse, that's a market-regime filter to consider.")
+
+    with t_exit:
+        fin = done_i.dropna(subset=["final_percent"]) if not done_i.empty else pd.DataFrame()
+        if fin.empty or "peak_percent" not in fin.columns:
+            st.info("No peak/final data on finished alerts yet.")
+        else:
+            pk = pd.to_numeric(fin["peak_percent"], errors="coerce"); fp_ = fin["final_percent"]
+            wk = pd.to_numeric(fin["worst_percent"], errors="coerce") if "worst_percent" in fin else pd.Series(dtype=float)
+            gave_back = ((pk >= pdata.WIN_PCT) & (fp_ < pdata.WIN_PCT)).sum()
+            recovered = ((wk <= pdata.LOSS_PCT) & (fp_ > pdata.LOSS_PCT)).sum() if not wk.empty else 0
+            kpis_html([
+                ("▲", "Median peak", f"{pk.median():+.2f}%", "green"),
+                ("▼", "Median worst dip", f"{wk.median():+.2f}%" if not wk.empty else "—", "red"),
+                ("≈", "Median final", f"{fp_.median():+.2f}%", "cyan"),
+                ("↩", "Hit +1% then gave it back", f"{int(gave_back)} of {len(fin)}", "red"),
+                ("↗", "Dipped below −0.5% then recovered", f"{int(recovered)} of {len(fin)}", "green"),
+            ])
+            fig = px.scatter(fin.assign(Peak=pk), x="Peak", y="final_percent", color="Result",
+                             color_discrete_map={"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90"})
+            fig.update_layout(xaxis_title="Peak move %", yaxis_title="Final move %")
+            st.plotly_chart(style_fig(fig, 320), use_container_width=True)
+            st.caption("Points far below the diagonal peaked high but finished low: money left on the table. A big 'gave it back' count points at exit/target timing rather than entry quality.")
+        if not outcomes.empty and {"timeframe", "result"}.issubset(outcomes.columns):
+            st.markdown("### Win rate by evaluation window")
+            o = outcomes.copy(); o["result"] = o["result"].astype(str).str.lower()
+            o = o[o["result"].isin(["win", "loss", "neutral"])]
+            if not o.empty:
+                ot = o.groupby(["timeframe", "result"]).size().reset_index(name="Evaluations")
+                fig = px.bar(ot, x="timeframe", y="Evaluations", color="result", barmode="stack",
+                             color_discrete_map={"win": "#39e75f", "loss": "#ff5b63", "neutral": "#5d7a90"})
+                st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+                st.caption("Each alert is checked at 5, 15 and 30 minutes. If wins fade at longer windows, the move is short-lived.")
+
+    with t_chg:
+        import os
+        chg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "changes.json")
+        try:
+            changes = json.load(open(chg_path))
+        except Exception:
+            changes = []
+        if not changes:
+            st.info("No change log yet. Add entries to changes.json in the repo (date in UTC plus a short title).")
+        else:
+            rows = []
+            tsd = alerts_x.dropna(subset=["final_percent", "_ts"]) if n_alerts else pd.DataFrame()
+            for ch in changes:
+                when = pd.to_datetime(ch.get("date"), utc=True, errors="coerce")
+                if pd.isna(when) or tsd.empty:
+                    continue
+                bef = tsd[tsd["_ts"] < when]; aft = tsd[tsd["_ts"] >= when]
+                if bef.empty or aft.empty:
+                    rows.append({"When (PKT)": when.tz_convert("Asia/Karachi").strftime("%d %b %H:%M"), "Change": ch.get("title", ""),
+                                 "Before": "no alerts in range" if bef.empty else f"{len(bef)} alerts", "After": "no alerts in range" if aft.empty else f"{len(aft)} alerts"})
+                    continue
+                def summ(f):
+                    w_ = int((f["final_percent"] >= pdata.WIN_PCT).sum()); l_ = int((f["final_percent"] <= pdata.LOSS_PCT).sum())
+                    days = max((f["_ts"].max() - f["_ts"].min()).total_seconds() / 86400, 1 / 24)
+                    return f"{len(f)} alerts · {len(f)/days:.1f}/day · win rate {w_/(w_+l_)*100:.0f}% · median {f['final_percent'].median():+.2f}%" if (w_ + l_) else f"{len(f)} alerts"
+                rows.append({"When (PKT)": when.tz_convert("Asia/Karachi").strftime("%d %b %H:%M"), "Change": ch.get("title", ""),
+                             "Before": summ(bef), "After": summ(aft)})
+            if rows:
+                st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            st.caption("Compares alerts before and after each logged change, within the data in this view. Changes made before 27 Nov have no 'before' data here. Add each new scanner change to changes.json so we can prove whether it helped.")
+
+# =========================================================================
 elif active_page == "Scanner":
-    page_head("03 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")
+    page_head("05 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")
     rc = scope["reason_counts"]
     if not rc:
         st.info("No skip or rejection events in this view yet.")
@@ -1164,6 +1331,35 @@ elif active_page == "Scanner":
             ("▤", "Distinct reasons", f"{rdf['Reason'].nunique():,}", "cyan"),
             ("◉", "Alerts fired", f"{n_alerts:,}", "green"),
         ])
+        gate_order = ["price_gate", "volume_gate", "macd_gate", "rsi_hard_ceiling", "rsi_alert_max", "room_to_run", "candle_timing"]
+        gate_names = {"price_gate": "5m price move", "volume_gate": "5m volume", "macd_gate": "MACD",
+                      "rsi_hard_ceiling": "RSI hard ceiling", "rsi_alert_max": "RSI alert max",
+                      "room_to_run": "Room to resistance", "candle_timing": "5m candle timing"}
+        rej = rdf[rdf["Event"] == "scanner_gate_rejection"].groupby("Stage")["Count"].sum()
+        known = {g: int(rej.get(g, 0)) for g in gate_order}
+        other = int(rej.sum() - sum(known.values()))
+        remaining = int(rej.sum()) + n_alerts
+        funnel_rows = [{"Step": "Reached the gates", "Coins": remaining}]
+        for g in gate_order:
+            if known[g]:
+                remaining -= known[g]
+                funnel_rows.append({"Step": f"Passed {gate_names[g]}", "Coins": remaining})
+        if other:
+            remaining -= other
+            funnel_rows.append({"Step": "Passed other gates", "Coins": remaining})
+        funnel_rows.append({"Step": "Alerted", "Coins": n_alerts})
+        if wins:
+            funnel_rows.append({"Step": "Won (≥ +1%)", "Coins": wins})
+        st.markdown("### Scanner funnel")
+        fig = px.funnel(pd.DataFrame(funnel_rows), x="Coins", y="Step")
+        fig.update_traces(marker_color="#16c9f5")
+        st.plotly_chart(style_fig(fig, 340), use_container_width=True)
+        st.caption("Approximate: starts from every logged gate rejection plus the alerts, then removes each gate in the scanner's order. Alerts can be lower than the last 'Passed' step because of cooldowns and duplicate suppression.")
+        gate_tbl = pd.DataFrame([{"Gate": gate_names[g], "Blocked": known[g]} for g in gate_order if known[g]])
+        if not gate_tbl.empty:
+            gate_tbl["Share of blocked"] = (gate_tbl["Blocked"] / max(1, int(rej.sum())) * 100).round(1).astype(str) + "%"
+            st.dataframe(gate_tbl, use_container_width=True, hide_index=True)
+
         top = rdf.groupby("Reason")["Count"].sum().sort_values(ascending=False)
         top_df = top.head(10).reset_index()
         top_df["Share"] = (top_df["Count"] / total * 100).round(1)
@@ -1184,7 +1380,7 @@ elif active_page == "Scanner":
 
 # =========================================================================
 elif active_page == "Alerts":
-    page_head("04 / ALERTS", "Every alert", f"{scope_label} · newest first.")
+    page_head("06 / ALERTS", "Every alert", f"{scope_label} · newest first.")
     if not n_alerts:
         st.info("No alerts in this view yet.")
     else:
@@ -1213,7 +1409,7 @@ elif active_page == "Alerts":
 
 # =========================================================================
 else:
-    page_head("05 / LOGS", "Data health", "Is the archive fresh, and what was loaded.")
+    page_head("07 / LOGS", "Data health", "Is the archive fresh, and what was loaded.")
     if pd.notna(latest_time):
         age_h = (pd.Timestamp.now(tz="UTC") - latest_time).total_seconds() / 3600
         (st.error if age_h > 12 else st.success)(f"Newest event is {age_h:.1f} hours old ({latest_time_pak}).")
@@ -1225,6 +1421,23 @@ else:
         ("⚠", "Unreadable lines", f"{scope['bad']:,}", "red" if scope["bad"] else "green"),
         ("✖", "Failed files", f"{len(errors):,}", "red" if errors else "green"),
     ])
+    st.markdown("### Logging health")
+    gap_txt = "—"; gap_n = 0
+    if not snap_df.empty and "_ts" in snap_df.columns:
+        _h = _utc_ns(snap_df["_ts"]).dt.tz_convert("Asia/Karachi").dt.floor("h")
+        _cnt = _h.value_counts()
+        _rng = pd.date_range(_h.min(), _h.max(), freq="h")
+        _missing = [x for x in _rng if x not in _cnt.index]
+        gap_n = len(_missing)
+        gap_txt = ", ".join(x.strftime("%d %b %H:00") for x in _missing[:8]) + (" …" if gap_n > 8 else "")
+    match_rate = (alerts_x["matched_alert_id"].notna().mean() * 100) if (n_alerts and "matched_alert_id" in alerts_x) else float("nan")
+    kpis_html([
+        ("⏱", "Hours with no snapshots", f"{gap_n}", "red" if gap_n else "green"),
+        ("🔗", "Alerts linked to outcomes", f"{match_rate:.0f}%" if pd.notna(match_rate) else "—", "green" if (pd.notna(match_rate) and match_rate >= 90) else "red"),
+        ("◉", "Alerts in view", f"{n_alerts:,}", "cyan"),
+    ])
+    if gap_n:
+        st.warning(f"No snapshots logged in these Pakistan-time hours: {gap_txt}. The scanner may have been down, redeploying, or the file hasn't arrived.")
     st.markdown("### Loaded files")
     frows = [{"File": s["name"], "Size (KB)": round(s["size"] / 1024, 1), "Lines": s["lines"],
               "Snapshots kept": len(s["snaps"]),

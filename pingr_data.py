@@ -547,3 +547,53 @@ def best_row(sw: pd.DataFrame, min_keep: float = 0.5, min_n: int = 8):
         return None
     ok = ok.sort_values(["Win rate", "Alerts kept"], ascending=[False, False])
     return ok.iloc[0]
+
+
+# ------------------------------------------------------- feature separation
+_EXCLUDE_PREFIX = ("final", "peak", "worst", "mfe", "mae", "pnl", "exit", "entry", "matched", "outcome",
+                   "_", "timestamp", "alert_time", "hour_utc", "weekday")
+_EXCLUDE_EXACT = {"Result", "Time (PKT)", "price", "ma7", "ma25", "ma99", "atr", "avg_trade_size",
+                  "trade_count", "open_interest", "alert_id", "symbol", "detector", "Heat_src",
+                  # duplicates of Score / RSI15 / Liquidity
+                  "signal_score", "original_score", "original_rsi_15m", "original_volume_24h", "volume_24h"}
+
+
+def feature_separation(df: pd.DataFrame, min_n: int = 5) -> pd.DataFrame:
+    """How well each logged number separates winners from losers (AUC, 0.5 = no signal)."""
+    if df.empty or "Result" not in df:
+        return pd.DataFrame()
+    w = df[df["Result"] == "Win"]
+    l = df[df["Result"] == "Loss"]
+    if len(w) < min_n or len(l) < min_n:
+        return pd.DataFrame()
+    rows = []
+    for col in df.columns:
+        if col in _EXCLUDE_EXACT or col.startswith(_EXCLUDE_PREFIX):
+            continue
+        x = pd.to_numeric(df[col], errors="coerce")
+        if x.notna().sum() < 10 or x.nunique() < 3:
+            continue
+        xw = x.loc[w.index].dropna()
+        xl = x.loc[l.index].dropna()
+        if len(xw) < min_n or len(xl) < min_n:
+            continue
+        r = pd.concat([xw, xl]).rank(method="average")
+        rw = r.iloc[:len(xw)].sum()
+        auc = (rw - len(xw) * (len(xw) + 1) / 2) / (len(xw) * len(xl))
+        rows.append({"Feature": col, "AUC": float(auc), "Edge": float(auc - 0.5),
+                     "Direction": "Higher in winners" if auc >= 0.5 else "Lower in winners",
+                     "Winners median": float(xw.median()), "Losers median": float(xl.median()),
+                     "Winners n": len(xw), "Losers n": len(xl)})
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    return out.sort_values("Edge", key=lambda s: s.abs(), ascending=False).reset_index(drop=True)
+
+
+def bin_labels(series: pd.Series, q: int = 3):
+    """Low / Mid / High quantile bands (fewer if values repeat)."""
+    x = pd.to_numeric(series, errors="coerce")
+    codes = pd.qcut(x, q, labels=False, duplicates="drop")
+    k = int(codes.max()) + 1 if codes.notna().any() else 0
+    names = ["Low", "Mid", "High"] if k == 3 else ["Low", "High"] if k == 2 else ["All"]
+    return codes.map(lambda c: names[int(c)] if pd.notna(c) else None)
