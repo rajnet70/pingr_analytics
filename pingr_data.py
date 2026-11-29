@@ -992,3 +992,62 @@ def session_radar(snap: pd.DataFrame, alerts: pd.DataFrame, by: str = "session")
     out["Days with alerts"] = out["Coin"].map(dd).fillna(0).astype(int)
     return out
 
+
+
+# ------------------------------------------------------- Build 4.4.2 field check
+DEPLOYS_UTC = {"Build 4.4.1 config 1.5 deploy": datetime(2026, 11, 29, 12, 59, 3, tzinfo=timezone.utc),
+               "Build 4.4.2 deploy": datetime(2026, 11, 29, 13, 24, 58, tzinfo=timezone.utc)}
+FIELD_CHECK_SINCE = DEPLOYS_UTC["Build 4.4.2 deploy"]
+
+
+def _since(df: pd.DataFrame, since: datetime) -> pd.DataFrame:
+    if df is None or df.empty or "_ts" not in df.columns:
+        return pd.DataFrame()
+    t = pd.to_datetime(df["_ts"], errors="coerce", utc=True)
+    return df[t >= pd.Timestamp(since)]
+
+
+def _check_cols(df: pd.DataFrame, label: str, where: str, patterns) -> list[dict]:
+    rows = []
+    for name, pats in patterns:
+        if df is None or df.empty:
+            rows.append({"Where": where, "Field": name, "Rows since deploy": 0, "With the field": 0, "Status": "Waiting for rows"})
+            continue
+        cols = [c for c in df.columns if any(p(c) for p in pats)]
+        n = len(df)
+        have = int(df[cols].notna().any(axis=1).sum()) if cols else 0
+        rows.append({"Where": where, "Field": name, "Rows since deploy": n, "With the field": have,
+                     "Status": "Found" if have else "Missing"})
+    return rows
+
+
+def field_check(snap, alerts, generic, since: datetime = FIELD_CHECK_SINCE) -> pd.DataFrame:
+    eq = lambda n: (lambda c: c == n)
+    pre = lambda n: (lambda c: c == n or c.startswith(n + ".") or ".shadow_macd" in c and n == "shadow_macd")
+    sn, al = _since(snap, since), _since(alerts, since)
+    gn = _since(generic, since)
+    if not gn.empty and "event_type" in gn.columns:
+        liq = gn[gn["event_type"].astype(str).eq("liquidity_universe_refresh")]
+    else:
+        liq = pd.DataFrame()
+    rows = []
+    rows += _check_cols(sn, "snapshots", "Snapshots", [("price", [eq("price")]), ("shadow_macd", [pre("shadow_macd")])])
+    rows += _check_cols(al, "alerts", "Alert records", [("rsi_5m", [eq("rsi_5m")]), ("price_change_5m / 15m", [eq("price_change_5m"), eq("price_change_15m")]),
+                                                        ("volume_spike_5m / 15m", [eq("volume_spike_5m"), eq("volume_spike_15m")]),
+                                                        ("volume_24h", [eq("volume_24h")]), ("shadow_macd", [pre("shadow_macd")])])
+    rows += _check_cols(liq, "liquidity", "Liquidity refresh", [("excluded_near_floor", [lambda c: "excluded_near_floor" in c])])
+    return pd.DataFrame(rows)
+
+
+def log_gaps(summaries, min_minutes: float = 3.0) -> pd.DataFrame:
+    """Gaps between the last record of one archive file and the first of the next."""
+    items = sorted([s for s in summaries if s.get("first") and s.get("last")], key=lambda s: s["first"])
+    rows = []
+    for a, b in zip(items, items[1:]):
+        gap = (b["first"] - a["last"]).total_seconds() / 60.0
+        if gap >= min_minutes:
+            near = [k for k, v in DEPLOYS_UTC.items() if a["last"] - timedelta(minutes=2) <= v <= b["first"] + timedelta(minutes=2)]
+            rows.append({"From (PKT)": a["last"].astimezone(PKT).strftime("%a %d %b %H:%M:%S"),
+                         "To (PKT)": b["first"].astimezone(PKT).strftime("%a %d %b %H:%M:%S"),
+                         "Gap (min)": round(gap, 1), "Around a deploy": ", ".join(near) or "—"})
+    return pd.DataFrame(rows)

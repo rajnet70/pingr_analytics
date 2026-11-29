@@ -1749,6 +1749,23 @@ elif active_page == "Insights":
 # =========================================================================
 elif active_page == "Scanner":
     page_head("05 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")
+    with st.expander("Build 4.4.2 field check and log gaps", expanded=False):
+        st.caption("Checks that the extra fields added at the 4.4.2 deploy (about 18:25 PKT on 29 Nov) are arriving in the loaded logs, and lists gaps in the logs.")
+        try:
+            fc = pdata.field_check(snap_df, alerts_x, generic_rec)
+            st.dataframe(fc, use_container_width=True, hide_index=True)
+            st.caption("Waiting for rows = no rows of that kind since the deploy yet. Missing = rows exist but none carry the field.")
+        except Exception as _e:
+            st.warning(f"Field check could not run: {_e}")
+        try:
+            gp = pdata.log_gaps(scope_summaries)
+            if gp.empty:
+                st.success("No gaps of 3 minutes or more between archive files in this view.")
+            else:
+                st.markdown("**Gaps of 3 minutes or more**")
+                st.dataframe(gp, use_container_width=True, hide_index=True)
+        except Exception as _e:
+            st.warning(f"Gap check could not run: {_e}")
     rc = scope["reason_counts"]
     if not rc:
         st.info("No skip or rejection events in this view yet.")
