@@ -775,7 +775,7 @@ if not alerts_x.empty:
     alerts_x["Score"] = pd.to_numeric(alerts_x["signal_score"], errors="coerce") if "signal_score" in alerts_x else float("nan")
     if "original_score" in alerts_x:
         alerts_x["Score"] = alerts_x["Score"].fillna(pd.to_numeric(alerts_x["original_score"], errors="coerce"))
-    _liq_cols = [c for c in ["original_quote_volume_24h", "diagnostic.volume_24h_quote_usdt", "volume_24h_quote_usdt",
+    _liq_cols = [c for c in ["original_volume_24h", "volume_24h", "original_quote_volume_24h", "diagnostic.volume_24h_quote_usdt", "volume_24h_quote_usdt",
                              "original_turnover_24h", "original_liquidity_usd"] if c in alerts_x.columns]
     alerts_x["Liquidity"] = float("nan")
     for _c in _liq_cols:
