@@ -107,6 +107,8 @@ def summarize_lines(lines, name: str = "", key: str = "", size: int = 0) -> dict
     snap_rows: list[dict] = []
     counts: Counter = Counter()
     reasons: Counter = Counter()
+    rejvals: Counter = Counter()   # (day, reason, field, value rounded to 2dp) for gate rejections
+    limits: Counter = Counter()    # (reason, limit_field, value)
     n = bad = 0
     first = last = None
 
@@ -143,6 +145,15 @@ def summarize_lines(lines, name: str = "", key: str = "", size: int = 0) -> dict
             stage = str(diag.get("stage") or rec.get("stage") or "")
             reason = str(diag.get("reason") or rec.get("reason") or rec.get("skip_reason") or "")
             reasons[(day, etype, stage, reason)] += 1
+            if etype == "scanner_gate_rejection":
+                det = diag.get("details") if isinstance(diag.get("details"), dict) else {}
+                for fk, fv in det.items():
+                    if isinstance(fv, bool) or not isinstance(fv, (int, float)):
+                        continue
+                    if fk.startswith(("minimum", "maximum")):
+                        limits[(reason, fk, round(float(fv), 4))] += 1
+                    else:
+                        rejvals[(day, reason, fk, round(float(fv), 2))] += 1
             continue
         if etype == SNAPSHOT_EVENT:
             row: dict = {}
@@ -160,6 +171,7 @@ def summarize_lines(lines, name: str = "", key: str = "", size: int = 0) -> dict
         "key": key, "name": name, "size": size, "stamp": stamp,
         "records": records, "snaps": snaps,
         "counts": counts, "reasons": reasons,
+        "rejvals": rejvals, "limits": limits,
         "lines": n, "bad": bad, "errors": [],
         "first": first, "last": last,
     }
@@ -301,6 +313,8 @@ def build_scope(summaries, day: date | None = None) -> dict:
     frames = []
     event_counts: Counter = Counter()
     reason_counts: Counter = Counter()
+    rejvals: Counter = Counter()
+    limits: Counter = Counter()
     lines = bad = 0
     for s in summaries:
         lines += s["lines"]
@@ -311,6 +325,11 @@ def build_scope(summaries, day: date | None = None) -> dict:
         for (d, et, stg, rsn), c in s["reasons"].items():
             if want is None or d == want:
                 reason_counts[(d, et, stg, rsn)] += c
+        for (d, rsn, fk, val), c in s.get("rejvals", {}).items():
+            if want is None or d == want:
+                rejvals[(rsn, fk, val)] += c
+        for k, c in s.get("limits", {}).items():
+            limits[k] += c
         for d, rec in s["records"]:
             if want is not None and d != want:
                 continue
@@ -340,7 +359,8 @@ def build_scope(summaries, day: date | None = None) -> dict:
     else:
         snap = pd.DataFrame()
     return {"records": records, "snapshots": snap, "event_counts": event_counts,
-            "reason_counts": reason_counts, "duplicates": dupes,
+            "reason_counts": reason_counts, "rejvals": rejvals, "limits": limits,
+            "duplicates": dupes,
             "files": len(summaries), "lines": lines, "bad": bad}
 
 
@@ -441,3 +461,78 @@ def day_table(summaries) -> pd.DataFrame:
                     "Median 5m volume spike": spike, "Gate regime": regime})
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+# ------------------------------------------------------------ tuning helpers
+def gate_scorecard(rejvals, limits, reason_totals: dict) -> pd.DataFrame:
+    """One row per gate reason: current limit, how often it blocked, how close the misses were."""
+    total = sum(reason_totals.values()) or 1
+    rows = []
+    for reason, cnt in sorted(reason_totals.items(), key=lambda kv: -kv[1]):
+        lim = [(k, v, c) for (r, k, v), c in limits.items() if r == reason]
+        vals: dict = {}
+        for (r, fk, v), c in rejvals.items():
+            if r == reason:
+                vals.setdefault(fk, []).append((v, c))
+        row = {"Gate (reason)": reason, "Blocked": cnt, "Share of all": cnt / total,
+               "Limit": None, "Measured field": "", "Typical blocked value": None,
+               "Within 20% of limit": None}
+        if lim:
+            # use the most common limit
+            lk, lv, _ = max(lim, key=lambda t: t[2])
+            row["Limit"] = lv
+            kind_min = lk.startswith("minimum")
+            cands = {fk: sum(c for _, c in vs) for fk, vs in vals.items()}
+            if cands:
+                fk = max(cands, key=cands.get)
+                row["Measured field"] = fk
+                series = pd.Series({v: c for v, c in vals[fk]}).sort_index()
+                cum = series.cumsum() / series.sum()
+                row["Typical blocked value"] = float(series.index[(cum >= 0.5).values.argmax()])
+                tot = float(series.sum())
+                if lv:
+                    if kind_min:
+                        near = sum(c for v, c in vals[fk] if lv * 0.8 <= v < lv)
+                    else:
+                        near = sum(c for v, c in vals[fk] if lv < v <= lv * 1.2)
+                    row["Within 20% of limit"] = near / tot if tot else None
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def sweep(df: pd.DataFrame, col: str, direction: str = "min", universe: pd.Series | None = None,
+          n_steps: int = 7) -> pd.DataFrame:
+    """What if the gate on `col` were stricter? Uses finished alerts only (needs Result, final_percent)."""
+    d = df.dropna(subset=[col]).copy()
+    d = d[d["Result"].isin(["Win", "Loss", "Neutral"])]
+    if len(d) < 3:
+        return pd.DataFrame()
+    vals = pd.to_numeric(d[col], errors="coerce").dropna()
+    qs = [i / (n_steps + 1) for i in range(0, n_steps)] if direction == "min" else \
+         [1 - i / (n_steps + 1) for i in range(0, n_steps)]
+    thr = sorted({float(f"{vals.quantile(q):.4g}") for q in qs}, reverse=(direction == "max"))
+    uni = pd.to_numeric(universe, errors="coerce").dropna() if universe is not None else None
+    rows = []
+    for t in thr:
+        keep = d[pd.to_numeric(d[col], errors="coerce") >= t] if direction == "min" else d[pd.to_numeric(d[col], errors="coerce") <= t]
+        w = int((keep["Result"] == "Win").sum()); l = int((keep["Result"] == "Loss").sum())
+        row = {"Threshold": t, "Alerts kept": len(keep), "% kept": len(keep) / len(d),
+               "Wins": w, "Losses": l,
+               "Win rate": w / (w + l) if (w + l) else None,
+               "Median move": float(keep["final_percent"].median()) if len(keep) else None}
+        if uni is not None and len(uni):
+            row["Market passing"] = float((uni >= t).mean() if direction == "min" else (uni <= t).mean())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def best_threshold(sw: pd.DataFrame, min_keep: float = 0.5, min_n: int = 10):
+    """Row with the best win rate that still keeps enough alerts; None if nothing beats the baseline."""
+    if sw.empty:
+        return None
+    base = sw.iloc[0]
+    ok = sw[(sw["% kept"] >= min_keep) & (sw["Alerts kept"] >= min_n) & sw["Win rate"].notna()]
+    if ok.empty or pd.isna(base["Win rate"]):
+        return None
+    best = ok.loc[ok["Win rate"].idxmax()]
+    return best if best["Win rate"] > base["Win rate"] + 0.02 else None

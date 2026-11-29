@@ -709,7 +709,7 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview", "Patterns", "Scanner", "Alerts", "Logs"]
+page_options = ["Overview", "Patterns", "Tuning", "Scanner", "Alerts", "Logs"]
 active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
 scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
@@ -794,6 +794,22 @@ if not alerts_x.empty:
             _m = pd.merge_asof(_al, _ms, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=180), direction="nearest")
             _fill = _m.set_index("_i")[_lc]
             alerts_x["Liquidity"] = alerts_x["Liquidity"].fillna(_fill.reindex(alerts_x.index))
+if not alerts_x.empty:
+    alerts_x["Heat"] = float("nan")
+    alerts_x["RSI15"] = pd.to_numeric(alerts_x["original_rsi_15m"], errors="coerce") if "original_rsi_15m" in alerts_x else float("nan")
+    _sc = pdata.stage_col(snap_df) if not snap_df.empty else None
+    if _sc and "heat_index" in snap_df.columns or (_sc and "diagnostic.heat_index" in snap_df.columns):
+        _hc = "diagnostic.heat_index" if "diagnostic.heat_index" in snap_df.columns else "heat_index"
+        _ind = snap_df[snap_df[_sc].astype(str).eq(pdata.INDICATOR_STAGE)]
+        _ind = _ind[["symbol", "_ts", _hc]].dropna(subset=[_hc]).sort_values("_ts")
+        _al = alerts_x[["symbol", "_ts"]].copy()
+        _al["_ts"] = pd.to_datetime(_al["_ts"], utc=True, errors="coerce")
+        _al["_i"] = _al.index
+        _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
+        if not _ind.empty and not _al.empty:
+            _ind["_ts"] = pd.to_datetime(_ind["_ts"], utc=True)
+            _m = pd.merge_asof(_al, _ind, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=180), direction="nearest")
+            alerts_x["Heat"] = _m.set_index("_i")[_hc].reindex(alerts_x.index)
 n_alerts = len(alerts_x)
 wins = int((alerts_x["Result"] == "Win").sum()) if n_alerts else 0
 losses = int((alerts_x["Result"] == "Loss").sum()) if n_alerts else 0
@@ -993,6 +1009,107 @@ elif active_page == "Patterns":
             st.dataframe(_band_table("Score", [-1, 8, 10, 12, 16, 999], ["≤8", "9–10", "11–12", "13–16", "17+"]), use_container_width=True, hide_index=True)
             st.caption("24h liquidity")
             st.dataframe(_band_table("Liquidity", [0, 5e7, 1e8, 2.5e8, 1e9, 1e15], ["<50M", "50–100M", "100–250M", "250M–1B", "1B+"]), use_container_width=True, hide_index=True)
+
+# =========================================================================
+elif active_page == "Tuning":
+    page_head("03 / TUNING", "What would a different setting have done?",
+              f"{scope_label} · evidence for the scanner's limits. Nothing here changes the scanner.")
+
+    # ---- 1. Gate scorecard -------------------------------------------------
+    st.markdown("### 1 · Gate scorecard: how hard is each gate blocking?")
+    reason_tot = {}
+    for (_d, _et, _stg, _rsn), _c in scope["reason_counts"].items():
+        if _et == "scanner_gate_rejection":
+            reason_tot[_rsn] = reason_tot.get(_rsn, 0) + _c
+    if not reason_tot:
+        st.info("No gate rejections in this view yet.")
+    else:
+        sc_df = pdata.gate_scorecard(scope["rejvals"], scope["limits"], reason_tot)
+        show = sc_df.copy()
+        show["Share of all"] = show["Share of all"].map(lambda v: f"{v*100:.0f}%")
+        show["Limit"] = show["Limit"].map(lambda v: f"{v:g}" if pd.notna(v) else "—")
+        show["Typical blocked value"] = show["Typical blocked value"].map(lambda v: f"{v:g}" if pd.notna(v) else "—")
+        show["Within 20% of limit"] = show["Within 20% of limit"].map(lambda v: f"{v*100:.0f}%" if pd.notna(v) else "—")
+        st.dataframe(show, use_container_width=True, hide_index=True)
+        st.caption("\"Within 20% of limit\" = blocked coins that just missed. A high share means a small loosening would let many more coins through; a low share means the gate is blocking clearly weak coins.")
+        top5 = sc_df.head(6)
+        fig = px.bar(top5.iloc[::-1], x="Blocked", y="Gate (reason)", orientation="h")
+        fig.update_traces(marker_color="#ff5b63")
+        st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+
+    # ---- 2. Sweeps ----------------------------------------------------------
+    st.markdown("### 2 · If the limit were different, what would have happened?")
+    done = alerts_x[alerts_x["Result"].isin(["Win", "Loss", "Neutral"])] if n_alerts else pd.DataFrame()
+    st.caption(f"Based on {len(done)} finished alerts ({wins} wins, {losses} losses). Each row shows the alerts that would still have fired at that limit. The first row is today's result with no extra limit.")
+    if len(done) < 10:
+        st.warning("Fewer than 10 finished alerts in this view, so the tables below are only a sketch. Switch to 'All days · accumulated' for a bigger sample.")
+
+    def _num(df, col):
+        return pd.to_numeric(df[col], errors="coerce") if (not df.empty and col in df.columns) else None
+    ind_snap = indicator_snap
+    params = [
+        ("Signal score (minimum)", "Score", "min", None, "number"),
+        ("5m volume ratio (minimum)", "original_volume_5m", "min", _num(market_snap, "diagnostic.volume_spike_5m"), "multiple"),
+        ("5m price move % (minimum)", "original_price_change_5m", "min", _num(market_snap, "diagnostic.price_change_5m_pct"), "percent"),
+        ("24h liquidity (minimum)", "Liquidity", "min", _num(market_snap, "diagnostic.volume_24h_quote_usdt"), "volume"),
+        ("Heat score (minimum)", "Heat", "min", _num(ind_snap, "diagnostic.heat_index"), "number"),
+        ("15m RSI (maximum)", "RSI15", "max", _num(ind_snap, "diagnostic.rsi_15m"), "number"),
+    ]
+    suggestions = []
+    tabs = st.tabs([p_[0].split(" (")[0] for p_ in params])
+    for tab, (title, col, direction, uni, kind) in zip(tabs, params):
+        with tab:
+            if done.empty or col not in done.columns or done[col].notna().sum() < 3:
+                st.info(f"No usable '{title.split(' (')[0]}' values on finished alerts yet.")
+                continue
+            sw = pdata.sweep(done, col, direction, uni)
+            if sw.empty:
+                st.info("Not enough data for this parameter yet.")
+                continue
+            view = sw.copy()
+            view["Threshold"] = view["Threshold"].map(lambda v: fmt_value(v, kind))
+            view["% kept"] = view["% kept"].map(lambda v: f"{v*100:.0f}%")
+            view["Win rate"] = view["Win rate"].map(lambda v: f"{v*100:.0f}%" if pd.notna(v) else "—")
+            view["Median move"] = view["Median move"].map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+            if "Market passing" in view:
+                view["Market passing"] = view["Market passing"].map(lambda v: f"{v*100:.0f}%" if pd.notna(v) else "—")
+            st.dataframe(view.rename(columns={"Threshold": ("At least" if direction == "min" else "At most")}), use_container_width=True, hide_index=True)
+            if "Market passing" in sw:
+                st.caption("Market passing = share of all liquid coin-scans that meet this limit. Alerts should be a small, selective slice of that.")
+            plot = sw.assign(**{"Win rate %": sw["Win rate"] * 100, "Alerts kept %": sw["% kept"] * 100, "Limit": sw["Threshold"]})
+            fig = px.line(plot, x="Limit", y=["Win rate %", "Alerts kept %"], markers=True)
+            st.plotly_chart(style_fig(fig, 240), use_container_width=True)
+            b = pdata.best_threshold(sw)
+            if b is not None:
+                suggestions.append((title, direction, kind, b, sw.iloc[0]))
+
+    # MACD confirmation
+    macd_rows = []
+    for fld, lab in [("original_macd_5m", "5m"), ("original_macd_15m", "15m"), ("original_macd_1h", "1h")]:
+        if not done.empty and fld in done.columns:
+            for flag in (True, False):
+                g = done[done[fld].map(lambda v: isinstance(v, (bool,)) and v == flag)]
+                if len(g):
+                    w_ = int((g["Result"] == "Win").sum()); l_ = int((g["Result"] == "Loss").sum())
+                    macd_rows.append({"MACD": lab, "State": "bullish" if flag else "not bullish", "Alerts": len(g), "Wins": w_, "Losses": l_,
+                                      "Win rate": f"{w_/(w_+l_)*100:.0f}%" if (w_ + l_) else "—"})
+    if macd_rows:
+        st.markdown("**MACD at alert time**")
+        st.dataframe(pd.DataFrame(macd_rows), use_container_width=True, hide_index=True)
+        st.caption("MACD is not an enforced gate right now (enable_macd is off), so alerts with a 'not bullish' MACD are real data on whether turning it on would help.")
+
+    # ---- 3. Suggestions -----------------------------------------------------
+    st.markdown("### 3 · What the evidence suggests")
+    if suggestions:
+        for title, direction, kind, b, base in suggestions:
+            word = "at least" if direction == "min" else "at most"
+            st.success(
+                f"**{title.split(' (')[0]}**: requiring {word} {fmt_value(b['Threshold'], kind)} would have kept "
+                f"{int(b['Alerts kept'])} of {int(base['Alerts kept'])} alerts and lifted the win rate from "
+                f"{base['Win rate']*100:.0f}% to {b['Win rate']*100:.0f}% ({int(b['Wins'])} wins, {int(b['Losses'])} losses left).")
+        st.caption("Indicative only: these come from a small sample, every row is picked after the fact, and each limit was tested on its own. Collect more days and re-check before changing anything. Ali approves every change; this page never touches the scanner.")
+    else:
+        st.info("No limit clearly improves the win rate yet while keeping at least half of the alerts. That's a useful answer too: it means no single threshold is a stand-out lever on this sample.")
 
 # =========================================================================
 elif active_page == "Scanner":
