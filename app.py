@@ -713,36 +713,93 @@ if not overview_outcomes.empty and {"symbol", "result"}.issubset(overview_outcom
                 row[prefix + " n"] = len(values)
             pattern_rows.append(row)
 
-# Rank symbols from closed tracked-alert records; do not invent symbol-level results.
-if closed_count and "symbol" in valid.columns:
-    symbol_data = valid.copy()
+# Signal Performance counts every alert_record by symbol.
+# Closed-trade metrics use only records with final_percent; unclosed alerts remain in Signals.
+if not alerts.empty and "symbol" in alerts.columns:
+    symbol_data = alerts.copy()
+    symbol_data["symbol"] = symbol_data["symbol"].fillna("Unknown").astype(str).replace("", "Unknown")
+    if "final_percent" not in symbol_data.columns:
+        symbol_data["final_percent"] = pd.NA
     symbol_data["final_percent"] = pd.to_numeric(symbol_data["final_percent"], errors="coerce")
-    symbol_data = symbol_data.dropna(subset=["symbol", "final_percent"])
-    symbol_rank = symbol_data.groupby("symbol").agg(
-        signals=("final_percent", "size"),
-        wins=("final_percent", lambda x: int((x >= 1.0).sum())),
-        losses=("final_percent", lambda x: int((x <= -.5).sum())),
+    if "signal_score" in symbol_data.columns:
+        symbol_data["signal_score"] = pd.to_numeric(symbol_data["signal_score"], errors="coerce")
+    else:
+        symbol_data["signal_score"] = pd.NA
+
+    # Only use fields explicitly indicating quote-denominated 24h liquidity/turnover.
+    # Ambiguous base-asset volume and short-term volume ratios are deliberately excluded.
+    liquidity_candidates = [
+        "original_quote_volume_24h",
+        "original_volume_24h_quote",
+        "quote_volume_24h",
+        "original_turnover_24h",
+        "turnover_24h",
+        "original_liquidity_usd",
+    ]
+    symbol_data["_liquidity_24h_usdt"] = pd.NA
+    for field in liquidity_candidates:
+        if field in symbol_data.columns:
+            symbol_data["_liquidity_24h_usdt"] = symbol_data["_liquidity_24h_usdt"].combine_first(
+                pd.to_numeric(symbol_data[field], errors="coerce")
+            )
+
+    symbol_rank = symbol_data.groupby("symbol", dropna=False).agg(
+        signals=("symbol", "size"),
+        wins=("final_percent", lambda x: int((x.dropna() >= 1.0).sum())),
+        losses=("final_percent", lambda x: int((x.dropna() <= -0.5).sum())),
         median_pnl=("final_percent", "median"),
+        avg_score=("signal_score", "mean"),
+        liquidity_24h=("_liquidity_24h_usdt", "median"),
     ).reset_index()
-    symbol_rank["avg_score"] = (
-        symbol_data.groupby("symbol")["signal_score"].mean().reindex(symbol_rank["symbol"]).to_numpy()
-        if "signal_score" in symbol_data else float("nan")
-    )
     symbol_rank["decisive"] = symbol_rank["wins"] + symbol_rank["losses"]
-    symbol_rank["win_rate"] = (symbol_rank["wins"] / symbol_rank["decisive"].replace(0, pd.NA) * 100)
-    symbol_rank = symbol_rank.sort_values(["win_rate", "signals"], ascending=[False, False], na_position="last")
+    symbol_rank["win_rate"] = (
+        symbol_rank["wins"] / symbol_rank["decisive"].replace(0, pd.NA) * 100
+    )
+    symbol_rank = symbol_rank.sort_values(
+        ["win_rate", "signals"], ascending=[False, False], na_position="last"
+    )
     symbol_rank["Signal"] = "MIXED"
-    if "detector" in symbol_data:
-        direction = symbol_data.groupby("symbol")["detector"].agg(lambda x: str(x.mode().iloc[0]) if not x.mode().empty else "MIXED")
+    if "detector" in symbol_data.columns:
+        direction = symbol_data.groupby("symbol")["detector"].agg(
+            lambda x: str(x.mode().iloc[0]) if not x.mode().empty else "MIXED"
+        )
         symbol_rank["Signal"] = symbol_rank["symbol"].map(direction).fillna("MIXED")
-    symbol_rank_view = symbol_rank.head(8).rename(columns={
-        "symbol":"Symbol", "signals":"Signals", "wins":"Wins", "losses":"Losses",
-        "win_rate":"Win Rate", "median_pnl":"Median P&L", "avg_score":"Score (Avg)"
+
+    symbol_rank_view = symbol_rank.rename(columns={
+        "symbol": "Symbol", "signals": "Signals", "wins": "Wins", "losses": "Losses",
+        "win_rate": "Win Rate", "median_pnl": "Median P&L",
+        "avg_score": "Score (Avg)", "liquidity_24h": "24h Liquidity (USDT)"
     })
-    symbol_rank_view = symbol_rank_view[["Symbol","Signal","Signals","Wins","Losses","Win Rate","Median P&L","Score (Avg)"]]
-    symbol_rank_view["Win Rate"] = symbol_rank_view["Win Rate"].map(lambda x: f"{x:.1f}%" if pd.notna(x) else "—")
-    symbol_rank_view["Median P&L"] = symbol_rank_view["Median P&L"].map(lambda x: f"{x:+.2f}%")
-    symbol_rank_view["Score (Avg)"] = symbol_rank_view["Score (Avg)"].map(lambda x: f"{x:.1f}" if pd.notna(x) else "—")
+    # No row cap: every symbol represented in today's alert_record population is shown.
+    symbol_rank_view = symbol_rank_view[
+        ["Symbol", "Signal", "Signals", "Wins", "Losses", "Win Rate",
+         "Median P&L", "Score (Avg)", "24h Liquidity (USDT)"]
+    ]
+    symbol_rank_view["Win Rate"] = symbol_rank_view["Win Rate"].map(
+        lambda x: f"{x:.1f}%" if pd.notna(x) else "—"
+    )
+    symbol_rank_view["Median P&L"] = symbol_rank_view["Median P&L"].map(
+        lambda x: f"{x:+.2f}%" if pd.notna(x) else "—"
+    )
+    symbol_rank_view["Score (Avg)"] = symbol_rank_view["Score (Avg)"].map(
+        lambda x: f"{x:.1f}" if pd.notna(x) else "—"
+    )
+
+    def compact_symbol_liquidity(value):
+        if pd.isna(value):
+            return "Not captured"
+        value = float(value)
+        if abs(value) >= 1_000_000_000:
+            return f"{value / 1_000_000_000:.2f}B"
+        if abs(value) >= 1_000_000:
+            return f"{value / 1_000_000:.1f}M"
+        if abs(value) >= 1_000:
+            return f"{value / 1_000:.1f}K"
+        return f"{value:.0f}"
+
+    symbol_rank_view["24h Liquidity (USDT)"] = symbol_rank_view["24h Liquidity (USDT)"].map(
+        compact_symbol_liquidity
+    )
 else:
     symbol_rank_view = pd.DataFrame()
 
@@ -787,8 +844,8 @@ if active_page == "Overview":
                 },
             )
         else:
-            st.info("Symbol performance appears when closed tracked-alert records include symbols.")
-        st.caption("Ranked from closed tracked-alert records. Win rate excludes neutral outcomes.")
+            st.info("Symbol performance appears when alert_record entries include symbols.")
+        st.caption("Signals counts every alert_record by symbol. Wins, losses, win rate and median P&L use closed records only; unclosed alerts remain in the signal total. 24h liquidity uses recorded quote-volume/turnover fields only; missing values are marked Not captured.")
 
         # Winner/loser indicator comparison takes the full width; Outcome Mix removed.
         st.markdown('<div class="panel-title">Winner vs Loser · Key Metrics</div>', unsafe_allow_html=True)
