@@ -1002,7 +1002,7 @@ if active_page == "Overview":
     else:
         st.info("No alerts recorded in this view yet.")
 
-    render_radar(alerts_x, snap_df)
+    # render_radar(alerts_x, snap_df)  # parked: needs real price history in the logs (Build 4.4.2 onward)
 
     if n_alerts:
         if scope_day is None:
