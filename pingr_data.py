@@ -536,3 +536,14 @@ def best_threshold(sw: pd.DataFrame, min_keep: float = 0.5, min_n: int = 10):
         return None
     best = ok.loc[ok["Win rate"].idxmax()]
     return best if best["Win rate"] > base["Win rate"] + 0.02 else None
+
+
+def best_row(sw: pd.DataFrame, min_keep: float = 0.5, min_n: int = 8):
+    """Highest win rate among rows keeping at least half the alerts (ties: keep more alerts)."""
+    if sw.empty:
+        return None
+    ok = sw[(sw["% kept"] >= min_keep) & (sw["Alerts kept"] >= min_n) & sw["Win rate"].notna()]
+    if ok.empty:
+        return None
+    ok = ok.sort_values(["Win rate", "Alerts kept"], ascending=[False, False])
+    return ok.iloc[0]

@@ -800,7 +800,7 @@ if not alerts_x.empty:
         _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
         if not _ms.empty and not _al.empty:
             _ms["_ts"] = pd.to_datetime(_ms["_ts"], utc=True)
-            _m = pd.merge_asof(_al, _ms, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=180), direction="nearest")
+            _m = pd.merge_asof(_al, _ms, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=900), direction="backward")
             _fill = _m.set_index("_i")[_lc]
             alerts_x["Liquidity"] = alerts_x["Liquidity"].fillna(_fill.reindex(alerts_x.index))
 if not alerts_x.empty:
@@ -817,7 +817,7 @@ if not alerts_x.empty:
         _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
         if not _ind.empty and not _al.empty:
             _ind["_ts"] = pd.to_datetime(_ind["_ts"], utc=True)
-            _m = pd.merge_asof(_al, _ind, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=180), direction="nearest")
+            _m = pd.merge_asof(_al, _ind, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=900), direction="backward")
             alerts_x["Heat"] = _m.set_index("_i")[_hc].reindex(alerts_x.index)
 n_alerts = len(alerts_x)
 wins = int((alerts_x["Result"] == "Win").sum()) if n_alerts else 0
@@ -1065,11 +1065,13 @@ elif active_page == "Tuning":
         ("15m RSI (maximum)", "RSI15", "max", _num(ind_snap, "diagnostic.rsi_15m"), "number"),
     ]
     suggestions = []
+    verdict_rows = []
     tabs = st.tabs([p_[0].split(" (")[0] for p_ in params])
     for tab, (title, col, direction, uni, kind) in zip(tabs, params):
         with tab:
             if done.empty or col not in done.columns or done[col].notna().sum() < 3:
                 st.info(f"No usable '{title.split(' (')[0]}' values on finished alerts yet.")
+                verdict_rows.append({"Parameter": title, "Best limit": "—", "Win rate": "—", "Alerts kept": "—", "Verdict": "No data yet"})
                 continue
             sw = pdata.sweep(done, col, direction, uni)
             if sw.empty:
@@ -1088,9 +1090,23 @@ elif active_page == "Tuning":
             plot = sw.assign(**{"Win rate %": sw["Win rate"] * 100, "Alerts kept %": sw["% kept"] * 100, "Limit": sw["Threshold"]})
             fig = px.line(plot, x="Limit", y=["Win rate %", "Alerts kept %"], markers=True)
             st.plotly_chart(style_fig(fig, 240), use_container_width=True)
-            b = pdata.best_threshold(sw)
-            if b is not None:
-                suggestions.append((title, direction, kind, b, sw.iloc[0]))
+            b = pdata.best_row(sw)
+            base_row = sw.iloc[0]
+            if b is None:
+                verdict_rows.append({"Parameter": title, "Best limit": "—", "Win rate": "—", "Alerts kept": "—", "Verdict": "Not enough alerts"})
+            else:
+                gain = (b["Win rate"] - base_row["Win rate"]) * 100
+                if gain < 2:
+                    verdict = "No clear gain"
+                elif b["Alerts kept"] < 20:
+                    verdict = f"Promising (+{gain:.0f} pts), small sample"
+                else:
+                    verdict = f"Likely helps (+{gain:.0f} pts)"
+                verdict_rows.append({"Parameter": title, "Best limit": ("≥ " if direction == "min" else "≤ ") + fmt_value(b["Threshold"], kind),
+                                     "Win rate": f"{base_row['Win rate']*100:.0f}% → {b['Win rate']*100:.0f}%",
+                                     "Alerts kept": f"{int(b['Alerts kept'])} of {int(base_row['Alerts kept'])}", "Verdict": verdict})
+                if gain >= 2:
+                    suggestions.append((title, direction, kind, b, base_row))
 
     # MACD confirmation
     macd_rows = []
@@ -1109,6 +1125,9 @@ elif active_page == "Tuning":
 
     # ---- 3. Suggestions -----------------------------------------------------
     st.markdown("### 3 · What the evidence suggests")
+    if verdict_rows:
+        st.dataframe(pd.DataFrame(verdict_rows), use_container_width=True, hide_index=True)
+        st.caption("Best limit = the strictest-looking setting with the highest win rate that still keeps at least half of the alerts.")
     if suggestions:
         for title, direction, kind, b, base in suggestions:
             word = "at least" if direction == "min" else "at most"
@@ -1118,7 +1137,7 @@ elif active_page == "Tuning":
                 f"{base['Win rate']*100:.0f}% to {b['Win rate']*100:.0f}% ({int(b['Wins'])} wins, {int(b['Losses'])} losses left).")
         st.caption("Indicative only: these come from a small sample, every row is picked after the fact, and each limit was tested on its own. Collect more days and re-check before changing anything. Ali approves every change; this page never touches the scanner.")
     else:
-        st.info("No limit clearly improves the win rate yet while keeping at least half of the alerts. That's a useful answer too: it means no single threshold is a stand-out lever on this sample.")
+        st.info("No single limit clearly improves the win rate yet while keeping at least half of the alerts. That is a useful answer too: it means no one threshold is a stand-out lever on this sample.")
 
 # =========================================================================
 elif active_page == "Scanner":
