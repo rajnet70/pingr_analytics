@@ -143,9 +143,10 @@ R2_FILE_URL = f"{R2_WORKER_URL}/dashboard/file"
 
 @st.cache_data(ttl=60, show_spinner=False)
 def r2_archive_index():
-    # R2 stores archives in date-based folders. The dashboard analysis window
-    # starts on 27 November 2026 and includes every later dated folder.
-    archive_start_date = datetime(2026, 11, 27).date()
+    # This release intentionally loads one Pakistan-local date only.
+    # Historical R2 archives remain untouched; they are simply not fetched
+    # into this single-day dashboard view.
+    target_date = datetime.now(ZoneInfo("Asia/Karachi")).date()
     objects = []
     cursor = None
     seen_cursors = set()
@@ -168,7 +169,7 @@ def r2_archive_index():
         seen_cursors.add(next_cursor)
         cursor = next_cursor
 
-    # Include compressed JSONL archives from 27 Nov 2026 onwards.
+    # Include only compressed JSONL archives for today's Pakistan-local date.
     # Expected R2 key layout: pingr/logs/YYYY/MM/DD/<archive>.gz
     archives = []
     for item in objects:
@@ -182,7 +183,7 @@ def r2_archive_index():
             folder_date = datetime.strptime("/".join(parts[2:5]), "%Y/%m/%d").date()
         except ValueError:
             continue
-        if folder_date < archive_start_date:
+        if folder_date != target_date:
             continue
         archives.append({
             "key": item["key"],
@@ -275,8 +276,8 @@ with control_left:
 with control_right:
     st.markdown(
         f'<div style="padding:10px 14px;border:1px solid rgba(66,184,244,.18);border-radius:11px;background:rgba(8,24,40,.72);color:#a9c5da;font-size:.82rem">'
-        f'<strong style="color:#72cefa">CLOUDFLARE R2</strong> &nbsp;·&nbsp; Archive folders from 27 Nov 2026'
-        f' &nbsp;·&nbsp; Auto-refresh every 2 hours &nbsp;·&nbsp; Source: pingr/logs/ · Start: 27 Nov 2026</div>',
+        f'<strong style="color:#72cefa">CLOUDFLARE R2</strong> &nbsp;·&nbsp; Today only: {today_label} PKT'
+        f' &nbsp;·&nbsp; Auto-refresh every 2 hours &nbsp;·&nbsp; Source: pingr/logs/ · Single-date view</div>',
         unsafe_allow_html=True
     )
 try:
