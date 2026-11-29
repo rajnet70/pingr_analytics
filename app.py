@@ -1220,15 +1220,46 @@ elif active_page == "Config Lab":
     st.dataframe(pd.DataFrame(summary), use_container_width=True, hide_index=True)
     st.caption("Free limit = the strictest limit that would have kept every winner so far and still removed some losers. It is worked out on the earlier 60% of alerts and tested on the later 40% ('Holds on later alerts?'). It only knows about alerts that already passed today's gates.")
 
-    st.markdown("### Proposed config changes (not applied)")
-    if proposal:
-        diff = {k: {"now": cur, "proposed": float(f"{new:.6g}")} for k, cur, new, _ in proposal}
-        st.code(json.dumps(diff, indent=2), language="json")
-        for k, cur, new, nr in proposal:
-            st.write(f"**{k}**: {cur:g} → {new:.6g} would have removed {nr['losers_removed']} losers, lost {nr['winners_lost']} winners, and kept {nr['kept']} of {nr['total']} alerts.")
-        st.caption("Change one setting at a time, log it in changes.json, and let the Insights → Changes tab measure it. Nothing is applied from this page.")
+    st.markdown("### Proposed changes (not applied)")
+    own_c = [c for c in done_c.columns if c.startswith(("score_diagnostics.", "signal_quality_diagnostics.", "volume_diagnostics.", "indicator_diagnostics."))] if not done_c.empty else []
+    feats_c = [c for c in feature_cols + own_c if c in done_c.columns]
+    try:
+        lab_c = pdata.feature_lab(done_c, feats_c) if feats_c else pd.DataFrame()
+        props = pdata.build_proposals(done_c, live_cfg, lab_c)
+    except Exception as _exc:
+        props = pd.DataFrame()
+        st.caption(f"Could not build proposals: {_exc}")
+    if props.empty:
+        st.info("Nothing qualifies yet. A proposal needs a limit that removes more losers than winners and does not fail on the later alerts. That is a valid answer on a small sample.")
     else:
-        st.info("No setting qualifies as a candidate yet. That is a valid answer on a small sample.")
+        def _fmt_prop(r):
+            return fmt_value(r["Proposed"], r["Kind"]) if r["Kind"] in ("volume", "multiple", "percent") else f"{r['Proposed']:.4g}"
+        def _fmt_now(r):
+            return fmt_value(r["Now"], r["Kind"]) if pd.notna(r["Now"]) and r["Kind"] in ("volume", "multiple", "percent") else (f"{r['Now']:g}" if pd.notna(r["Now"]) else "none")
+        view = pd.DataFrame({
+            "Action": props["Action"],
+            "Setting": props["Setting"],
+            "Now": props.apply(_fmt_now, axis=1),
+            "Proposed": props.apply(lambda r: ("≥ " if r["Direction"] == "min" else "≤ ") + _fmt_prop(r), axis=1),
+            "Type": props["Type"],
+            "Losers removed": props["Losers removed"],
+            "Winners lost": props["Winners lost"],
+            "Win rate": props.apply(lambda r: f"{r['Win rate before']*100:.0f}% → {r['Win rate after']*100:.0f}%", axis=1),
+            "Kept": props.apply(lambda r: f"{r['Kept']} of {r['Total']}", axis=1),
+            "Later alerts": props["Later alerts"],
+            "Confidence": props["Confidence"],
+            "From": props["Source"],
+            "Config key": props["Config key"],
+        })
+        st.dataframe(view, use_container_width=True, hide_index=True)
+        st.caption("Config now = the setting already exists, so it can be changed in config.json without code. Needs scanner change = no setting yet (or no gate), so it needs a small scanner change first. Free = keeps every winner so far. Trade-off = loses a winner or two but removes more losers. Later alerts = the same limit applied only to the most recent 40% of alerts.")
+        now_df = props[(props["Action"] == "Config now") & props["Type"].str.startswith("Free")]
+        if not now_df.empty:
+            best = now_df.sort_values("_net", ascending=False).drop_duplicates("Config key")
+            diff = {r["Config key"]: {"now": (float(r["Now"]) if pd.notna(r["Now"]) else None), "proposed": float(f"{r['Proposed']:.6g}")} for _, r in best.iterrows()}
+            st.markdown("**Free config changes, ready to copy**")
+            st.code(json.dumps(diff, indent=2), language="json")
+        st.caption("Change one setting at a time, log it in changes.json, and let Insights → Changes measure it. Nothing is applied from this page.")
 
     tabs = st.tabs(["RSI", "Winner ranges", "Liquidity bands", "MACD", "Cooldown", "Win/loss rule", "Detectors", "Coins", "Can't measure yet", "Feature Lab"])
     with tabs[0]:

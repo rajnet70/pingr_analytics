@@ -778,3 +778,114 @@ def feature_lab(df: pd.DataFrame, feats: list[str], min_n: int = 5) -> pd.DataFr
             row["Later: losers removed"] = ho["losers_removed"]; row["Later: winners lost"] = ho["winners_lost"]
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+# ------------------------------------------------------------ unified proposals
+def _later_wl(d: pd.DataFrame, col: str, direction: str, thr: float, ts_col: str = "_ts"):
+    """Apply a fixed limit to the most recent 40% of alerts. Returns (losers_removed, winners_lost) or None."""
+    if ts_col not in d.columns:
+        return None
+    dd = d.dropna(subset=[ts_col]).sort_values(ts_col)
+    if len(dd) < 20:
+        return None
+    test = dd.iloc[int(len(dd) * 0.6):]
+    if (test["Result"] == "Win").sum() < 3:
+        return None
+    ev = limit_eval(test, col, direction, thr)
+    return ev["losers_removed"], ev["winners_lost"]
+
+
+def _mk(done, setting, source, col, direction, thr, key, cur, action, kind, typ):
+    d = done.dropna(subset=[col])
+    if d.empty or pd.isna(thr):
+        return None
+    ev = limit_eval(d, col, direction, thr)
+    net = ev["losers_removed"] - ev["winners_lost"]
+    if net < 1 or ev["wr_after"] is None or ev["wr_before"] is None or ev["wr_after"] <= ev["wr_before"]:
+        return None
+    later = _later_wl(d, col, direction, thr)
+    if later is not None and later[1] > later[0]:
+        return None   # does not hold up on the later alerts
+    wins = int((d["Result"] == "Win").sum())
+    conf = "Good" if wins >= 30 else "Fair" if wins >= 15 else "Low"
+    if ev["losers_removed"] < 3:
+        conf = "Low"
+    return {"Setting": setting, "Source": source, "Config key": key, "Now": cur, "Proposed": thr, "Direction": direction, "Kind": kind,
+            "Type": typ, "Losers removed": ev["losers_removed"], "Winners lost": ev["winners_lost"], "Kept": ev["kept"], "Total": ev["total"],
+            "Win rate before": ev["wr_before"], "Win rate after": ev["wr_after"],
+            "Later alerts": ("not enough alerts" if later is None else f"{later[0]} losers removed, {later[1]} winners lost"),
+            "Action": action, "Confidence": conf, "_net": net, "_col": col}
+
+
+def build_proposals(done: pd.DataFrame, live_cfg: dict, lab: pd.DataFrame | None = None) -> pd.DataFrame:
+    """One list of every limit worth trying, from every tab, each labelled Config now / Needs scanner change."""
+    if done.empty or "Result" not in done:
+        return pd.DataFrame()
+    done = done[done["Result"].isin(["Win", "Loss", "Neutral"])].copy()
+    wins = int((done["Result"] == "Win").sum())
+    if wins < 8:
+        return pd.DataFrame()
+    allow = max(1, int(round(wins * 0.05)))
+    out: list[dict] = []
+
+    def pick(cands):
+        cands = [c for c in cands if c]
+        if not cands:
+            return
+        free = [c for c in cands if c["Winners lost"] == 0]
+        if free:
+            b = max(free, key=lambda c: (c["Losers removed"], -abs(c["Proposed"])))
+            b = dict(b, Type="Free (keeps every winner)"); out.append(b)
+        tr = [c for c in cands if 0 < c["Winners lost"] <= allow]
+        if tr:
+            b2 = max(tr, key=lambda c: (c["_net"], -c["Winners lost"]))
+            if not free or b2["_net"] > max(free, key=lambda c: c["_net"])["_net"]:
+                out.append(dict(b2, Type=f"Trade-off (loses {b2['Winners lost']} winner{'s' if b2['Winners lost'] != 1 else ''})"))
+
+    def strict_loose(setting, source, col, direction, key, cur, action, kind):
+        c = []
+        for lose in (0, allow):
+            nr = no_regret(done, col, direction, lose) if col in done.columns else None
+            if nr:
+                c.append(_mk(done, setting, source, col, direction, nr["threshold"], key, cur, action, kind, ""))
+        pick(c)
+
+    def grid(setting, source, col, direction, grid_vals, key, cur, action, kind):
+        if col not in done.columns or done[col].notna().sum() < 10:
+            return
+        pick([_mk(done, setting, source, col, direction, g, key, cur, action, kind, "") for g in grid_vals])
+
+    g = live_cfg.get
+    strict_loose("24h liquidity floor", "Summary", "Liquidity", "min", "min_24h_quote_volume_usdt", g("min_24h_quote_volume_usdt"), "Config now", "volume")
+    grid("24h liquidity floor", "Liquidity bands", "Liquidity", "min", [3e7, 4e7, 5e7, 7.5e7, 1e8], "min_24h_quote_volume_usdt", g("min_24h_quote_volume_usdt"), "Config now", "volume")
+    strict_loose("5m price-move floor", "Summary", "original_price_change_5m", "min", "heat_price_min", g("heat_price_min"), "Config now", "percent")
+    strict_loose("5m volume-spike floor", "Summary", "original_volume_5m", "min", "volume_spike_threshold", g("volume_spike_threshold"), "Config now", "multiple")
+    strict_loose("Minimum signal score", "Summary", "Score", "min", "min_score_alert", g("min_score_alert"), "Config now", "number")
+    strict_loose("15m RSI ceiling", "RSI", "RSI15", "max", "rsi_alert_max", g("rsi_alert_max"), "Config now", "number")
+    grid("15m RSI floor", "RSI", "RSI15", "min", [30, 35, 40, 45, 50], "rsi_15m_min (new)", None, "Needs scanner change", "number")
+    grid("5m RSI floor", "RSI", "RSI5", "min", [40, 45, 50, 55], "rsi_5m_min (new)", None, "Needs scanner change", "number")
+    strict_loose("5m RSI ceiling", "RSI", "RSI5", "max", "rsi_5m_max (new)", None, "Needs scanner change", "number")
+    strict_loose("Heat score floor", "Summary", "Heat", "min", "heat_min (new)", None, "Needs scanner change", "number")
+
+    # cooldown: drop alerts that repeat the same coin too soon
+    if "symbol" in done.columns and "_ts" in done.columns:
+        cd = done.dropna(subset=["_ts"]).sort_values(["symbol", "_ts"]).copy()
+        cd["Gap"] = (cd.groupby("symbol")["_ts"].diff().dt.total_seconds() / 60).fillna(1e9)
+        cur = g("per_symbol_cooldown_minutes")
+        pick([_mk(cd, "Per-coin cooldown (minutes)", "Cooldown", "Gap", "min", v, "per_symbol_cooldown_minutes", cur, "Config now", "number", "") for v in (10, 15, 30, 60)])
+
+    # snapshot / alert features from the Feature Lab (no config key yet)
+    if lab is not None and not lab.empty and "Limit" in lab.columns:
+        keep = lab[(lab["Edge"].abs() >= 0.1) & lab["Limit"].notna()]
+        for _, r in keep.head(12).iterrows():
+            m = _mk(done, r["Feature"], "Feature Lab", r["_col"], r["Direction"], r["Limit"], "— (new setting)", None, "Needs scanner change", "number", "")
+            if m and m["Winners lost"] == 0 and m["Losers removed"] >= 3:
+                out.append(dict(m, Type="Free (keeps every winner)"))
+    df = pd.DataFrame(out)
+    if df.empty:
+        return df
+    df["_free"] = (~df["Type"].str.startswith("Free")).astype(int)
+    df = df.sort_values(["_net"], ascending=False).drop_duplicates(["Setting", "_free"]).copy()
+    df["_a"] = (df["Action"] != "Config now").astype(int)
+    df = df.sort_values(["_a", "_free", "_net"], ascending=[True, True, False]).drop(columns=["_a", "_free"]).reset_index(drop=True)
+    return df
