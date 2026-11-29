@@ -645,7 +645,7 @@ scope_options = [d.isoformat() for d in reversed(days_available)] + [ALL_DAYS]
 # Tuning is most useful on the full history, so opening it switches the view to
 # "All days" (once per visit; you can still pick a single day afterwards).
 _nav_now = st.session_state.get("pingr_nav_v2")
-if _nav_now == "Tuning" and st.session_state.get("_prev_nav") != "Tuning":
+if _nav_now in ("Tuning", "Config Lab") and st.session_state.get("_prev_nav") not in ("Tuning", "Config Lab"):
     st.session_state["pingr_scope"] = ALL_DAYS
 st.session_state["_prev_nav"] = _nav_now
 scope_col, scope_info_col = st.columns([2, 5])
@@ -724,7 +724,7 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview", "Patterns", "Tuning", "Insights", "Scanner", "Alerts", "Logs"]
+page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Scanner", "Alerts", "Logs"]
 active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
 scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
@@ -1047,6 +1047,192 @@ elif active_page == "Patterns":
             st.dataframe(_band_table("Score", [-1, 8, 10, 12, 16, 999], ["≤8", "9–10", "11–12", "13–16", "17+"]), use_container_width=True, hide_index=True)
             st.caption("24h liquidity")
             st.dataframe(_band_table("Liquidity", [0, 5e7, 1e8, 2.5e8, 1e9, 1e15], ["<50M", "50–100M", "100–250M", "250M–1B", "1B+"]), use_container_width=True, hide_index=True)
+
+# =========================================================================
+elif active_page == "Config Lab":
+    page_head("03 / CONFIG LAB", "Which settings does the evidence support changing?",
+              f"{scope_label} · one row per scanner setting. Nothing here changes the scanner or its config.")
+    import os
+    try:
+        live_cfg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "live_config.json")))
+    except Exception:
+        live_cfg = {}
+    done_c = alerts_x[alerts_x["Result"].isin(["Win", "Loss", "Neutral"])].copy() if n_alerts else pd.DataFrame()
+    n_w_c = int((done_c["Result"] == "Win").sum()) if not done_c.empty else 0
+    n_l_c = int((done_c["Result"] == "Loss").sum()) if not done_c.empty else 0
+    st.caption(f"Based on {len(done_c)} finished alerts ({n_w_c} wins, {n_l_c} losses). Current values come from the live config snapshot: {live_cfg.get('_source', 'not found')}")
+    if n_w_c < 10:
+        st.warning("Fewer than 10 winners so far. The statuses below are placeholders until more alerts accumulate.")
+
+    specs = [
+        ("min_24h_quote_volume_usdt", "24h liquidity floor", "Liquidity", "min", "volume"),
+        ("heat_price_min", "5m price-move floor", "original_price_change_5m", "min", "percent"),
+        ("volume_spike_threshold", "5m volume-spike floor", "original_volume_5m", "min", "multiple"),
+        ("min_score_alert", "Minimum signal score", "Score", "min", "number"),
+        ("rsi_alert_max", "RSI ceiling (alert max / hard ceiling)", "RSI15", "max", "number"),
+        ("(no setting)", "Heat score", "Heat", "min", "number"),
+    ]
+    summary, proposal = [], []
+    for key, label, col, direction, kind in specs:
+        cur = live_cfg.get(key)
+        cur_txt = (fmt_value(cur, kind) if isinstance(cur, (int, float)) else "—")
+        if kind == "percent" and isinstance(cur, (int, float)):
+            cur_txt = f"{cur:g}%"
+        row = {"Setting": f"{label} ({key})" if key != "(no setting)" else label, "Current": cur_txt}
+        if done_c.empty or col not in done_c.columns or done_c[col].notna().sum() < 10:
+            row.update({"Free limit": "—", "Win rate": "—", "Alerts kept": "—", "Holds on later alerts?": "—", "Status": "No data yet"})
+            summary.append(row); continue
+        nr = pdata.no_regret(done_c, col, direction)
+        ho = pdata.holdout(done_c, col, direction)
+        if nr is None:
+            row.update({"Free limit": "—", "Win rate": "—", "Alerts kept": "—", "Holds on later alerts?": "—", "Status": "Too few winners"})
+            summary.append(row); continue
+        sign = "≥ " if direction == "min" else "≤ "
+        row["Free limit"] = sign + fmt_value(nr["threshold"], kind)
+        row["Win rate"] = (f"{nr['wr_before']*100:.0f}% → {nr['wr_after']*100:.0f}%" if nr["wr_after"] is not None and nr["wr_before"] is not None else "—")
+        row["Alerts kept"] = f"{nr['kept']} of {nr['total']}"
+        if ho is None:
+            row["Holds on later alerts?"] = "Not enough alerts to test"
+        else:
+            row["Holds on later alerts?"] = (f"Yes: {ho['losers_removed']} losers removed, 0 winners lost" if ho["winners_lost"] == 0 and ho["losers_removed"] > 0
+                                             else "No change" if ho["winners_lost"] == 0 else f"No: lost {ho['winners_lost']} winner(s)")
+        conf = "Good" if n_w_c >= 30 else "Fair" if n_w_c >= 15 else "Low"
+        if n_w_c < 10:
+            status = "Too few winners"
+        elif nr["losers_removed"] == 0:
+            status = "No free filter"
+        elif ho is not None and ho["winners_lost"] > 0:
+            status = "Doesn't hold up"
+        elif ho is not None and ho["losers_removed"] == 0:
+            status = "Unproven (no effect on later alerts)"
+        elif ho is None:
+            status = f"Candidate, untested ({conf})"
+        else:
+            status = f"Candidate ({conf})"
+        row["Status"] = status
+        summary.append(row)
+        if status.startswith("Candidate") and key != "(no setting)" and isinstance(cur, (int, float)):
+            proposal.append((key, cur, nr["threshold"], nr))
+    st.markdown("### Summary")
+    st.dataframe(pd.DataFrame(summary), use_container_width=True, hide_index=True)
+    st.caption("Free limit = the strictest limit that would have kept every winner so far and still removed some losers. It is worked out on the earlier 60% of alerts and tested on the later 40% ('Holds on later alerts?'). It only knows about alerts that already passed today's gates.")
+
+    st.markdown("### Proposed config changes (not applied)")
+    if proposal:
+        diff = {k: {"now": cur, "proposed": float(f"{new:.6g}")} for k, cur, new, _ in proposal}
+        st.code(json.dumps(diff, indent=2), language="json")
+        for k, cur, new, nr in proposal:
+            st.write(f"**{k}**: {cur:g} → {new:.6g} would have removed {nr['losers_removed']} losers, lost {nr['winners_lost']} winners, and kept {nr['kept']} of {nr['total']} alerts.")
+        st.caption("Change one setting at a time, log it in changes.json, and let the Insights → Changes tab measure it. Nothing is applied from this page.")
+    else:
+        st.info("No setting qualifies as a candidate yet. That is a valid answer on a small sample.")
+
+    tabs = st.tabs(["Winner ranges", "Liquidity bands", "MACD", "Cooldown", "Win/loss rule", "Detectors", "Coins", "Can't measure yet"])
+    with tabs[0]:
+        rows = []
+        for key, label, col, direction, kind in specs:
+            e = pdata.envelope(done_c, col) if (not done_c.empty and col in done_c.columns) else None
+            if e:
+                f_ = lambda v, k=kind: fmt_value(v, k)
+                rows.append({"Signal": label, "Winners lowest": f_(e["w_min"]), "Winners 5%–95%": f"{f_(e['w_p5'])} – {f_(e['w_p95'])}",
+                             "Winners highest": f_(e["w_max"]), "Winners median": f_(e["w_med"]), "Losers median": f_(e["l_med"]),
+                             "Losers outside winners' range": f"{e['losers_outside']*100:.0f}%", "n (W/L)": f"{e['n_w']}/{e['n_l']}"})
+        if rows:
+            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            st.caption("Where winners actually sit for each signal. A high 'losers outside winners' range' share means that signal can filter losers cheaply.")
+        else:
+            st.info("Not enough winners and losers yet.")
+    with tabs[1]:
+        if done_c.empty or "Liquidity" not in done_c or done_c["Liquidity"].notna().sum() < 5:
+            st.info("No liquidity values yet.")
+        else:
+            edges = [0, 3e7, 4e7, 6e7, 1e8, 2.5e8, 1e9, 1e15]
+            labels = ["<30M", "30–40M", "40–60M", "60–100M", "100–250M", "250M–1B", "1B+"]
+            lb = done_c.dropna(subset=["Liquidity"]).copy()
+            lb["Band"] = pd.cut(lb["Liquidity"], edges, labels=labels).astype(str)
+            t = lb.groupby("Band").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                       Losses=("Result", lambda r: int((r == "Loss").sum())), Median_move=("final_percent", "median")).reindex(labels).dropna(how="all").reset_index()
+            t["Win rate"] = (t["Wins"] / (t["Wins"] + t["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+            t["Median move"] = t.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+            st.dataframe(t, use_container_width=True, hide_index=True)
+            fig = px.bar(t, x="Band", y=["Wins", "Losses"], barmode="group", color_discrete_map={"Wins": "#39e75f", "Losses": "#ff5b63"})
+            st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+    with tabs[2]:
+        mrows = []
+        for fld, lab_ in [("original_macd_5m", "5m"), ("original_macd_15m", "15m"), ("original_macd_1h", "1h")]:
+            if not done_c.empty and fld in done_c.columns:
+                for flag in (True, False):
+                    g = done_c[done_c[fld].map(lambda v: isinstance(v, bool) and v == flag)]
+                    if len(g):
+                        w_ = int((g["Result"] == "Win").sum()); l_ = int((g["Result"] == "Loss").sum())
+                        mrows.append({"MACD": lab_, "State": "bullish" if flag else "not bullish", "Alerts": len(g), "Wins": w_, "Losses": l_,
+                                      "Win rate": f"{w_/(w_+l_)*100:.0f}%" if (w_ + l_) else "—"})
+        st.caption(f"Settings: enable_macd={live_cfg.get('enable_macd')}, macd_mode={live_cfg.get('macd_mode')}, require_macd_15m={live_cfg.get('require_macd_15m')}")
+        if mrows:
+            st.dataframe(pd.DataFrame(mrows), use_container_width=True, hide_index=True)
+        else:
+            st.info("No MACD state on finished alerts yet.")
+    with tabs[3]:
+        if done_c.empty or "symbol" not in done_c or "_ts" not in done_c:
+            st.info("No alert history yet.")
+        else:
+            cd = done_c.dropna(subset=["_ts"]).sort_values(["symbol", "_ts"]).copy()
+            cd["Gap"] = cd.groupby("symbol")["_ts"].diff().dt.total_seconds() / 60
+            cd["Since the coin's previous alert"] = pd.cut(cd["Gap"], [0, 15, 60, 240, 1e9], labels=["< 15 min", "15–60 min", "1–4 h", "> 4 h"]).astype(object)
+            cd["Since the coin's previous alert"] = cd["Since the coin's previous alert"].fillna("First alert for this coin")
+            ct = cd.groupby("Since the coin's previous alert").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                                                    Losses=("Result", lambda r: int((r == "Loss").sum())), Median_move=("final_percent", "median")).reset_index()
+            ct["Win rate"] = (ct["Wins"] / (ct["Wins"] + ct["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+            ct["Median move"] = ct.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+            st.caption(f"Setting: per_symbol_cooldown_minutes={live_cfg.get('per_symbol_cooldown_minutes')}. If quick repeats do much worse, a longer cooldown helps.")
+            st.dataframe(ct, use_container_width=True, hide_index=True)
+    with tabs[4]:
+        fin_c = done_c.dropna(subset=["final_percent"]) if not done_c.empty else pd.DataFrame()
+        if fin_c.empty:
+            st.info("No finished alerts yet.")
+        else:
+            st.caption(f"Today: win ≥ +{live_cfg.get('win_threshold', 1)}%, loss ≤ −{live_cfg.get('loss_threshold', 0.5)}%. This shows how the win rate moves if the rule changes. It changes how results are labelled, not what the scanner does.")
+            rows = []
+            for wt in (0.5, 0.75, 1.0, 1.5, 2.0):
+                w_ = int((fin_c["final_percent"] >= wt).sum()); l_ = int((fin_c["final_percent"] <= -0.5).sum())
+                rows.append({"Win means ≥": f"+{wt:g}%", "Wins": w_, "Losses (≤ −0.5%)": l_, "Share of all alerts that win": f"{w_/len(fin_c)*100:.0f}%"})
+            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            if "worst_percent" in fin_c.columns:
+                wk = pd.to_numeric(fin_c["worst_percent"], errors="coerce")
+                stop = float(live_cfg.get("momentum_stop_drop_percent", 2.5))
+                hit = fin_c[wk <= -stop]
+                st.write(f"**Momentum stop (momentum_stop_drop_percent = {stop:g}%)**: {len(hit)} of {len(fin_c)} alerts dipped that far; "
+                         + (f"their median final move was {hit['final_percent'].median():+.2f}% and {int((hit['final_percent'] >= pdata.WIN_PCT).sum())} still ended as wins." if len(hit) else "none did."))
+    with tabs[5]:
+        if done_c.empty or "detector" not in done_c:
+            st.info("No detector information yet.")
+        else:
+            dt_ = done_c.groupby("detector").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                                 Losses=("Result", lambda r: int((r == "Loss").sum())), Median_move=("final_percent", "median")).reset_index()
+            dt_["Win rate"] = (dt_["Wins"] / (dt_["Wins"] + dt_["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+            dt_["Median move"] = dt_.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+            st.dataframe(dt_.rename(columns={"detector": "Detector"}), use_container_width=True, hide_index=True)
+            flags = {k: live_cfg.get(k) for k in live_cfg if k.startswith("enable_")}
+            st.caption("Switches in the live config: " + ", ".join(f"{k}={v}" for k, v in flags.items()))
+    with tabs[6]:
+        if done_c.empty or "symbol" not in done_c:
+            st.info("No coin history yet.")
+        else:
+            ch_ = done_c.groupby("symbol").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                               Losses=("Result", lambda r: int((r == "Loss").sum())), Median_move=("final_percent", "median")).reset_index()
+            ch_ = ch_[ch_["Alerts"] >= 3]
+            ch_["Win rate"] = (ch_["Wins"] / (ch_["Wins"] + ch_["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+            ch_["Median move"] = ch_.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+            st.caption(f"Coins with at least 3 alerts, worst first. The live list has {live_cfg.get('_favorite_pairs_count', '?')} favourite pairs.")
+            st.dataframe(ch_.sort_values(["Wins", "Losses"], ascending=[True, False]).head(25).rename(columns={"symbol": "Coin"}), use_container_width=True, hide_index=True)
+    with tabs[7]:
+        st.markdown(
+            "- **Coins removed by the liquidity prefilter** (`enable_liquidity_prefilter`): never scanned, never logged. We can't see what a lower or higher floor would have caught.\n"
+            "- **Price at rejection time:** snapshots log moves but not the price, so we can't tell if rejected coins later ran.\n"
+            "- **Disabled detectors** (`enable_breakout`, `enable_trend_alerts`, `enable_expansion`): no alerts, so no evidence.\n"
+            "- **Scan interval** (`interval_seconds`) and **pending-signal wait** (`pending_signal_max_age_seconds`): not directly measurable yet.\n"
+            "- **`log_rejections` is false in the config**, yet rejections are logged, so check which switch the scanner actually reads.\n\n"
+            "Each of these needs a small scanner logging change, which is the step after config tuning.")
 
 # =========================================================================
 elif active_page == "Tuning":

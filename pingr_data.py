@@ -597,3 +597,70 @@ def bin_labels(series: pd.Series, q: int = 3):
     k = int(codes.max()) + 1 if codes.notna().any() else 0
     names = ["Low", "Mid", "High"] if k == 3 else ["Low", "High"] if k == 2 else ["All"]
     return codes.map(lambda c: names[int(c)] if pd.notna(c) else None)
+
+
+# ------------------------------------------------------------ config lab
+import math
+
+
+def nice(x: float, direction: str, sig: int = 2) -> float:
+    """Round a limit to a tidy number without ever making it stricter than the data supports."""
+    if x == 0 or x is None or pd.isna(x):
+        return x
+    mag = 10 ** (math.floor(math.log10(abs(x))) - (sig - 1))
+    return (math.floor(x / mag) if direction == "min" else math.ceil(x / mag)) * mag
+
+
+def limit_eval(d: pd.DataFrame, col: str, direction: str, thr: float) -> dict:
+    x = pd.to_numeric(d[col], errors="coerce")
+    keep = d[(x >= thr) if direction == "min" else (x <= thr)]
+    w_all = int((d["Result"] == "Win").sum()); l_all = int((d["Result"] == "Loss").sum())
+    w = int((keep["Result"] == "Win").sum()); l = int((keep["Result"] == "Loss").sum())
+    return {"threshold": thr, "kept": len(keep), "total": len(d),
+            "winners_lost": w_all - w, "losers_removed": l_all - l,
+            "wr_before": w_all / (w_all + l_all) if (w_all + l_all) else None,
+            "wr_after": w / (w + l) if (w + l) else None,
+            "wins": w, "losses": l}
+
+
+def no_regret(df: pd.DataFrame, col: str, direction: str, lose: int = 0):
+    """Strictest limit that still keeps all but `lose` winners."""
+    if col not in df.columns:
+        return None
+    d = df.dropna(subset=[col]).copy()
+    d = d[d["Result"].isin(["Win", "Loss", "Neutral"])]
+    wv = sorted(pd.to_numeric(d.loc[d["Result"] == "Win", col], errors="coerce").dropna())
+    if len(wv) < lose + 1:
+        return None
+    raw = wv[lose] if direction == "min" else wv[-1 - lose]
+    return limit_eval(d, col, direction, nice(raw, direction))
+
+
+def holdout(df: pd.DataFrame, col: str, direction: str, ts_col: str = "_ts", frac: float = 0.6, lose: int = 0):
+    """Work the limit out on the earlier alerts, test it on the later ones."""
+    if col not in df.columns or ts_col not in df.columns:
+        return None
+    d = df.dropna(subset=[col, ts_col]).copy()
+    d = d[d["Result"].isin(["Win", "Loss", "Neutral"])].sort_values(ts_col)
+    if len(d) < 20:
+        return None
+    cut = int(len(d) * frac)
+    train, test = d.iloc[:cut], d.iloc[cut:]
+    nr = no_regret(train, col, direction, lose)
+    if nr is None or (test["Result"] == "Win").sum() < 3:
+        return None
+    ev = limit_eval(test, col, direction, nr["threshold"])
+    ev["train_n"] = len(train); ev["test_n"] = len(test)
+    return ev
+
+
+def envelope(df: pd.DataFrame, col: str) -> dict | None:
+    d = df[df["Result"].isin(["Win", "Loss"])]
+    w = pd.to_numeric(d.loc[d["Result"] == "Win", col], errors="coerce").dropna()
+    l = pd.to_numeric(d.loc[d["Result"] == "Loss", col], errors="coerce").dropna()
+    if len(w) < 5 or len(l) < 3:
+        return None
+    lo, hi = float(w.quantile(0.05)), float(w.quantile(0.95))
+    return {"w_min": float(w.min()), "w_p5": lo, "w_med": float(w.median()), "w_p95": hi, "w_max": float(w.max()),
+            "l_med": float(l.median()), "losers_outside": float(((l < lo) | (l > hi)).mean()),
+            "n_w": len(w), "n_l": len(l)}
