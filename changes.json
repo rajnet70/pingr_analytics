@@ -8,5 +8,10 @@
     "date": "2026-11-29T13:00:00Z",
     "title": "5m volume-spike floor 1.2 -> 1.5",
     "detail": "Config-only change (scanner commit 219b63c). Dashboard proposal: would have removed 6 losers and lost 0 winners on 108 alerts."
+  },
+  {
+    "date": "2026-11-29T13:25:00Z",
+    "title": "Build 4.4.2: evidence logging added (no behaviour change)",
+    "detail": "Scanner commit f583b05. Price in snapshots; log-only shadow MACD (5m/15m/1h) in separate fields, MACD still off; liquidity near-floor excluded coins logged; alert records carry rsi_5m, 5m/15m move and volume, volume_24h, shadow_macd. Alerts should be unchanged apart from the earlier volume 1.5 change."
   }
 ]

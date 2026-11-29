@@ -68,5 +68,5 @@
   "volume_filter_refresh_minutes": 5,
   "log_archive_interval_seconds": 7200,
   "_favorite_pairs_count": 312,
-  "_source": "Live scanner config.json at commit 219b63c (volume_spike_threshold 1.2 -> 1.5 on 2026-11-29); other values as of 1935306."
+  "_source": "Live scanner config.json at commit 219b63c (volume_spike_threshold 1.5 since 2026-11-29); scanner code Build 4.4.2 at f583b05."
 }
