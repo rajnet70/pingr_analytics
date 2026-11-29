@@ -835,6 +835,82 @@ if not alerts_x.empty:
                         alerts_x[_dst] = _m[_src].reindex(alerts_x.index)
                 if "RSI15_snap" in alerts_x.columns:
                     alerts_x["RSI15"] = alerts_x["RSI15"].fillna(pd.to_numeric(alerts_x["RSI15_snap"], errors="coerce"))
+if not alerts_x.empty and not snap_df.empty:
+    try:
+        _ff = pdata.join_snapshot_features(alerts_x, snap_df)
+        for _c in _ff.columns:
+            alerts_x[_c] = _ff[_c]
+    except Exception as _exc:
+        st.caption(f"Feature join skipped: {_exc}")
+feature_cols = [c for c in alerts_x.columns if c.startswith(pdata.FEATURE_PREFIX)] if not alerts_x.empty else []
+
+
+def render_feature_lab(done_f, key):
+    """Every scanner feature we log, ranked, with a tidy limit and a check on later alerts."""
+    try:
+        _cfg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "live_config.json")))
+    except Exception:
+        _cfg = {}
+    if done_f.empty:
+        st.info("No finished alerts yet.")
+        return
+    # score parts and alert-record diagnostics are already columns on the alerts; snapshot features carry the F· prefix
+    own = [c for c in done_f.columns if c.startswith(("score_diagnostics.", "signal_quality_diagnostics.", "volume_diagnostics.", "indicator_diagnostics."))]
+    feats = [c for c in feature_cols + own if c in done_f.columns]
+    lab = pdata.feature_lab(done_f, feats) if feats else pd.DataFrame()
+    if lab.empty:
+        st.info("Not enough finished alerts with these features yet (need at least 5 winners and 5 losers with recorded values). They fill in as new logs arrive.")
+        st.caption(f"Features found on alerts so far: {len(feats)}")
+        return
+    st.caption(f"{len(lab)} features measured on {len(done_f)} finished alerts. Limit = the strictest tidy value that keeps every winner. 'Later' columns test that limit on the most recent 40% of alerts after working it out on the earlier 60%.")
+    pick = lab.assign(Strength=lab["Edge"].abs()).sort_values("Strength", ascending=False)
+    top = pick.head(15).iloc[::-1]
+    fig = px.bar(top, x="Edge", y="Feature", orientation="h", color="Winners higher?",
+                 color_discrete_map={True: "#4cc38a", False: "#e5707a"})
+    st.plotly_chart(style_fig(fig, 420), use_container_width=True)
+    show = pick.drop(columns=["_col", "Strength", "Winners higher?"]).copy()
+    if "Direction" in show:
+        show["Limit"] = show.apply(lambda r: ("≥ " if r.get("Direction") == "min" else "≤ ") + f"{r['Limit']:.4g}" if pd.notna(r.get("Limit")) else "—", axis=1)
+        show = show.drop(columns=["Direction"])
+    show["Edge"] = show["Edge"].map(lambda v: f"{v:+.2f}")
+    for c in ("Winners median", "Losers median"):
+        show[c] = show[c].map(lambda v: f"{v:.4g}")
+    st.dataframe(show, use_container_width=True, hide_index=True)
+
+    # buyer pressure against the live bullish / bearish settings
+    bp = [c for c in feats if "taker_buy_ratio" in c and pd.to_numeric(done_f[c], errors="coerce").notna().sum() >= 10]
+    if bp:
+        st.markdown("#### Buyer pressure vs the live settings")
+        bull = _cfg.get("taker_buy_ratio_bullish", 0.56); bear = _cfg.get("taker_buy_ratio_bearish", 0.44)
+        st.caption(f"Live: bullish at {bull}, bearish at {bear}. Win rate among decisive alerts by buyer share of volume.")
+        col = st.selectbox("Buyer-pressure measure", bp, key=f"{key}_bp")
+        x = pd.to_numeric(done_f[col], errors="coerce")
+        band = pd.cut(x, [-1, bear, bull, 2], labels=[f"Below {bear} (sellers)", f"{bear}–{bull} (neutral)", f"Above {bull} (buyers)"])
+        g = done_f.assign(Band=band).dropna(subset=["Band"]).groupby("Band", observed=True).agg(
+            Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+            Losses=("Result", lambda r: int((r == "Loss").sum())), Median_move=("final_percent", "median")).reset_index()
+        g["Win rate"] = (g["Wins"] / (g["Wins"] + g["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        g["Median move"] = g.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+        st.dataframe(g, use_container_width=True, hide_index=True)
+
+    # one feature in detail: win rate by thirds
+    st.markdown("#### One feature in detail")
+    fsel = st.selectbox("Feature", pick["_col"].tolist(), format_func=lambda c: c.replace(pdata.FEATURE_PREFIX, ""), key=f"{key}_one")
+    d = done_f[done_f["Result"].isin(["Win", "Loss"])].copy()
+    d["Band"] = pdata.bin_labels(d[fsel])
+    d = d.dropna(subset=["Band"])
+    if len(d) >= 6:
+        t = d.groupby("Band").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                  From=(fsel, "min"), To=(fsel, "max")).reset_index()
+        t["Win rate %"] = (t["Wins"] / t["Alerts"] * 100).round(0)
+        t["Range"] = t.apply(lambda r: f"{r['From']:.4g} to {r['To']:.4g}", axis=1)
+        t = t.set_index("Band").reindex([b for b in ["Low", "Mid", "High", "All"] if b in t.index]).reset_index()
+        fig = px.bar(t, x="Band", y="Win rate %", text="Alerts")
+        fig.update_traces(marker_color="#4fb3d9")
+        st.plotly_chart(style_fig(fig, 240), use_container_width=True)
+        st.dataframe(t[["Band", "Range", "Alerts", "Wins", "Win rate %"]], use_container_width=True, hide_index=True)
+    else:
+        st.info("Not enough decisive alerts with this feature yet.")
 n_alerts = len(alerts_x)
 wins = int((alerts_x["Result"] == "Win").sum()) if n_alerts else 0
 losses = int((alerts_x["Result"] == "Loss").sum()) if n_alerts else 0
@@ -1154,7 +1230,7 @@ elif active_page == "Config Lab":
     else:
         st.info("No setting qualifies as a candidate yet. That is a valid answer on a small sample.")
 
-    tabs = st.tabs(["RSI", "Winner ranges", "Liquidity bands", "MACD", "Cooldown", "Win/loss rule", "Detectors", "Coins", "Can't measure yet"])
+    tabs = st.tabs(["RSI", "Winner ranges", "Liquidity bands", "MACD", "Cooldown", "Win/loss rule", "Detectors", "Coins", "Can't measure yet", "Feature Lab"])
     with tabs[0]:
         done_r = done_c
         st.caption("Live RSI settings: " + ", ".join(f"{k}={live_cfg.get(k)}" for k in ["rsi_alert_max", "rsi_hard_ceiling", "rsi_scoring_high_threshold", "rsi_volume_bypass_threshold", "volume_exhaustion_rsi_threshold"]) +
@@ -1308,6 +1384,8 @@ elif active_page == "Config Lab":
             ch_["Median move"] = ch_.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
             st.caption(f"Coins with at least 3 alerts, worst first. The live list has {live_cfg.get('_favorite_pairs_count', '?')} favourite pairs.")
             st.dataframe(ch_.sort_values(["Wins", "Losses"], ascending=[True, False]).head(25).rename(columns={"symbol": "Coin"}), use_container_width=True, hide_index=True)
+    with tabs[9]:
+        render_feature_lab(done_c, "pingr_cfg_fl")
     with tabs[8]:
         st.markdown(
             "- **Coins removed by the liquidity prefilter** (`enable_liquidity_prefilter`): never scanned, never logged. We can't see what a lower or higher floor would have caught.\n"
@@ -1444,7 +1522,9 @@ elif active_page == "Insights":
     done_i = alerts_x[alerts_x["Result"].isin(["Win", "Loss", "Neutral"])].copy() if n_alerts else pd.DataFrame()
     if len(done_i) < 20:
         st.warning(f"Only {len(done_i)} finished alerts in this view. Treat everything here as a sketch, and use 'All days · accumulated' for a bigger sample.")
-    t_feat, t_ctx, t_exit, t_chg = st.tabs(["Signal drivers", "Market context", "Exits", "Changes"])
+    t_feat, t_ctx, t_exit, t_chg, t_lab = st.tabs(["Signal drivers", "Market context", "Exits", "Changes", "Feature Lab"])
+    with t_lab:
+        render_feature_lab(done_i, "pingr_ins_fl")
 
     with t_feat:
         sep = pdata.feature_separation(done_i)

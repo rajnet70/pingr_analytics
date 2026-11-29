@@ -703,3 +703,78 @@ def band_holdout(df: pd.DataFrame, col: str, q: float = 0.0, ts_col: str = "_ts"
     if b is None or (test["Result"] == "Win").sum() < 3:
         return None
     return band_eval(test, col, b["lo"], b["hi"])
+
+
+# ------------------------------------------------------------ feature lab
+import re as _re
+
+FEATURE_PREFIX = "F·"
+_FEATURE_WORDS = _re.compile(
+    r"taker|trade|candle|wick|body|range_position|position_in|price_change_15m|volume_spike_15m|confirmation|adaptive|"
+    r"btc|funding|open_interest|oi_|atr|consecutive|(^|[._])ma\d|distance|room|support|resistance|trend|continuation|"
+    r"participation|breakout|momentum|volatility", _re.I)
+_FEATURE_SKIP = ("volume_24h", "heat_index", "diagnostic.rsi_5m", "diagnostic.rsi_15m", "price_change_5m_pct",
+                 "volume_spike_5m", "quote_volume", "symbol", "stage")
+
+
+def join_snapshot_features(alerts: pd.DataFrame, snap_df: pd.DataFrame, tol_s: int = 900) -> pd.DataFrame:
+    """Attach snapshot-only scanner features (latest snapshot at or before each alert) as F· columns."""
+    if alerts.empty or snap_df.empty or "symbol" not in alerts or "_ts" not in alerts or "symbol" not in snap_df:
+        return pd.DataFrame(index=alerts.index)
+    cols = []
+    for c in snap_df.columns:
+        if c in ("symbol", "_ts", "_day") or any(s in c for s in _FEATURE_SKIP):
+            continue
+        if not _FEATURE_WORDS.search(c):
+            continue
+        if not pd.api.types.is_numeric_dtype(snap_df[c]) and not pd.api.types.is_bool_dtype(snap_df[c]):
+            continue
+        if snap_df[c].notna().sum() < 10:
+            continue
+        cols.append(c)
+    if not cols:
+        return pd.DataFrame(index=alerts.index)
+    ns = lambda s: pd.to_datetime(s, utc=True, errors="coerce").astype("datetime64[ns, UTC]")
+    al = alerts[["symbol", "_ts"]].copy()
+    al["_ts"] = ns(al["_ts"]); al["_i"] = al.index
+    al = al.dropna(subset=["_ts"]).sort_values("_ts")
+    sn = snap_df[["symbol", "_ts"] + cols].copy()
+    sn["_ts"] = ns(sn["_ts"])
+    sn = sn.dropna(subset=["_ts"]).sort_values("_ts")
+    for c in cols:
+        if sn[c].dtype == bool:
+            sn[c] = sn[c].astype(float)
+        sn[c] = pd.to_numeric(sn[c], errors="coerce")
+    sn["symbol"] = sn["symbol"].astype(str); al["symbol"] = al["symbol"].astype(str)
+    m = pd.merge_asof(al, sn, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=tol_s), direction="backward").set_index("_i")
+    out = pd.DataFrame(index=alerts.index)
+    for c in cols:
+        name = FEATURE_PREFIX + c.replace("diagnostic.", "")
+        s = m[c].reindex(alerts.index)
+        out[name] = out[name].combine_first(s) if name in out else s
+    return out.dropna(axis=1, how="all")
+
+
+def feature_lab(df: pd.DataFrame, feats: list[str], min_n: int = 5) -> pd.DataFrame:
+    """One row per feature: coverage, edge, tidy no-regret limit and a check on later alerts."""
+    rows = []
+    done = df[df["Result"].isin(["Win", "Loss", "Neutral"])]
+    sep = feature_separation(done, min_n=min_n)
+    if sep.empty:
+        return pd.DataFrame()
+    sep = sep[sep["Feature"].isin(feats)]
+    for _, r in sep.iterrows():
+        col = r["Feature"]
+        direction = "min" if r["AUC"] >= 0.5 else "max"
+        nr = no_regret(done, col, direction)
+        ho = holdout(done, col, direction)
+        row = {"Feature": col.replace(FEATURE_PREFIX, ""), "_col": col, "Coverage": int(pd.to_numeric(done[col], errors="coerce").notna().sum()),
+               "Edge": float(r["Edge"]), "Winners higher?": r["AUC"] >= 0.5,
+               "Winners median": r["Winners median"], "Losers median": r["Losers median"]}
+        if nr:
+            row.update({"Limit": nr["threshold"], "Direction": direction, "Losers removed": nr["losers_removed"],
+                        "Winners lost": nr["winners_lost"], "Kept": nr["kept"], "Total": nr["total"]})
+        if ho:
+            row["Later: losers removed"] = ho["losers_removed"]; row["Later: winners lost"] = ho["winners_lost"]
+        rows.append(row)
+    return pd.DataFrame(rows)
