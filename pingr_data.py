@@ -931,6 +931,8 @@ def session_radar(snap: pd.DataFrame, alerts: pd.DataFrame, by: str = "session")
         sn["price"] = pd.to_numeric(snap["price"], errors="coerce") if "price" in snap.columns else np.nan
         vc = next((c for c in ("diagnostic.volume_24h_quote_usdt", "quote_volume") if c in snap.columns), None)
         sn["vol"] = pd.to_numeric(snap[vc], errors="coerce") if vc else np.nan
+        pc = next((c for c in ("diagnostic.price_change_5m_pct", "price_change_5m_pct", "price_change_5m") if c in snap.columns), None)
+        sn["pc5"] = pd.to_numeric(snap[pc], errors="coerce") if pc else np.nan
         sn["seen"], sn["Result"] = 1, ""
         parts.append(sn)
     if alerts is not None and not alerts.empty and "symbol" in alerts.columns and "_ts" in alerts.columns:
@@ -965,11 +967,22 @@ def session_radar(snap: pd.DataFrame, alerts: pd.DataFrame, by: str = "session")
         p = g.dropna(subset=["price"])
         p = p[p["price"] > 0]
         mv = rng = np.nan
+        basis = ""
         if len(p) >= 2 and p["price"].iloc[0] > 0:
             mv = (p["price"].iloc[-1] / p["price"].iloc[0] - 1) * 100
             rng = (p["price"].max() / p["price"].min() - 1) * 100
+            basis = "price"
+        elif "pc5" in g.columns:
+            # no usable prices: chain the logged 5m changes, one per 5-minute bucket
+            e = g.dropna(subset=["pc5"]).copy()
+            if len(e) >= 2:
+                e["_b"] = e["_ts"].dt.floor("5min")
+                e = e.drop_duplicates("_b")
+                if len(e) >= 2:
+                    mv = float(((1 + e["pc5"] / 100).prod() - 1) * 100)
+                    basis = "est."
         a = g[g["is_alert"] == 1]
-        rows.append({"Session day": sd, "Session": ses, "Coin": sym, "Move %": mv, "Range %": rng,
+        rows.append({"Session day": sd, "Session": ses, "Coin": sym, "Move %": mv, "Basis": basis, "Range %": rng,
                      "Price points": len(p), "Times seen": int(g["seen"].sum()), "Alerts": len(a),
                      "Wins": int((a["Result"] == "Win").sum()), "Losses": int((a["Result"] == "Loss").sum()),
                      "24h volume": g["vol"].max()})

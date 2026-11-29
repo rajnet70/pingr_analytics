@@ -866,7 +866,7 @@ def render_radar(alerts_df, snaps):
         r = r[r["Alerts"] == 0]
     sessions = ["Whole day"] if mode == "Whole day" else list(pdata.SESSIONS)
     if r["Move %"].notna().sum() == 0:
-        st.caption("No price history was logged for this day, so moves are blank. Alerts, results and volume are still shown.")
+        st.caption("No price or 5m-change history was logged for this day, so moves are blank. Alerts, results and volume are still shown.")
     keyf = {"Biggest move": lambda x: x["Move %"].abs().fillna(-1), "Most alerts": lambda x: x["Alerts"],
             "Most seen": lambda x: x["Times seen"], "24h volume": lambda x: x["24h volume"].fillna(-1)}[sort_by]
     for ses in sessions:
@@ -883,13 +883,13 @@ def render_radar(alerts_df, snaps):
             continue
         g = g.assign(_k=keyf(g)).sort_values("_k", ascending=False).head(15)
         show = pd.DataFrame({
-            "Coin": g["Coin"], "Move %": g["Move %"].round(2), "Range %": g["Range %"].round(2),
+            "Coin": g["Coin"], "Move %": g["Move %"].round(2), "Basis": g["Basis"], "Range %": g["Range %"].round(2),
             "Times seen": g["Times seen"], "Alerts": g["Alerts"],
             "Wins / Losses": g["Wins"].astype(str) + " / " + g["Losses"].astype(str),
             "24h volume (M$)": (g["24h volume"] / 1e6).round(1), "Days with alerts": g["Days with alerts"]})
         st.dataframe(show, use_container_width=True, hide_index=True)
         if n_quiet:
-            st.caption(f"{n_quiet} other coins were seen but had no logged price move and no alert, so they are hidden.")
+            st.caption(f"{n_quiet} other coins had no measurable move and no alert, so they are hidden. 'est.' = chained from logged 5m changes, a rough guide.")
 
 
 def render_feature_lab(done_f, key):
