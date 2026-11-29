@@ -660,7 +660,7 @@ scope_items = items_all if scope_day is None else pdata.items_for_day(items_all,
 # Load a few not-yet-cached files per run (newest first) so the page shows data
 # immediately and fills in; each closed file is parsed once and kept as a tiny summary.
 load_order = sorted(scope_items, key=lambda i: i["stamp"], reverse=True)
-files_remaining = pdata.load_pending(store, load_order, fetch_lines, max_files=4, workers=3)
+files_remaining = pdata.load_pending(store, load_order, fetch_lines, max_files=8, workers=4)
 failed_files = store.failed_items(scope_items)
 errors = [{"file": k.rsplit("/", 1)[-1], "line": 0, "error": e} for k, e in failed_files]
 loaded_count = len(store.summaries(scope_items))
