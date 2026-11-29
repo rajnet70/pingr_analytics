@@ -709,1232 +709,315 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview","Signals","Performance","Patterns","Symbols","Logs & Archives","Settings"]
-active_page = st.sidebar.radio("NAVIGATION",page_options,label_visibility="collapsed",key="pingr_primary_navigation")
-page_map = {
-    "Overview":"Overview", "Signals":"Scanner intelligence",
-    "Performance":"Detector performance", "Patterns":"Patterns",
-    "Symbols":"Coin intelligence", "Logs & Archives":"Logs & diagnostics",
-    "Settings":"Signal quality"
-}
-active_page = page_map[active_page]
+page_options = ["Overview", "Patterns", "Scanner", "Alerts", "Logs"]
+active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
+scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
-    f'<div class="app-topline"><div><span class="top-eyebrow">PINGR / ANALYTICS</span><b>{today_hero_label}</b></div>'
-    f'<div class="topline-right"><span class="live-pill"><i></i> R2 CONNECTED</span><span class="top-cycle">2-HOUR ARCHIVE CYCLE</span></div></div>',
+    f'<div class="app-topline"><div><span class="top-eyebrow">PINGR / ANALYTICS</span><b>{scope_label}</b></div>'
+    f'<div class="topline-right"><span class="live-pill"><i></i> R2 CONNECTED</span>'
+    f'<span class="top-cycle">{loaded_count}/{len(scope_items)} files</span></div></div>',
     unsafe_allow_html=True
 )
-# The tracker ledger is the source of truth for the 13 closed winners.
-# alert_outcome contains separate 5m/15m/30m evaluations and must not replace
-# the final closed alert_record classification used by the dashboard KPIs.
-overview_outcomes = latest_outcomes(outcomes)
-outcome_results = overview_outcomes.get("result", pd.Series(dtype="object")).astype(str).str.lower()
-classified_outcomes = overview_outcomes[outcome_results.isin(["win", "loss", "neutral"])].copy()
-closed_count = len(valid)
-tracker_returns = pd.to_numeric(valid.get("final_percent", pd.Series(dtype="float64")), errors="coerce")
-wins = int((tracker_returns >= 1.0).sum())
-losses = int((tracker_returns <= -0.5).sum())
-neutral = max(0, closed_count - wins - losses)
-decisive = wins + losses
-win_rate = wins / closed_count * 100 if closed_count else float("nan")
-decisive_rate = wins / decisive * 100 if decisive else float("nan")
-avg_return = tracker_returns.mean() if closed_count else float("nan")
-latest_alert_time = alerts["_ts"].max() if not alerts.empty and "_ts" in alerts else pd.NaT
-if pd.isna(latest_alert_time):
-    latest_alert_time = latest_time
-latest_alert_label = (latest_alert_time.tz_convert("Asia/Karachi").strftime("%d %b %Y, %H:%M PKT")
-                      if pd.notna(latest_alert_time) else "Timestamp unavailable")
-classified = pd.DataFrame()
-pattern_rows = []
-winner_n = loser_n = 0
-summary_df = pd.DataFrame()
-liquidity_field = None
-macd_fields = []
-if not overview_outcomes.empty and {"symbol", "result"}.issubset(overview_outcomes.columns):
-    overview_outcomes = overview_outcomes.copy()
-    overview_outcomes["result"] = overview_outcomes["result"].astype(str).str.lower()
-    numeric_fields = [
-        "pnl_percent", "original_volume_5m", "original_price_change_5m",
-        "original_rsi_15m", "original_score", "original_liquidity",
-        "original_liquidity_usd", "original_quote_volume_24h",
-        "original_volume_24h", "original_turnover_24h"
-    ]
-    for field in numeric_fields:
-        if field in overview_outcomes:
-            overview_outcomes[field] = pd.to_numeric(overview_outcomes[field], errors="coerce")
-    liquidity_fields = [
-        col for col in overview_outcomes.columns
-        if any(token in col.lower() for token in ("liquidity", "quote_volume", "turnover_24h", "volume_24h"))
-        and pd.api.types.is_numeric_dtype(overview_outcomes[col])
-    ]
-    liquidity_field = next((col for col in liquidity_fields if "original" in col.lower()),
-                           liquidity_fields[0] if liquidity_fields else None)
-    indicator_fields = [
-        ("original_score", "Signal score"),
-        ("original_volume_5m", "5m volume ratio"),
-        ("original_price_change_5m", "5m price change %"),
-        ("original_rsi_15m", "15m RSI"),
-    ]
-    if liquidity_field:
-        indicator_fields.append((liquidity_field, "24h Quote Vol"))
-    macd_fields = [
-        (field, label) for field, label in [
-            ("original_macd_5m", "MACD 5m"),
-            ("original_macd_15m", "MACD 15m"),
-            ("original_macd_1h", "MACD 1h")
-        ] if field in overview_outcomes.columns
-    ]
-    classified = overview_outcomes[overview_outcomes["result"].isin(["win", "loss", "neutral"])].copy()
-    if not classified.empty:
-        classified["symbol"] = classified["symbol"].fillna("Unknown").astype(str)
-        summary_rows = []
-        for result_name, display_name in [("win", "Winners"), ("loss", "Losers"), ("neutral", "Neutral")]:
-            group = classified[classified["result"].eq(result_name)]
-            row = {"Group": display_name, "Alerts": len(group)}
-            if "pnl_percent" in group:
-                row["Median P&L %"] = group["pnl_percent"].median()
-            for field, label in indicator_fields:
-                if field in group:
-                    field_values = pd.to_numeric(group[field], errors="coerce").dropna()
-                    if label == "24h Quote Vol":
-                        row["24h Quote Vol Min"] = field_values.min() if not field_values.empty else float("nan")
-                        row["24h Quote Vol Max"] = field_values.max() if not field_values.empty else float("nan")
-                    else:
-                        row[label] = field_values.median() if not field_values.empty else float("nan")
-            for field, label in macd_fields:
-                known = group[field].map(lambda value: isinstance(value, bool))
-                if known.any():
-                    row[label + " bullish %"] = group.loc[known, field].astype(bool).mean() * 100
-            summary_rows.append(row)
-        summary_df = pd.DataFrame(summary_rows)
 
-        def compact_volume(value):
-            if pd.isna(value):
-                return "—"
-            value = float(value)
-            if abs(value) >= 1_000_000_000:
-                return f"{value / 1_000_000_000:.2f}B"
-            if abs(value) >= 1_000_000:
-                return f"{value / 1_000_000:.1f}M"
-            if abs(value) >= 1_000:
-                return f"{value / 1_000:.1f}K"
-            return f"{value:.0f}"
+# ------------------------------------------------------------------ helpers
+def fmt_value(x, kind):
+    if x is None or pd.isna(x):
+        return "—"
+    x = float(x)
+    if kind == "volume":
+        if abs(x) >= 1e9: return f"{x/1e9:.2f}B"
+        if abs(x) >= 1e6: return f"{x/1e6:.1f}M"
+        if abs(x) >= 1e3: return f"{x/1e3:.1f}K"
+        return f"{x:.0f}"
+    if kind == "multiple": return f"{x:.2f}×"
+    if kind == "percent": return f"{x:+.2f}%"
+    return f"{x:.1f}"
 
-        pattern_specs = [
-            ("original_rsi_15m", "15m RSI", "number"),
-            ("original_volume_5m", "5m volume ratio", "multiple"),
-            ("original_score", "Signal score", "number"),
-            ("original_price_change_5m", "5m price change", "percent"),
-        ]
-        if liquidity_field:
-            pattern_specs.insert(1, (liquidity_field, "24h quote volume", "volume"))
-        winner_n = int(classified["result"].eq("win").sum())
-        loser_n = int(classified["result"].eq("loss").sum())
-        for field, label, kind in pattern_specs:
-            if field not in classified.columns:
-                continue
-            row = {"Pattern": label}
-            for result_name, prefix in [("win", "Winners"), ("loss", "Losers")]:
-                values = pd.to_numeric(classified.loc[classified["result"].eq(result_name), field], errors="coerce").dropna()
-                if values.empty:
-                    row[prefix] = "No data"
-                    row[prefix + " n"] = 0
-                    continue
-                if kind == "volume":
-                    row[prefix] = f"Min {compact_volume(values.min())} · Max {compact_volume(values.max())}"
-                else:
-                    low, median, high = values.quantile([.25, .50, .75]).tolist()
-                if kind == "percent":
-                    row[prefix] = f"{low:+.2f}%–{high:+.2f}% (med {median:+.2f}%)"
-                elif kind == "multiple":
-                    row[prefix] = f"{low:.2f}×–{high:.2f}× (med {median:.2f}×)"
-                else:
-                    row[prefix] = f"{low:.1f}–{high:.1f} (med {median:.1f})"
-                row[prefix + " n"] = len(values)
-            pattern_rows.append(row)
+def style_fig(fig, height=300):
+    fig.update_layout(height=height, margin=dict(l=8, r=8, t=30, b=8),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(color="#c9dff0", size=13), legend_title_text="",
+                      legend=dict(orientation="h", y=1.12, x=0))
+    fig.update_xaxes(gridcolor="rgba(22,177,238,.12)")
+    fig.update_yaxes(gridcolor="rgba(22,177,238,.12)")
+    return fig
 
-# Rank every alert_record by symbol so the table reconciles to Total Signals.
-# Wins/losses/median P&L are calculated only from alerts with a recorded final_percent.
-if not alerts.empty and "symbol" in alerts.columns:
-    symbol_data = alerts.copy()
-    symbol_data["symbol"] = symbol_data["symbol"].fillna("Unknown").astype(str).replace("", "Unknown")
-    if "final_percent" not in symbol_data:
-        symbol_data["final_percent"] = pd.NA
-    symbol_data["final_percent"] = pd.to_numeric(symbol_data["final_percent"], errors="coerce")
-    if "signal_score" in symbol_data:
-        symbol_data["signal_score"] = pd.to_numeric(symbol_data["signal_score"], errors="coerce")
+def kpis_html(cards):
+    html_cards = "".join(
+        f'<div class="kpi-card {tone}"><div class="kpi-icon">{icon}</div><div class="kpi-label">{label}</div><div class="kpi-value">{value}</div></div>'
+        for icon, label, value, tone in cards)
+    st.markdown(f'<div class="kpi-grid">{html_cards}</div>', unsafe_allow_html=True)
 
-    # Only fields explicitly denominated as quote volume / turnover / USD liquidity
-    # are eligible. Short-term volume ratios and ambiguous base-volume fields are excluded.
-    liquidity_candidates = [
-        "diagnostic.volume_24h_quote_usdt",
-        "volume_24h_quote_usdt",
-        "original_quote_volume_24h",
-        "original_turnover_24h",
-        "original_liquidity_usd",
-    ]
-    liquidity_field = next((field for field in liquidity_candidates if field in symbol_data.columns), None)
-    if liquidity_field:
-        symbol_data["_liquidity_24h_usdt"] = pd.to_numeric(symbol_data[liquidity_field], errors="coerce")
-    else:
-        symbol_data["_liquidity_24h_usdt"] = pd.NA
+def page_head(kicker, title, sub):
+    st.markdown(f'<div class="page-kicker">{kicker}</div><div class="page-heading">{title}</div><div class="page-subheading">{sub}</div>', unsafe_allow_html=True)
 
-    def _wins(values):
-        values = pd.to_numeric(values, errors="coerce").dropna()
-        return int((values >= 1.0).sum())
+def to_pkt(series):
+    return pd.to_datetime(series, errors="coerce", utc=True).dt.tz_convert("Asia/Karachi")
 
-    def _losses(values):
-        values = pd.to_numeric(values, errors="coerce").dropna()
-        return int((values <= -0.5).sum())
+# ------------------------------------------------------------- prepared data
+alerts_x = alerts.copy() if not alerts.empty else pd.DataFrame()
+if not alerts_x.empty:
+    alerts_x["final_percent"] = pd.to_numeric(alerts_x.get("final_percent"), errors="coerce")
+    alerts_x["Result"] = "Open"
+    _f = alerts_x["final_percent"]
+    alerts_x.loc[_f.notna(), "Result"] = "Neutral"
+    alerts_x.loc[_f >= pdata.WIN_PCT, "Result"] = "Win"
+    alerts_x.loc[_f <= pdata.LOSS_PCT, "Result"] = "Loss"
+    alerts_x["Time (PKT)"] = to_pkt(alerts_x["timestamp"]) if "timestamp" in alerts_x else pd.NaT
+n_alerts = len(alerts_x)
+wins = int((alerts_x["Result"] == "Win").sum()) if n_alerts else 0
+losses = int((alerts_x["Result"] == "Loss").sum()) if n_alerts else 0
+neutral = int((alerts_x["Result"] == "Neutral").sum()) if n_alerts else 0
+decisive_rate = wins / (wins + losses) * 100 if wins + losses else float("nan")
+median_move = alerts_x["final_percent"].median() if n_alerts else float("nan")
 
-    symbol_rank = symbol_data.groupby("symbol", dropna=False).agg(
-        signals=("symbol", "size"),
-        wins=("final_percent", _wins),
-        losses=("final_percent", _losses),
-        median_pnl=("final_percent", "median"),
-        avg_score=("signal_score", "mean") if "signal_score" in symbol_data else ("final_percent", "size"),
-        liquidity_24h=(" _liquidity_24h_usdt".strip(), "median"),
-    ).reset_index()
-    if "signal_score" not in symbol_data:
-        symbol_rank["avg_score"] = float("nan")
-    symbol_rank["decisive"] = symbol_rank["wins"] + symbol_rank["losses"]
-    symbol_rank["win_rate"] = (
-        symbol_rank["wins"] / symbol_rank["decisive"].replace(0, pd.NA) * 100
-    )
-    symbol_rank = symbol_rank.sort_values(
-        ["win_rate", "signals"], ascending=[False, False], na_position="last"
-    )
-    symbol_rank["Signal"] = "MIXED"
-    if "detector" in symbol_data:
-        direction = symbol_data.groupby("symbol")["detector"].agg(
-            lambda x: str(x.mode().iloc[0]) if not x.mode().empty else "MIXED"
-        )
-        symbol_rank["Signal"] = symbol_rank["symbol"].map(direction).fillna("MIXED")
+_stage_c = pdata.stage_col(snap_df) if not snap_df.empty else None
+market_snap = snap_df[snap_df[_stage_c].astype(str).eq(pdata.MARKET_STAGE)] if _stage_c else pd.DataFrame()
+indicator_snap = snap_df[snap_df[_stage_c].astype(str).eq(pdata.INDICATOR_STAGE)] if _stage_c else pd.DataFrame()
+eval_df = latest_outcomes(outcomes)
+if not eval_df.empty:
+    eval_df = eval_df.copy()
+    eval_df["result"] = eval_df["result"].astype(str).str.lower()
+    eval_df = eval_df[eval_df["result"].isin(["win", "loss", "neutral"])]
 
-    symbol_rank_view = symbol_rank.rename(columns={
-        "symbol": "Symbol", "signals": "Signals", "wins": "Wins", "losses": "Losses",
-        "win_rate": "Win Rate", "median_pnl": "Median P&L",
-        "avg_score": "Score (Avg)", "liquidity_24h": "24h Liquidity (USDT)"
-    })
-    symbol_rank_view = symbol_rank_view[
-        ["Symbol", "Signal", "Signals", "Wins", "Losses", "Win Rate",
-         "Median P&L", "Score (Avg)", "24h Liquidity (USDT)"]
-    ]
-    symbol_rank_view["Win Rate"] = symbol_rank_view["Win Rate"].map(
-        lambda x: f"{x:.1f}%" if pd.notna(x) else "—"
-    )
-    symbol_rank_view["Median P&L"] = symbol_rank_view["Median P&L"].map(
-        lambda x: f"{x:+.2f}%" if pd.notna(x) else "—"
-    )
-    symbol_rank_view["Score (Avg)"] = symbol_rank_view["Score (Avg)"].map(
-        lambda x: f"{x:.1f}" if pd.notna(x) else "—"
-    )
+def all_days_table():
+    summ = store.summaries(items_all)
+    n = len(summ)
+    cache = store.scope_cache.get("day_table_cache")
+    if cache is None or cache[0] != n:
+        cache = (n, pdata.day_table(summ))
+        store.scope_cache["day_table_cache"] = cache
+    return cache[1]
 
-    def _format_liquidity(value):
-        if pd.isna(value):
-            return "Not captured"
-        value = float(value)
-        if abs(value) >= 1_000_000_000:
-            return f"{value / 1_000_000_000:.2f}B"
-        if abs(value) >= 1_000_000:
-            return f"{value / 1_000_000:.1f}M"
-        if abs(value) >= 1_000:
-            return f"{value / 1_000:.1f}K"
-        return f"{value:.0f}"
-
-    symbol_rank_view["24h Liquidity (USDT)"] = symbol_rank_view["24h Liquidity (USDT)"].map(_format_liquidity)
-else:
-    symbol_rank_view = pd.DataFrame()
-
-
+# =========================================================================
 if active_page == "Overview":
-    st.markdown('<div class="page-kicker">01 / COMMAND CENTRE</div><div class="page-heading">Signal Intelligence</div><div class="page-subheading">Performance, patterns and insights from Pingr signal archives.</div>', unsafe_allow_html=True)
-
-    # Keep winner/loser counts, symbol performance, comparison metrics and individual
-    # winning-alert liquidity in one visually grouped area to prevent split interpretations.
-    with st.container(border=True):
-        st.markdown("### Signal & Winner Intelligence")
-        st.caption("One consolidated view: overall results, symbol performance, winner-versus-loser indicators and every winning alert.")
-        # Header status and compact KPI row.
-        st.markdown(
-            f'<div class="top-status"><span class="status-live"></span><span><b>LAST ARCHIVE UPDATE</b><br>{latest_alert_label}</span>'
-            f'<span class="status-divider"></span><span class="archive-meta">{len(combined):,} events · {archive_status["loaded"]:,} R2 files</span></div>',
-            unsafe_allow_html=True
-        )
-        # Aggregate market-pattern intelligence across the complete R2 event set.
-        # Prefer diagnostic snapshots for market conditions; outcomes are analysed
-        # separately below so repeated evaluations are not mixed into raw event averages.
-        st.markdown("### Market & Signal Patterns")
-        st.caption("Aggregate statistics from the available R2 archive events. Each metric reports its own captured sample count; repeated snapshots are not treated as unique closed trades.")
-
-        # Market conditions come ONLY from signal_quality_snapshot rows at the market-data stage
-        # (pairs that passed the liquidity gate). Medians and p10/p90 are used because a few
-        # giants (BTC/ETH) distort averages. Snapshots repeat per scan, so n is snapshots, not trades.
-        def pattern_compact_volume(value):
-            value = float(value)
-            if abs(value) >= 1_000_000_000:
-                return f"{value / 1_000_000_000:.2f}B"
-            if abs(value) >= 1_000_000:
-                return f"{value / 1_000_000:.1f}M"
-            if abs(value) >= 1_000:
-                return f"{value / 1_000:.1f}K"
-            return f"{value:.0f}"
-
-        def pattern_fmt(kind):
-            if kind == "volume":
-                return lambda x: pattern_compact_volume(x) + " USDT"
-            if kind == "multiple":
-                return lambda x: f"{x:.2f}×"
-            if kind == "percent":
-                return lambda x: f"{x:+.2f}%"
-            return lambda x: f"{x:.2f}"
-
-        _stage_c = pdata.stage_col(snap_df) if not snap_df.empty else None
-        market_snap = snap_df[snap_df[_stage_c].astype(str).eq(pdata.MARKET_STAGE)] if _stage_c else pd.DataFrame()
-        indicator_snap = snap_df[snap_df[_stage_c].astype(str).eq(pdata.INDICATOR_STAGE)] if _stage_c else pd.DataFrame()
-        pattern_specs = [
-            (market_snap, "24h quote liquidity", "diagnostic.volume_24h_quote_usdt", "volume"),
-            (market_snap, "5m volume ratio", "diagnostic.volume_spike_5m", "multiple"),
-            (market_snap, "15m volume ratio", "diagnostic.volume_spike_15m", "multiple"),
-            (market_snap, "5m price change", "diagnostic.price_change_5m_pct", "percent"),
-            (market_snap, "15m price change", "diagnostic.price_change_15m_pct", "percent"),
-            (indicator_snap, "15m RSI", "diagnostic.rsi_15m", "number"),
-        ]
-        pattern_rows_all = []
-        for frame_, label_, col_, kind_ in pattern_specs:
-            q = pdata.quantile_row(frame_[col_]) if (not frame_.empty and col_ in frame_.columns) else {"n": 0}
-            if not q["n"]:
-                pattern_rows_all.append({"Metric": label_, "Typical (median)": "Not captured", "Low (p10)": "—", "High (p90)": "—", "Snapshots n": 0})
-                continue
-            f_ = pattern_fmt(kind_)
-            pattern_rows_all.append({"Metric": label_, "Typical (median)": f_(q["median"]), "Low (p10)": f_(q["p10"]), "High (p90)": f_(q["p90"]), "Snapshots n": q["n"]})
-        _pairs = int(market_snap["symbol"].nunique()) if (not market_snap.empty and "symbol" in market_snap) else 0
-        st.caption(f"Gate-passing pairs only · {len(market_snap):,} market snapshots · {_pairs:,} distinct pairs · gate regime: {pdata._gate_regime(market_snap) if not market_snap.empty else '—'}")
-        st.dataframe(pd.DataFrame(pattern_rows_all), use_container_width=True, hide_index=True)
-
-        # Outcome-linked pattern comparison: one latest outcome per alert ID.
-        if not classified_outcomes.empty:
-            st.markdown("#### Winner vs loser patterns")
-            outcome_pattern_specs = [
-                ("24h quote liquidity (USDT)", ["original_quote_volume_24h", "original_volume_24h", "original_turnover_24h", "original_liquidity_usd", "original_liquidity"], "volume"),
-                ("5m volume ratio", ["original_volume_5m"], "multiple"),
-                ("5m price change", ["original_price_change_5m"], "percent"),
-                ("15m RSI", ["original_rsi_15m"], "number"),
-                ("Signal score", ["original_score"], "number"),
-            ]
-            comparison_rows = []
-            for label, candidates, kind in outcome_pattern_specs:
-                field = next((c for c in candidates if c in classified_outcomes.columns), None)
-                if field is None:
-                    continue
-                row = {"Metric": label}
-                for result_name, prefix in [("win", "Winners"), ("loss", "Losers")]:
-                    vals = pd.to_numeric(classified_outcomes.loc[classified_outcomes["result"].astype(str).str.lower().eq(result_name), field], errors="coerce").dropna()
-                    if vals.empty:
-                        row[prefix + " median"] = "Not captured"
-                        row[prefix + " n"] = "0"
-                    else:
-                        value = vals.median()
-                        if kind == "volume":
-                            shown = pattern_compact_volume(value) + " USDT"
-                        elif kind == "multiple":
-                            shown = f"{value:.2f}×"
-                        elif kind == "percent":
-                            shown = f"{value:+.2f}%"
-                        else:
-                            shown = f"{value:.2f}"
-                        row[prefix + " median"] = shown
-                        row[prefix + " n"] = int(vals.size) if vals.size >= 20 else f"{int(vals.size)} (low sample)"
-                comparison_rows.append(row)
-            if comparison_rows:
-                st.dataframe(pd.DataFrame(comparison_rows), use_container_width=True, hide_index=True)
-            else:
-                st.info("No comparable outcome-linked market fields are available in this archive.")
-        else:
-            st.info("Winner-versus-loser patterns will appear when classified outcome records contain comparable measurements.")
-
-        kpis = [
-            ("◉", "Total Signals", f"{len(alerts):,}", "cyan"),
-            ("🏆", "Win Rate", f"{win_rate:.1f}%" if pd.notna(win_rate) else "—", "green"),
-            ("◎", "Decisive Win Rate", f"{decisive_rate:.1f}%" if pd.notna(decisive_rate) else "—", "green"),
-            ("↗", "Winners", f"{wins:,}", "green"),
-            ("↘", "Losers", f"{losses:,}", "red"),
-        ]
-        kpi_html = "".join(
-            f'<div class="kpi-card {tone}"><div class="kpi-icon">{icon}</div><div class="kpi-label">{label}</div><div class="kpi-value">{value}</div></div>'
-            for icon,label,value,tone in kpis
-        )
-        st.markdown(f'<div class="kpi-grid">{kpi_html}</div>', unsafe_allow_html=True)
-
-        # One row per closed tracker winner. Use alert_record for final P&L and
-        # its original indicators; enrich from alert_outcome and nearby R2 quality
-        # snapshots only when symbol AND event time establish a safe match.
-        st.markdown('<div class="panel-title">Winners · complete R2 signal and liquidity ledger</div>', unsafe_allow_html=True)
-        winner_returns = pd.to_numeric(valid.get("final_percent", pd.Series(dtype="float64")), errors="coerce")
-        winning_alerts = valid[winner_returns >= 1.0].copy() if not valid.empty else pd.DataFrame()
-
-        if not winning_alerts.empty:
-            enriched = enrich_alert_records_with_outcomes(winning_alerts, outcomes)
-
-            # R2 writes two different quality snapshots for the same symbol:
-            # post_market_data_pre_gates contains liquidity/volume/price, while
-            # post_indicator_pre_rsi_gate contains RSI and MACD. Do not let the
-            # nearest pre-indicator snapshot mask fields from the indicator snapshot.
-            # Each match still requires same symbol + nearest timestamp <=180s;
-            # equidistant ties are rejected and no symbol-only join is allowed.
-            quality = combined[combined.get("event_type", pd.Series(index=combined.index, dtype="object")).eq("signal_quality_snapshot")].copy()
-            quality["_quality_ts"] = pd.to_datetime(quality.get("timestamp", pd.Series(index=quality.index)), errors="coerce", utc=True)
-            quality["_quality_stage"] = quality.get("diagnostic.stage", pd.Series("", index=quality.index)).fillna("").astype(str)
-            quality["_quality_symbol"] = quality.get("symbol", pd.Series("", index=quality.index)).fillna("").astype(str)
-            quality_fields = [
-                "quality_volume_24h", "quality_volume_5m", "quality_volume_15m",
-                "quality_price_5m", "quality_price_15m", "quality_rsi_15m"
-            ]
-            for field in quality_fields:
-                enriched[field] = pd.NA
-            enriched["quality_market_match_status"] = "No unique market snapshot within 180s"
-            enriched["quality_indicator_match_status"] = "No unique indicator snapshot within 180s"
-
-            def nearest_quality_snapshot(alert, stage):
-                alert_time = pd.to_datetime(alert.get("alert_time"), errors="coerce", utc=True)
-                if pd.isna(alert_time) or quality.empty:
-                    return None
-                candidates = quality[
-                    quality["_quality_symbol"].eq(str(alert.get("symbol", "")))
-                    & quality["_quality_stage"].eq(stage)
-                ].copy()
-                if candidates.empty:
-                    return None
-                candidates["_gap_seconds"] = (candidates["_quality_ts"] - alert_time).abs().dt.total_seconds()
-                candidates = candidates[
-                    candidates["_gap_seconds"].notna() & (candidates["_gap_seconds"] <= 180)
-                ].sort_values("_gap_seconds")
-                if candidates.empty:
-                    return None
-                if len(candidates) > 1 and abs(
-                    float(candidates.iloc[1]["_gap_seconds"]) - float(candidates.iloc[0]["_gap_seconds"])
-                ) < 0.001:
-                    return None
-                return candidates.iloc[0]
-
-            for idx, alert in enriched.iterrows():
-                market = nearest_quality_snapshot(alert, "post_market_data_pre_gates")
-                if market is not None:
-                    enriched.at[idx, "quality_volume_24h"] = market.get("diagnostic.volume_24h_quote_usdt", pd.NA)
-                    enriched.at[idx, "quality_volume_5m"] = market.get("diagnostic.volume_spike_5m", pd.NA)
-                    enriched.at[idx, "quality_volume_15m"] = market.get("diagnostic.volume_spike_15m", pd.NA)
-                    enriched.at[idx, "quality_price_5m"] = market.get("diagnostic.price_change_5m_pct", pd.NA)
-                    enriched.at[idx, "quality_price_15m"] = market.get("diagnostic.price_change_15m_pct", pd.NA)
-                    enriched.at[idx, "quality_market_match_status"] = "Matched market snapshot"
-
-                indicators = nearest_quality_snapshot(alert, "post_indicator_pre_rsi_gate")
-                if indicators is not None:
-                    enriched.at[idx, "quality_rsi_15m"] = indicators.get("diagnostic.rsi_15m", pd.NA)
-                    enriched.at[idx, "quality_indicator_match_status"] = "Matched indicator snapshot"
-
-            # Winner-only aggregate pattern analysis, grouped by the recorded alert detector/type.
-            # Uses the already verified winner set and the stage-specific R2 quality matches above.
-            st.markdown("#### Winner patterns by alert type")
-            st.caption("Closed winners only (final P&L ≥ +1%). Alert type is the recorded detector. Each metric has its own captured sample count; unmatched or missing values are excluded, never inferred.")
-
-            winner_pattern_frame = enriched.copy()
-            winner_pattern_frame["_alert_type"] = winner_pattern_frame.get(
-                "detector", pd.Series("Unknown", index=winner_pattern_frame.index)
-            ).fillna("Unknown").astype(str).replace("", "Unknown")
-
-            winner_pattern_metrics = [
-                ("24h quote liquidity (USDT)", ["original_quote_volume_24h", "original_volume_24h", "original_turnover_24h", "volume_24h_quote_usdt", "quality_volume_24h"], "volume"),
-                ("5m volume ratio", ["original_volume_5m", "volume_spike_5m", "quality_volume_5m"], "multiple"),
-                ("15m volume ratio", ["original_volume_15m", "volume_spike_15m", "vol_ratio", "quality_volume_15m"], "multiple"),
-                ("5m price change", ["original_price_change_5m", "price_change_5m", "quality_price_5m"], "percent"),
-                ("15m price change", ["original_price_change_15m", "price_change_15m", "quality_price_15m"], "percent"),
-                ("15m RSI", ["rsi_15m", "rsi_14", "rsi", "original_rsi_15m", "quality_rsi_15m"], "number"),
-                ("Signal score", ["signal_score", "score", "original_score"], "number"),
-            ]
-
-            def winner_pattern_values(frame, fields):
-                values = pd.Series(index=frame.index, dtype="float64")
-                for field in fields:
-                    if field in frame.columns:
-                        values = values.combine_first(pd.to_numeric(frame[field], errors="coerce"))
-                return values
-
-            pattern_table_rows = []
-            for alert_type, type_frame in winner_pattern_frame.groupby("_alert_type", dropna=False):
-                for metric_label, candidates, kind in winner_pattern_metrics:
-                    vals = winner_pattern_values(type_frame, candidates).dropna()
-                    if vals.empty:
-                        minimum = average = maximum = "Not captured"
-                    else:
-                        lo, avg, hi = vals.min(), vals.mean(), vals.max()
-                        if kind == "volume":
-                            fmt = lambda x: compact_volume(x) + " USDT"
-                        elif kind == "multiple":
-                            fmt = lambda x: f"{x:.2f}×"
-                        elif kind == "percent":
-                            fmt = lambda x: f"{x:+.2f}%"
-                        else:
-                            fmt = lambda x: f"{x:.2f}"
-                        minimum, average, maximum = fmt(lo), fmt(avg), fmt(hi)
-                    pattern_table_rows.append({
-                        "Alert type": str(alert_type),
-                        "Winner count": int(len(type_frame)),
-                        "Metric": metric_label,
-                        "Minimum": minimum,
-                        "Average": average,
-                        "Maximum": maximum,
-                        "Captured n": int(vals.size),
-                    })
-
-            if pattern_table_rows:
-                st.dataframe(
-                    pd.DataFrame(pattern_table_rows),
-                    use_container_width=True,
-                    hide_index=True,
-                    height=min(42 * (len(pattern_table_rows) + 1) + 8, 720),
-                )
-                st.caption("Volume fields are labelled as ratios where the R2 source records represent spike multiples. Absolute 5m/15m traded volume is not substituted from a ratio.")
-            else:
-                st.info("No winner records are available for alert-type pattern analysis.")
-
-            def first_numeric(frame, fields):
-                values = pd.Series(index=frame.index, dtype="float64")
-                for field in fields:
-                    if field in frame.columns:
-                        values = values.combine_first(pd.to_numeric(frame[field], errors="coerce"))
-                return values
-
-            winner_view = pd.DataFrame(index=enriched.index)
-            parsed_time = pd.to_datetime(enriched.get("alert_time", pd.Series(index=enriched.index)), errors="coerce", utc=True)
-            winner_view["Alert time (PKT)"] = parsed_time.dt.tz_convert("Asia/Karachi").dt.strftime("%d %b · %H:%M:%S").fillna("—")
-            winner_view["Symbol"] = enriched.get("symbol", pd.Series("Unknown", index=enriched.index)).fillna("Unknown")
-            winner_view["Signal"] = enriched.get("detector", pd.Series("Unknown", index=enriched.index)).fillna("Unknown")
-
-            # Prefer exact fields from the R2 alert/outcome records, then fill gaps
-            # from the timestamp- and stage-matched R2 quality snapshots.
-            score = first_numeric(enriched, ["signal_score", "score", "original_score"])
-            volume5 = first_numeric(enriched, ["original_volume_5m", "volume_spike_5m", "quality_volume_5m"])
-            volume15 = first_numeric(enriched, ["original_volume_15m", "volume_spike_15m", "vol_ratio", "quality_volume_15m"])
-            price5 = first_numeric(enriched, ["original_price_change_5m", "price_change_5m", "quality_price_5m"])
-            price15 = first_numeric(enriched, ["original_price_change_15m", "price_change_15m", "quality_price_15m"])
-            rsi15 = first_numeric(enriched, ["rsi_15m", "rsi_14", "rsi", "original_rsi_15m", "quality_rsi_15m"])
-            liquidity = first_numeric(enriched, ["original_volume_24h", "original_quote_volume_24h", "original_turnover_24h", "volume_24h_quote_usdt", "quality_volume_24h"]).replace(0, float("nan"))
-            pnl = first_numeric(enriched, ["final_percent"])
-            peak = first_numeric(enriched, ["peak_percent"])
-            worst = first_numeric(enriched, ["worst_percent"])
-            held = first_numeric(enriched, ["minutes_held"])
-
-            winner_view["Score"] = score.map(lambda x: f"{x:.1f}" if pd.notna(x) else "—")
-            winner_view["5m volume ratio"] = volume5.map(lambda x: f"{x:.2f}×" if pd.notna(x) else "—")
-            winner_view["15m volume ratio"] = volume15.map(lambda x: f"{x:.2f}×" if pd.notna(x) else "—")
-            winner_view["5m price change"] = price5.map(lambda x: f"{x:+.2f}%" if pd.notna(x) else "—")
-            winner_view["15m price change"] = price15.map(lambda x: f"{x:+.2f}%" if pd.notna(x) else "—")
-            winner_view["15m RSI"] = rsi15.map(lambda x: f"{x:.1f}" if pd.notna(x) else "—")
-            winner_view["24h quote liquidity (USDT)"] = liquidity.map(
-                lambda x: compact_volume(x) if pd.notna(x) else "Not captured"
-            )
-            winner_view["Peak move"] = peak.map(lambda x: f"{x:+.2f}%" if pd.notna(x) else "—")
-            winner_view["Worst move"] = worst.map(lambda x: f"{x:+.2f}%" if pd.notna(x) else "—")
-            winner_view["Final P&L"] = pnl.map(lambda x: f"{x:+.2f}%" if pd.notna(x) else "—")
-            winner_view["Minutes held"] = held.map(lambda x: f"{x:.1f}" if pd.notna(x) else "—")
-            winner_view["Exit reason"] = enriched.get("exit_reason", pd.Series("—", index=enriched.index)).fillna("—")
-
-            winner_view["_sort_pnl"] = pnl
-            winner_view = winner_view.sort_values("_sort_pnl", ascending=False, na_position="last").drop(columns=["_sort_pnl"])
-            winner_columns = [
-                "Alert time (PKT)", "Symbol", "Signal", "Score",
-                "5m volume ratio", "15m volume ratio", "5m price change", "15m price change", "15m RSI",
-                "24h quote liquidity (USDT)",
-                "Peak move", "Worst move", "Final P&L", "Minutes held", "Exit reason"
-            ]
-            winner_view = winner_view[winner_columns]
-
-            # Stage 1: compact native Streamlit leaderboard. Keep the existing
-            # R2 parsing, matching, winner calculations and detail fields untouched.
-            leaderboard = winner_view[
-                ["Symbol", "Final P&L", "Peak move", "24h quote liquidity (USDT)"]
-            ].copy()
-            leaderboard.insert(0, "Rank", range(1, len(leaderboard) + 1))
-            st.dataframe(
-                leaderboard,
-                use_container_width=True,
-                hide_index=True,
-                height=min(42 * (len(leaderboard) + 1) + 8, 720),
-                column_config={
-                    "Rank": st.column_config.NumberColumn("Rank", format="%d", width="small"),
-                    "Symbol": st.column_config.TextColumn("Symbol", width="medium"),
-                    "Final P&L": st.column_config.TextColumn("Final P&L", width="small"),
-                    "Peak move": st.column_config.TextColumn("Peak move", width="small"),
-                    "24h quote liquidity (USDT)": st.column_config.TextColumn(
-                        "24h liquidity (USDT)", width="medium"
-                    ),
-                },
-            )
-
-                        # Details are embedded in each native expander. This avoids a
-            # separate selection widget and keeps all winner records independently accessible.
-            detail_fields = [
-                ("Alert time (PKT)", "Alert time (PKT)"),
-                ("Symbol", "Symbol"),
-                ("Signal / detector", "Signal"),
-                ("Signal score", "Score"),
-                ("5m volume ratio", "5m volume ratio"),
-                ("15m volume ratio", "15m volume ratio"),
-                ("5m price change", "5m price change"),
-                ("15m price change", "15m price change"),
-                ("15m RSI", "15m RSI"),
-                ("24h quote liquidity (USDT)", "24h quote liquidity (USDT)"),
-                ("Peak move", "Peak move"),
-                ("Worst move", "Worst move"),
-                ("Final P&L", "Final P&L"),
-                ("Minutes held", "Minutes held"),
-                ("Exit reason", "Exit reason"),
-            ]
-
-            for rank, (_, winner) in enumerate(winner_view.iterrows(), 1):
-                label = (
-                    f"#{rank} · {winner['Symbol']} · {winner['Final P&L']} "
-                    f"· Peak {winner['Peak move']}"
-                )
-                with st.expander(label, expanded=False):
-                    detail_rows = []
-                    for field_label, column in detail_fields:
-                        value = winner.get(column, "Not captured")
-                        if value is None or (isinstance(value, float) and pd.isna(value)):
-                            value = "Not captured"
-                        value = str(value).strip()
-                        if value in ("", "—", "nan", "None"):
-                            value = "Not captured"
-                        detail_rows.append({"Field": field_label, "Value": value})
-
-                    st.dataframe(
-                        pd.DataFrame(detail_rows),
-                        use_container_width=True,
-                        hide_index=True,
-                        height= min(38 * (len(detail_rows) + 1) + 8, 620),
-                        column_config={
-                            "Field": st.column_config.TextColumn("Field", width="medium"),
-                            "Value": st.column_config.TextColumn("Value", width="large"),
-                        },
-                    )
-
-            liquidity_count = int((winner_view["24h quote liquidity (USDT)"] != "Not captured").sum())
-            st.caption(
-                f"{len(winner_view)} closed winning alert records · {liquidity_count}/{len(winner_view)} with 24h quote liquidity "
-                "from a linked outcome or stage-specific same-symbol R2 quality snapshot within 3 minutes. "
-                "No symbol-only joins; unavailable source values remain explicitly marked."
-            )
-        else:
-            st.info("No closed winning alert records (final P&L ≥ +1%) were found in the current R2 archive.")
-
-    # Compact insight strip from actual sample observations.
-    insight_items=[]
-    if closed_count and "symbol" in valid.columns and not symbol_rank.empty:
-        best=symbol_rank.iloc[0]
-        if pd.notna(best["win_rate"]):
-            insight_items.append(("TOP PERFORMER",str(best["symbol"]),f'{best["win_rate"]:.1f}% win rate',"green"))
-        most=symbol_rank.sort_values("signals",ascending=False).iloc[0]
-        insight_items.append(("MOST ACTIVE",str(most["symbol"]),f'{int(most["signals"])} signals',"cyan"))
-    if pd.notna(decisive_rate):
-        insight_items.append(("DECISIVE WIN RATE",f"{decisive_rate:.1f}%","Wins / (wins + losses)","green"))
-    if insight_items:
-        cells="".join(f'<div class="insight-cell"><small>{a}</small><b>{b}</b><span>{c}</span></div>' for a,b,c,_ in insight_items)
-        st.markdown(f'<div class="insight-strip"><div class="insight-title">✦ KEY INSIGHTS</div>{cells}</div>',unsafe_allow_html=True)
-
-
-    # Expanded performance intelligence: every tile is derived from closed alert records.
-    performance_items = []
-    if not valid.empty and "final_percent" in valid.columns:
-        returns = pd.to_numeric(valid["final_percent"], errors="coerce").dropna()
-        if not returns.empty:
-            performance_items.append(("AVERAGE RETURN", f"{returns.mean():+.2f}%", f"{len(returns)} closed alerts"))
-            best_trade = valid.loc[pd.to_numeric(valid["final_percent"], errors="coerce").idxmax()]
-            worst_trade = valid.loc[pd.to_numeric(valid["final_percent"], errors="coerce").idxmin()]
-            performance_items.append(("BIGGEST WINNER", str(best_trade.get("symbol", "Unknown")), f'{float(best_trade["final_percent"]):+.2f}% return'))
-            performance_items.append(("BIGGEST LOSER", str(worst_trade.get("symbol", "Unknown")), f'{float(worst_trade["final_percent"]):+.2f}% return'))
-
-        if "peak_percent" in valid.columns:
-            peaks = pd.to_numeric(valid["peak_percent"], errors="coerce").dropna()
-            if not peaks.empty:
-                peak_idx = pd.to_numeric(valid["peak_percent"], errors="coerce").idxmax()
-                peak_row = valid.loc[peak_idx]
-                performance_items.append(("BEST PEAK MOVE", str(peak_row.get("symbol", "Unknown")), f'{float(peak_row["peak_percent"]):+.2f}% peak'))
-
-        if {"peak_percent", "final_percent"}.issubset(valid.columns):
-            peak_values = pd.to_numeric(valid["peak_percent"], errors="coerce")
-            final_values = pd.to_numeric(valid["final_percent"], errors="coerce")
-            giveback_count = int(((peak_values >= 1.0) & (final_values < 0)).sum())
-            performance_items.append(("PROFIT GIVEBACK", f"{giveback_count}", "Reached +1% peak, closed negative"))
-
-        if {"signal_score", "final_percent"}.issubset(valid.columns):
-            score_data = pd.DataFrame({
-                "score": pd.to_numeric(valid["signal_score"], errors="coerce"),
-                "return": pd.to_numeric(valid["final_percent"], errors="coerce")
-            }).dropna()
-            if len(score_data) >= 5 and score_data["score"].nunique() > 1 and score_data["return"].nunique() > 1:
-                score_corr = score_data["score"].corr(score_data["return"])
-                if pd.notna(score_corr):
-                    relation = "Positive" if score_corr >= 0.35 else ("Negative" if score_corr <= -0.35 else "No clear relationship")
-                    performance_items.append(("SCORE / RETURN LINK", relation, f"Correlation {score_corr:+.2f} · n={len(score_data)}"))
-
-    detector_perf = detector_summary(valid)
-    if not detector_perf.empty:
-        eligible_detectors = detector_perf[detector_perf["alerts"] >= 2]
-        if not eligible_detectors.empty:
-            top_detector = eligible_detectors.sort_values(["avg_return", "alerts"], ascending=[False, False]).iloc[0]
-            performance_items.append(("BEST DETECTOR", str(top_detector["detector"]), f'{top_detector["avg_return"]:+.2f}% avg · n={int(top_detector["alerts"])}'))
-
-    if not symbol_rank.empty:
-        consistent = symbol_rank[symbol_rank["signals"] >= 3].copy()
-        consistent = consistent[consistent["decisive"] > 0]
-        if not consistent.empty:
-            consistent = consistent.sort_values(["win_rate", "signals"], ascending=[False, False])
-            row = consistent.iloc[0]
-            performance_items.append(("MOST CONSISTENT COIN", str(row["symbol"]), f'{row["win_rate"]:.1f}% decisive win · n={int(row["signals"])}'))
-
-    if performance_items:
-        st.markdown('<div class="insight-strip"><div class="insight-title">✦ PERFORMANCE INTELLIGENCE</div></div>', unsafe_allow_html=True)
-        performance_cards = "".join(
-            f'<div class="performance-insight"><small>{label}</small><b>{value}</b><span>{detail}</span></div>'
-            for label, value, detail in performance_items
-        )
-        st.markdown(
-            """<style>
-            .performance-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:-18px}
-            .performance-insight{display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:104px;padding:13px 15px;border:1px solid rgba(22,177,238,.30);border-radius:12px;background:linear-gradient(145deg,rgba(8,34,56,.96),rgba(3,15,29,.98))}
-            .performance-insight small{font-size:.62rem;letter-spacing:.10em;color:#8daec5;font-weight:900}
-            .performance-insight b{font-size:1.12rem;color:#f2f8ff;margin:7px 0 4px;overflow-wrap:anywhere}
-            .performance-insight span{font-size:.72rem;color:#39e75f;overflow-wrap:anywhere}
-            @media(max-width:760px){.performance-insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.performance-insight{padding:11px;min-height:96px}.performance-insight b{font-size:1rem}}
-            </style><div class="performance-insight-grid">""" + performance_cards + "</div>",
-            unsafe_allow_html=True
-        )
+    page_head("01 / OVERVIEW", "How is Pingr doing?", f"{scope_label} · alerts, results and what the scanner saw.")
+    kpis_html([
+        ("◉", "Alerts", f"{n_alerts:,}", "cyan"),
+        ("↗", "Winners (≥ +1%)", f"{wins:,}", "green"),
+        ("↘", "Losers (≤ −0.5%)", f"{losses:,}", "red"),
+        ("◎", "Win rate (decisive)", f"{decisive_rate:.0f}%" if pd.notna(decisive_rate) else "—", "green"),
+        ("≈", "Median final move", f"{median_move:+.2f}%" if pd.notna(median_move) else "—", "cyan"),
+    ])
+    if n_alerts:
+        verdict = (f"{wins} winners and {losses} losers out of {n_alerts} alerts"
+                   + (f" ({neutral} in between)" if neutral else "") + ".")
+        if wins + losses < 20:
+            verdict += " Small sample, so treat the win rate as indicative only."
+        st.info(verdict)
     else:
-        st.info("Performance intelligence will appear as closed alert records accumulate.")
+        st.info("No alerts recorded in this view yet.")
 
-    st.caption("Win = final return ≥ +1%; loss = ≤ −0.5%; neutral = between those thresholds. Decisive win rate excludes neutral outcomes. Figures use current loaded R2 archive records.")
-if active_page == "Patterns":
-    st.header("Pattern intelligence")
-    st.caption("Explore what separates successful and unsuccessful signals. Use these findings to evaluate Pingr improvements; no scanner rules are changed here.")
-
-    st.subheader("Day by day (Pakistan time)")
-    _all_summ = store.summaries(items_all)
-    _dk = len(_all_summ)
-    if "day_table_cache" not in store.scope_cache or store.scope_cache["day_table_cache"][0] != _dk:
-        store.scope_cache["day_table_cache"] = (_dk, pdata.day_table(_all_summ))
-    _dt = store.scope_cache["day_table_cache"][1].copy()
-    if not _dt.empty:
-        _dt["Median 24h liquidity (USDT)"] = _dt["Median 24h liquidity (USDT)"].map(lambda v: pattern_compact_volume(v) if pd.notna(v) else "—")
-        _dt["Median 5m volume spike"] = _dt["Median 5m volume spike"].map(lambda v: f"{v:.2f}×" if pd.notna(v) else "—")
-        _dt["Weak 5m move share"] = _dt["Weak 5m move share"].map(lambda v: f"{v*100:.0f}%" if pd.notna(v) else "—")
-        st.dataframe(_dt, use_container_width=True, hide_index=True)
-        st.caption(f"Built from {_dk} cached files of {len(items_all)} available. Win = final move ≥ +1.0%, loss ≤ −0.5%. Gate regime changed on 26 Nov 12:05 UTC (0.5%/50M → 0.25%/25M), so compare days with that in mind. Small samples (<20) are indicative only.")
-    else:
-        st.info("Day-by-day table appears once files are loaded.")
-
-    # Enrich outcome records with detector labels from the corresponding alert record
-    # only when the outcome stream does not already contain a usable detector field.
-    pattern_data = classified.copy()
-    detector_candidates = ["detector", "alert_type", "signal_type", "strategy"]
-    detector_field = next((name for name in detector_candidates if name in pattern_data.columns), None)
-    if detector_field is None and not alerts.empty and {"alert_id", "detector"}.issubset(alerts.columns) and "alert_id" in pattern_data.columns:
-        detector_map = alerts.dropna(subset=["alert_id"]).drop_duplicates("alert_id", keep="last")[["alert_id", "detector"]]
-        pattern_data = pattern_data.merge(detector_map, on="alert_id", how="left", validate="many_to_one")
-        detector_field = "detector"
-
-    if detector_field:
-        pattern_data["_pattern_type"] = pattern_data[detector_field].fillna("").astype(str).str.lower().map(
-            lambda value: "pullback" if "pullback" in value else "normal"
-        )
-        pullback_data = pattern_data[pattern_data["_pattern_type"].eq("pullback")].copy()
-        normal_data = pattern_data[pattern_data["_pattern_type"].eq("normal")].copy()
-    else:
-        pullback_data = pd.DataFrame()
-        normal_data = pd.DataFrame()
-
-    def render_pattern_analysis(frame, mode):
-        if frame.empty:
-            if mode == "pullback":
-                st.info("No Pullback outcome records could be identified in the current archive. The Pullback tab needs a detector/type label on the outcome or matching alert record.")
-            elif mode == "normal":
-                st.info("No classifiable normal-alert outcome records are available.")
-            else:
-                st.info("No usable winner/loser outcome records are available in the current archive.")
-            return
-
-        frame = frame[frame["result"].astype(str).str.lower().isin(["win", "loss", "neutral"])].copy()
-        if frame.empty:
-            st.info("No classified outcomes are available for this group.")
-            return
-
-        wins_here = int(frame["result"].astype(str).str.lower().eq("win").sum())
-        losses_here = int(frame["result"].astype(str).str.lower().eq("loss").sum())
-        neutral_here = int(frame["result"].astype(str).str.lower().eq("neutral").sum())
-        metric_row([
-            ("Evaluated alerts", f"{len(frame):,}"),
-            ("Winners", f"{wins_here:,}"),
-            ("Losers", f"{losses_here:,}"),
-            ("Neutral", f"{neutral_here:,}"),
-            ("Decisive win rate", f"{wins_here / (wins_here + losses_here) * 100:.1f}%" if wins_here + losses_here else "—"),
-        ])
-
-        # Explicit score calibration: show how each recorded original score band
-        # distributes across wins, losses and neutral outcomes.
-        st.subheader("Signal score breakdown")
-        score_field = next((field for field in ["original_score", "signal_score"] if field in frame.columns), None)
-        if score_field:
-            score_values = pd.to_numeric(frame[score_field], errors="coerce")
-            score_bands = [
-                ("≤8", lambda x: x <= 8), ("9–10", lambda x: 9 <= x <= 10),
-                ("11–12", lambda x: 11 <= x <= 12), ("13–16", lambda x: 13 <= x <= 16),
-                ("17+", lambda x: x >= 17),
-            ]
-            score_rows = []
-            for band_label, band_test in score_bands:
-                band = frame[score_values.notna() & score_values.map(band_test)]
-                band_result = band["result"].astype(str).str.lower()
-                w = int(band_result.eq("win").sum())
-                l = int(band_result.eq("loss").sum())
-                n = int(band_result.eq("neutral").sum())
-                score_rows.append({
-                    "Score band": band_label, "Alerts": len(band),
-                    "Wins": w, "Losses": l, "Neutral": n,
-                    "Decisive win rate": f"{w / (w + l) * 100:.1f}%" if w + l else "—",
-                })
-            st.dataframe(pd.DataFrame(score_rows), use_container_width=True, hide_index=True)
-            st.caption("Uses the score recorded with each evaluated alert. Bands are descriptive, not recommended thresholds.")
-            scored_losses = frame[frame["result"].astype(str).str.lower().eq("loss")].copy()
-            scored_losses["_score_numeric"] = pd.to_numeric(scored_losses[score_field], errors="coerce")
-            if not scored_losses.empty:
-                loss_score = scored_losses["_score_numeric"].dropna()
-                if not loss_score.empty:
-                    st.metric("Losing alerts with a recorded score", f"{len(loss_score):,}",
-                              help=f"Median losing-alert score: {loss_score.median():.1f}")
+    if n_alerts:
+        if scope_day is None:
+            dt = all_days_table()
+            if not dt.empty:
+                long = dt.melt(id_vars="Day (PKT)", value_vars=["Wins", "Losses", "Neutral"], var_name="Result", value_name="Count")
+                fig = px.bar(long, x="Day (PKT)", y="Count", color="Result", barmode="stack",
+                             color_discrete_map={"Wins": "#39e75f", "Losses": "#ff5b63", "Neutral": "#5d7a90"})
+                st.markdown("### Alerts per day")
+                st.plotly_chart(style_fig(fig), use_container_width=True)
         else:
-            st.info("No recorded signal-score field is available in this outcome group. The dashboard will not infer scores.")
+            tmp = alerts_x.dropna(subset=["Time (PKT)"]).copy()
+            if not tmp.empty:
+                tmp["Hour"] = tmp["Time (PKT)"].dt.hour
+                hourly = tmp.groupby(["Hour", "Result"]).size().reset_index(name="Alerts")
+                fig = px.bar(hourly, x="Hour", y="Alerts", color="Result", barmode="stack",
+                             color_discrete_map={"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90", "Open": "#16c9f5"})
+                st.markdown("### Alerts by hour (Pakistan time)")
+                st.plotly_chart(style_fig(fig), use_container_width=True)
 
-        # Surface the symbols behind losing outcomes rather than only showing
-        # aggregate winner/loser indicator medians.
-        st.subheader("Losing symbols")
-        if "symbol" in frame.columns:
-            losing = frame[frame["result"].astype(str).str.lower().eq("loss")].copy()
-            if not losing.empty:
-                losing["_pnl_numeric"] = pd.to_numeric(
-                    losing["pnl_percent"] if "pnl_percent" in losing else pd.Series(index=losing.index, dtype="float64"),
-                    errors="coerce",
-                )
-                losing["_score_numeric"] = pd.to_numeric(
-                    losing[score_field] if score_field else pd.Series(index=losing.index, dtype="float64"),
-                    errors="coerce",
-                )
-                losing["symbol"] = losing["symbol"].fillna("Unknown").astype(str)
-                loss_symbols = losing.groupby("symbol", dropna=False).agg(
-                    Losses=("result", "size"),
-                    **{"Average loss %": ("_pnl_numeric", "mean"),
-                       "Median loss %": ("_pnl_numeric", "median"),
-                       "Median score": ("_score_numeric", "median")},
-                ).reset_index().rename(columns={"symbol": "Symbol"})
-                loss_symbols = loss_symbols.sort_values(
-                    ["Losses", "Average loss %"], ascending=[False, True], na_position="last"
-                )
-                loss_symbols["Average loss %"] = loss_symbols["Average loss %"].map(
-                    lambda x: f"{x:+.2f}%" if pd.notna(x) else "—"
-                )
-                loss_symbols["Median loss %"] = loss_symbols["Median loss %"].map(
-                    lambda x: f"{x:+.2f}%" if pd.notna(x) else "—"
-                )
-                loss_symbols["Median score"] = loss_symbols["Median score"].map(
-                    lambda x: f"{x:.1f}" if pd.notna(x) else "—"
-                )
-                st.dataframe(loss_symbols, use_container_width=True, hide_index=True)
-                st.caption("Ranked by number of losing evaluated alerts. Repeated losses on one symbol are shown as counts; this is not a prediction.")
-            else:
-                st.info("No losing symbol outcomes are recorded in this group.")
-        else:
-            st.info("Symbol is not recorded on these outcome rows, so losing symbols cannot be listed.")
+        st.markdown("### Best and worst coins")
+        by_sym = alerts_x.groupby("symbol").agg(Alerts=("symbol", "size"),
+            Wins=("Result", lambda r: int((r == "Win").sum())),
+            Losses=("Result", lambda r: int((r == "Loss").sum())),
+            Median_move=("final_percent", "median")).reset_index()
+        by_sym["Median move"] = by_sym.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+        left, right = st.columns(2)
+        with left:
+            st.caption("Most alerts")
+            st.dataframe(by_sym.sort_values("Alerts", ascending=False).head(8).rename(columns={"symbol": "Coin"}), use_container_width=True, hide_index=True)
+        with right:
+            st.caption("Most wins")
+            st.dataframe(by_sym.sort_values(["Wins", "Alerts"], ascending=False).head(8).rename(columns={"symbol": "Coin"}), use_container_width=True, hide_index=True)
 
-        specs = list(pattern_specs)
-        if mode == "pullback":
-            # Add Pullback-specific outcome/management measures only when recorded.
-            for field, label, kind in [
-                ("mfe_percent", "Maximum favourable excursion", "percent"),
-                ("mae_percent", "Maximum adverse excursion", "percent"),
-                ("pnl_percent", "Recorded P&L", "percent"),
-                ("dist_ma20", "Distance from MA20", "percent"),
-                ("pullback", "Pullback depth", "number"),
-            ]:
-                if field in frame.columns and all(existing[0] != field for existing in specs):
-                    specs.append((field, label, kind))
-
-        def display_value(value, kind):
-            if pd.isna(value):
-                return "—"
-            if kind == "volume":
-                return compact_volume(value)
-            if kind == "percent":
-                return f"{value:+.2f}%"
-            if kind == "multiple":
-                return f"{value:.2f}×"
-            return f"{value:.1f}"
-
-        cards, findings = [], []
-        for field, label, kind in specs:
-            if field not in frame.columns:
-                continue
-            groups = {}
-            all_values = []
-            for outcome_name in ("win", "loss"):
-                vals = pd.to_numeric(frame.loc[frame["result"].astype(str).str.lower().eq(outcome_name), field], errors="coerce").dropna()
-                if not vals.empty:
-                    if kind == "volume":
-                        groups[outcome_name] = {"minimum": vals.min(), "maximum": vals.max(), "n": len(vals)}
-                    else:
-                        q1, med, q3 = vals.quantile([.25, .50, .75]).tolist()
-                        groups[outcome_name] = {"q1": q1, "median": med, "q3": q3, "n": len(vals)}
-                    all_values.extend(vals.tolist())
-                else:
-                    groups[outcome_name] = None
-            if not all_values:
-                continue
-
-            sides = []
-            for outcome_name, heading, tone in [("win", "WINNERS", "win"), ("loss", "LOSERS", "loss")]:
-                stats = groups[outcome_name]
-                if stats is None:
-                    sides.append(f'<div class="pattern-side {tone}"><b>{heading}</b><div class="pattern-no-data">No recorded values</div></div>')
-                else:
-                    if kind == "volume":
-                        main_value = f'Min {display_value(stats["minimum"], kind)} · Max {display_value(stats["maximum"], kind)}'
-                        range_value = ""
-                    else:
-                        main_value = display_value(stats["median"], kind)
-                        range_value = f'<div class="pattern-range">{display_value(stats["q1"], kind)} – {display_value(stats["q3"], kind)} <span>· IQR</span></div>'
-                    sides.append(
-                        f'<div class="pattern-side {tone}"><div class="pattern-side-top"><span class="pattern-side-label">{heading}</span>'
-                        f'<span class="pattern-n">n={stats["n"]}</span></div><div class="pattern-median">{main_value}</div>'
-                        f'{range_value}</div>'
-                    )
-            card_tag = "MIN · MAX" if kind == "volume" else "MEDIAN · IQR"
-            cards.append(
-                '<div class="pattern-card"><div class="pattern-card-head"><span>' + label +
-                f'</span><span class="pattern-card-tag">{card_tag}</span></div><div class="pattern-compare">' +
-                ''.join(sides) + '</div></div>'
-            )
-            if groups["win"] and groups["loss"] and kind != "volume":
-                findings.append((label, kind, groups["win"], groups["loss"]))
-
-        st.subheader("Winning vs losing conditions")
-        if cards:
-            st.markdown(
-                """<style>
-                .pattern-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-                .pattern-card{border:1px solid rgba(71,157,199,.30);border-radius:15px;padding:14px;background:linear-gradient(145deg,rgba(9,31,49,.96),rgba(4,17,31,.98));min-width:0}
-                .pattern-card-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
-                .pattern-card-head>span:first-child{font-size:.95rem;font-weight:850;color:#eef7ff}
-                .pattern-card-tag{font-size:.58rem;color:#8ca9bf;letter-spacing:.07em}
-                .pattern-compare{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-                .pattern-side{border-radius:11px;padding:10px;min-width:0;background:rgba(255,255,255,.025)}
-                .pattern-side.win{border:1px solid rgba(57,231,145,.20)}
-                .pattern-side.loss{border:1px solid rgba(255,91,99,.20)}
-                .pattern-side-top{display:flex;justify-content:space-between;gap:5px}
-                .pattern-side-label{font-size:.61rem;letter-spacing:.09em;font-weight:900}
-                .win .pattern-side-label{color:#75e4ac}.loss .pattern-side-label{color:#ff929b}
-                .pattern-n{font-size:.61rem;color:#819bb0}
-                .pattern-median{font-size:1.25rem;font-weight:900;color:#f4f9ff;margin-top:6px}
-                .pattern-range{font-size:.68rem;color:#a8bfd1;margin-top:3px}
-                .pattern-range span{color:#718ca2;font-size:.61rem}
-                .pattern-no-data{font-size:.78rem;color:#8299ad;padding:12px 0}
-                @media(max-width:760px){.pattern-grid{grid-template-columns:1fr}.pattern-card{padding:12px}}
-                </style><div class="pattern-grid">""" + "".join(cards) + "</div>",
-                unsafe_allow_html=True
-            )
-        else:
-            st.info("No supported numeric winner/loser indicator fields are available for this group.")
-
-        st.subheader("Recommendations")
-        st.caption("Evidence-led investigation suggestions only. Differences are descriptive, not proof of causation.")
-        recommendations = []
-        for label, kind, win_stats, loss_stats in findings:
-            wn, ln = win_stats["n"], loss_stats["n"]
-            if min(wn, ln) < 10:
-                recommendations.append((1, label, f"Collect more evidence for {label}: only {wn} winning and {ln} losing records have usable values. No rule change is justified yet."))
-                continue
-            wmed, lmed = win_stats["median"], loss_stats["median"]
-            if abs(wmed - lmed) <= 1e-9 * max(1.0, abs(wmed), abs(lmed)):
-                recommendations.append((2, label, f"{label} medians are similar for winners and losers. It is not separating outcomes clearly in this sample."))
-            elif wmed > lmed:
-                recommendations.append((0, label, f"Winners have a higher median {label} ({display_value(wmed, kind)} vs {display_value(lmed, kind)}). Investigate this as a possible confirmation feature; validate on future alerts."))
-            else:
-                recommendations.append((0, label, f"Winners have a lower median {label} ({display_value(wmed, kind)} vs {display_value(lmed, kind)}). Investigate whether lower readings are associated with better outcomes; validate on future alerts."))
-        if recommendations:
-            for _, label, message in sorted(recommendations, key=lambda item: (item[0], item[1]))[:6]:
-                st.markdown(f"**{label}** — {message}")
-        else:
-            st.info("There are not yet enough paired winner/loser indicator observations to generate recommendations.")
-        if min(wins_here, losses_here) < 10:
-            st.warning(f"Small sample: {wins_here} winners and {losses_here} losers. Treat these comparisons as exploratory.")
-        else:
-            st.caption("Use later, unseen alerts to check whether these patterns persist before considering scanner changes.")
-
-        if mode == "pullback":
-            st.subheader("Pullback evidence")
-            st.caption("Pullback-specific fields are displayed only when present in the archived records. Detection and confirmation stages are not inferred from outcome alone.")
-            stage_fields = [field for field in ["pullback_stage", "stage", "confirmed", "is_confirmed", "confirmation_status"] if field in frame.columns]
-            if stage_fields:
-                for field in stage_fields:
-                    st.write(f"Recorded {field}: {frame[field].fillna('Unknown').astype(str).value_counts().to_dict()}")
-            else:
-                st.info("No explicit Pullback detected/confirmed stage field was found in these outcome records.")
-
-    tab_all, tab_normal, tab_pullback = st.tabs(["Consolidated", "Normal Alerts", "Pullback"])
-    with tab_all:
-        st.caption("All classified alert outcomes, including Pullback. The breakdown below uses the recorded detector label for each alert.")
-        render_pattern_analysis(pattern_data, "all")
-
-        st.subheader("Consolidated results by alert type")
-        if detector_field and not pattern_data.empty:
-            by_type = pattern_data.copy()
-            by_type["_result"] = by_type["result"].astype(str).str.lower()
-            by_type["_detector_label"] = by_type[detector_field].fillna("Unknown").astype(str).str.strip()
-            by_type.loc[by_type["_detector_label"].eq(""), "_detector_label"] = "Unknown"
-            rows = []
-            for detector_name, group in by_type.groupby("_detector_label", dropna=False):
-                w = int(group["_result"].eq("win").sum())
-                l = int(group["_result"].eq("loss").sum())
-                n = int(group["_result"].eq("neutral").sum())
-                row = {
-                    "Alert type": detector_name,
-                    "Evaluated": len(group),
-                    "Wins": w,
-                    "Losses": l,
-                    "Neutral": n,
-                    "Decisive win rate": f"{w / (w + l) * 100:.1f}%" if w + l else "—",
-                }
-                if "pnl_percent" in group:
-                    pnl = pd.to_numeric(group["pnl_percent"], errors="coerce")
-                    row["Average P&L"] = f"{pnl.mean():+.2f}%" if pnl.notna().any() else "—"
-                    row["Median P&L"] = f"{pnl.median():+.2f}%" if pnl.notna().any() else "—"
-                rows.append(row)
-            if rows:
-                st.dataframe(pd.DataFrame(rows).sort_values("Evaluated", ascending=False), use_container_width=True, hide_index=True)
-                st.caption("Decisive win rate excludes neutral outcomes. Small alert-type samples are descriptive only.")
-                st.subheader("Patterns within each alert type")
-                for detector_name, group in by_type.groupby("_detector_label", dropna=False):
-                    with st.expander(f"{detector_name} · {len(group)} evaluated alerts"):
-                        render_pattern_analysis(group, "type")
-            else:
-                st.info("No detector-labelled outcome groups are available.")
-        else:
-            st.warning("The consolidated outcome patterns are available, but a reliable detector label could not be matched to these outcome IDs. Alert-type comparisons are withheld rather than guessed.")
-    with tab_normal:
-        st.caption("All classified alerts except records explicitly labelled Pullback.")
-        if detector_field:
-            render_pattern_analysis(normal_data, "normal")
-        else:
-            st.warning("Cannot safely separate normal alerts from Pullback because the archived outcomes do not contain a detector label and no matching alert-record mapping was available.")
-    with tab_pullback:
-        st.caption("Only records explicitly labelled Pullback; no other detector is included.")
-        if detector_field:
-            render_pattern_analysis(pullback_data, "pullback")
-        else:
-            st.warning("Cannot safely identify Pullback outcomes because the archived outcomes do not contain a detector label and no matching alert-record mapping was available.")
-
-if active_page == "Scanner intelligence":
-    # 2. Scanner intelligence — report only fields and event types actually present in the logs.
-    st.header("Scanner activity & diagnostics")
-    unique_symbols = combined["symbol"].nunique() if "symbol" in combined.columns else 0
-    alert_records = len(alerts)
-    latest_eval_for_summary = latest_outcomes(outcomes)
-    unique_evaluated = len(latest_eval_for_summary)
+    st.markdown("### What the scanner saw")
     ev_totals = {}
     for (_d, _et), _c in scope["event_counts"].items():
         ev_totals[_et] = ev_totals.get(_et, 0) + _c
-    metric_row([
-        ("Distinct symbols (snapshots)", f"{unique_symbols:,}" if unique_symbols else "Not logged"),
-        ("Scan skips", f"{ev_totals.get('scanner_skip', 0):,}"),
-        ("Gate rejections", f"{ev_totals.get('scanner_gate_rejection', 0):,}"),
-        ("Alert records", f"{alert_records:,}"),
-        ("Unique evaluated alert IDs", f"{unique_evaluated:,}"),
+    kpis_html([
+        ("⌕", "Scan skips", f"{ev_totals.get('scanner_skip', 0):,}", "cyan"),
+        ("⛔", "Gate rejections", f"{ev_totals.get('scanner_gate_rejection', 0):,}", "red"),
+        ("▤", "Market snapshots", f"{len(market_snap):,}", "cyan"),
+        ("◈", "Distinct coins", f"{int(market_snap['symbol'].nunique()) if (not market_snap.empty and 'symbol' in market_snap) else 0:,}", "cyan"),
+        ("⏱", "Latest data", latest_time_pak.split(" · ")[1] if " · " in latest_time_pak else "—", "green"),
     ])
-    st.subheader("Event types in the logs")
-    if ev_totals:
-        event_mix_df = (pd.DataFrame(sorted(ev_totals.items(), key=lambda kv: -kv[1]), columns=["Event type", "Records"]))
-        st.dataframe(event_mix_df, use_container_width=True, hide_index=True)
-    else:
-        st.info("No event types were found in the loaded R2 archives.")
 
-    st.subheader("Skip and rejection reasons")
+# =========================================================================
+elif active_page == "Patterns":
+    page_head("02 / PATTERNS", "What separates winners?", "Day by day first, then how alerts differ from the normal market.")
+    st.markdown("### Day by day (Pakistan time)")
+    dt = all_days_table()
+    if dt.empty:
+        st.info("The day-by-day table appears once files are loaded.")
+    else:
+        shown = dt.copy()
+        shown["Median 24h liquidity (USDT)"] = shown["Median 24h liquidity (USDT)"].map(lambda v: fmt_value(v, "volume"))
+        shown["Median 5m volume spike"] = shown["Median 5m volume spike"].map(lambda v: fmt_value(v, "multiple"))
+        shown["Weak 5m move share"] = shown["Weak 5m move share"].map(lambda v: f"{v*100:.0f}%" if pd.notna(v) else "—")
+        shown = shown.drop(columns=["Gate regime", "Files"])
+        st.dataframe(shown, use_container_width=True, hide_index=True)
+        st.caption(f"Built from {len(store.summaries(items_all))} of {len(items_all)} files. The gate regime changed on 26 Nov 12:05 UTC (0.5% move / 50M → 0.25% / 25M), so days before and after are not like-for-like.")
+        if len(dt) > 1:
+            c1, c2 = st.columns(2)
+            with c1:
+                fig = px.bar(dt, x="Day (PKT)", y=["Wins", "Losses"], barmode="group",
+                             color_discrete_map={"Wins": "#39e75f", "Losses": "#ff5b63"})
+                st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+            with c2:
+                d2 = dt.copy(); d2["Weak 5m move %"] = d2["Weak 5m move share"] * 100
+                fig = px.line(d2, x="Day (PKT)", y="Weak 5m move %", markers=True)
+                fig.update_traces(line_color="#16c9f5")
+                st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+                st.caption("Share of rejected pairs that failed only the 5m price-move gate.")
+
+    st.markdown(f"### Alerts vs the normal market · {scope_label}")
+    st.caption("Baseline = every liquid coin the scanner looked at (before the move and volume gates). Alerts should sit well above it on volume and move; if not, the gates aren't selective.")
+    specs = [
+        ("24h liquidity", "volume", market_snap, "diagnostic.volume_24h_quote_usdt", ["original_quote_volume_24h", "original_volume_24h", "original_turnover_24h", "original_liquidity_usd"]),
+        ("5m volume ratio", "multiple", market_snap, "diagnostic.volume_spike_5m", ["original_volume_5m"]),
+        ("5m price change", "percent", market_snap, "diagnostic.price_change_5m_pct", ["original_price_change_5m"]),
+        ("15m RSI", "number", indicator_snap, "diagnostic.rsi_15m", ["original_rsi_15m"]),
+        ("Signal score", "number", pd.DataFrame(), "", ["original_score"]),
+    ]
+    rows, chart_rows = [], []
+    for label, kind, base_df, base_col, ecols in specs:
+        base = pd.to_numeric(base_df[base_col], errors="coerce").median() if (not base_df.empty and base_col in base_df) else None
+        ecol = next((c for c in ecols if c in eval_df.columns), None) if not eval_df.empty else None
+        vals = {}
+        if ecol:
+            e = pd.to_numeric(eval_df[ecol], errors="coerce")
+            vals["All alerts"] = e.median()
+            vals["Winners"] = e[eval_df["result"] == "win"].median()
+            vals["Losers"] = e[eval_df["result"] == "loss"].median()
+            nw = int(e[eval_df["result"] == "win"].notna().sum()); nl = int(e[eval_df["result"] == "loss"].notna().sum())
+        else:
+            nw = nl = 0
+        rows.append({"Metric": label, "Market baseline": fmt_value(base, kind),
+                     "All alerts": fmt_value(vals.get("All alerts"), kind),
+                     "Winners": fmt_value(vals.get("Winners"), kind), "Losers": fmt_value(vals.get("Losers"), kind),
+                     "Winners / losers n": f"{nw} / {nl}" + ("  ⚠ low" if min(nw, nl) < 20 else "")})
+        if base and vals.get("All alerts") is not None and pd.notna(vals.get("All alerts")) and kind in ("multiple", "volume") and base != 0:
+            chart_rows.append({"Metric": label, "Alerts ÷ market": vals["All alerts"] / base})
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    if chart_rows:
+        fig = px.bar(pd.DataFrame(chart_rows), x="Alerts ÷ market", y="Metric", orientation="h")
+        fig.update_traces(marker_color="#16c9f5")
+        st.plotly_chart(style_fig(fig, 200), use_container_width=True)
+        st.caption("How many times higher the typical alert is than the typical coin (1× = no different).")
+    if not market_snap.empty:
+        st.caption(f"Baseline: {len(market_snap):,} snapshots · {int(market_snap['symbol'].nunique()) if 'symbol' in market_snap else 0} coins · gates {pdata._gate_regime(market_snap)}")
+
+    if not eval_df.empty and "original_score" in eval_df.columns:
+        st.markdown("### Results by signal score")
+        sc = eval_df.assign(score=pd.to_numeric(eval_df["original_score"], errors="coerce")).dropna(subset=["score"])
+        if not sc.empty:
+            sc["Score band"] = pd.cut(sc["score"], [-1, 8, 10, 12, 16, 99], labels=["≤8", "9–10", "11–12", "13–16", "17+"]).astype(str)
+            band = sc.groupby(["Score band", "result"]).size().reset_index(name="Alerts")
+            fig = px.bar(band, x="Score band", y="Alerts", color="result", barmode="stack",
+                         category_orders={"Score band": ["≤8", "9–10", "11–12", "13–16", "17+"]},
+                         color_discrete_map={"win": "#39e75f", "loss": "#ff5b63", "neutral": "#5d7a90"})
+            st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+
+# =========================================================================
+elif active_page == "Scanner":
+    page_head("03 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")
     rc = scope["reason_counts"]
-    if rc:
-        agg = {}
-        for (_d, _et, _stg, _rsn), _c in rc.items():
-            k = (_et, _stg or "—", _rsn or "—")
-            agg[k] = agg.get(k, 0) + _c
-        reason_df = pd.DataFrame([(*k, v) for k, v in agg.items()], columns=["Event", "Stage", "Reason", "Records"])
-        reason_df["Share of event"] = reason_df["Records"] / reason_df.groupby("Event")["Records"].transform("sum")
-        reason_df = reason_df.sort_values("Records", ascending=False).head(25)
-        reason_df["Share of event"] = (reason_df["Share of event"] * 100).round(1).astype(str) + "%"
-        st.dataframe(reason_df, use_container_width=True, hide_index=True)
+    if not rc:
+        st.info("No skip or rejection events in this view yet.")
     else:
-        st.info("Stage/rejection breakdown is not available in the loaded logs. No funnel counts are inferred.")
-
-    st.caption("These are log-derived counts, not a scanner funnel. Skip/rejection events are counted while reading each file (their full rows are not kept, to keep the dashboard fast).")
-
-if active_page == "Detector performance":
-    # 3. Detector performance
-    st.header("Detector performance")
-    perf_all = detector_summary(valid)
-    if not perf_all.empty:
-        show = perf_all[["detector", "alerts", "wins", "losses", "neutral", "win_rate", "avg_return", "median_return"]].copy()
-        show["win_rate"] = show["win_rate"].map(lambda x: f"{x:.1f}%")
-        show["avg_return"] = show["avg_return"].map(lambda x: f"{x:+.2f}%")
-        show["median_return"] = show["median_return"].map(lambda x: f"{x:+.2f}%")
-        show.columns = ["Detector", "Closed alerts", "Wins", "Losses", "Neutral", "Decisive win rate", "Avg return", "Median return"]
-        st.dataframe(show, use_container_width=True, hide_index=True)
-        chart = perf_all.sort_values("avg_return", ascending=True)
-        fig = px.bar(chart, x="avg_return", y="detector", orientation="h",
-                     text=chart["avg_return"].map(lambda x: f"{x:+.2f}%"),
-                     color="avg_return", color_continuous_scale=["#ff5b63", "#315b7a", "#39e75f"],
-                     labels={"avg_return": "Average final return", "detector": ""})
-        fig.update_layout(template="plotly_dark", height=max(220, 65 * len(chart)),
-                          margin=dict(l=8, r=12, t=8, b=8), paper_bgcolor="rgba(0,0,0,0)",
-                          plot_bgcolor="rgba(0,0,0,0)", coloraxis_showscale=False,
-                          font=dict(color="#edf5ff"))
-        fig.update_traces(textposition="outside", cliponaxis=False)
-        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-    else:
-        st.info("No closed tracked-alert returns are available yet. Scanner skips and diagnostics are excluded from detector performance.")
-
-if active_page == "Coin intelligence":
-    # 4. Coin intelligence
-    st.header("Coin intelligence")
-    coin_source = valid.copy() if not valid.empty and "symbol" in valid else pd.DataFrame()
-    if not coin_source.empty:
-        coin_source["final_percent"] = pd.to_numeric(coin_source["final_percent"], errors="coerce")
-        coin_source = coin_source.dropna(subset=["symbol", "final_percent"])
-        coin_rank = coin_source.groupby("symbol").agg(
-            alerts=("final_percent", "size"),
-            avg_return=("final_percent", "mean"),
-            median_return=("final_percent", "median"),
-            wins=("final_percent", lambda x: int((x >= 1.0).sum())),
-            losses=("final_percent", lambda x: int((x <= -0.5).sum())),
-            neutral=("final_percent", lambda x: int(((x > -0.5) & (x < 1.0)).sum())),
-        ).reset_index()
-        decisive_by_coin = coin_rank["wins"] + coin_rank["losses"]
-        coin_rank["win_rate"] = (coin_rank["wins"] / decisive_by_coin.replace(0, pd.NA) * 100)
-        coin_rank = coin_rank.sort_values(["avg_return", "alerts"], ascending=[False, False])
-        display = coin_rank.rename(columns={
-            "symbol": "Coin", "alerts": "Alerts", "wins": "Wins", "losses": "Losses",
-            "neutral": "Neutral", "win_rate": "Decisive win rate",
-            "avg_return": "Average return", "median_return": "Median return"
-        }).copy()
-        display["Decisive win rate"] = display["Decisive win rate"].map(lambda x: f"{x:.1f}%" if pd.notna(x) else "—")
-        display["Average return"] = display["Average return"].map(lambda x: f"{x:+.2f}%")
-        display["Median return"] = display["Median return"].map(lambda x: f"{x:+.2f}%")
-        st.dataframe(display, use_container_width=True, hide_index=True)
-        st.caption("Closed tracked alerts only. Sample size is shown for every coin; small samples should not be treated as reliable rankings.")
-    else:
-        st.info("Coin rankings will appear when closed tracked-alert records include symbol and final return.")
-
-if active_page == "Signal quality":
-    # 5. Signal quality — use the dedicated outcome stream, keeping it separate from alert_record.
-    st.header("Signal quality")
-    latest_eval = latest_outcomes(outcomes)
-    if not latest_eval.empty:
-        for col in ["original_volume_5m", "original_rsi_15m", "original_score", "pnl_percent", "mfe_percent", "mae_percent"]:
-            if col in latest_eval:
-                latest_eval[col] = pd.to_numeric(latest_eval[col], errors="coerce")
-        counts = outcome_counts(latest_eval)
-        metric_row([
-            ("Evaluated alert IDs", f'{counts["alerts"]:,}'),
-            ("Wins", f'{counts["wins"]:,}'),
-            ("Losses", f'{counts["losses"]:,}'),
-            ("Neutral", f'{counts["neutral"]:,}'),
-            ("Decisive win rate", f'{counts["decisive_rate"]:.1f}%' if pd.notna(counts["decisive_rate"]) else "—"),
+        rdf = pd.DataFrame([(d, et, stg or "—", rsn or "—", c) for (d, et, stg, rsn), c in rc.items()],
+                           columns=["Day", "Event", "Stage", "Reason", "Count"])
+        total = int(rdf["Count"].sum())
+        kpis_html([
+            ("⛔", "Rejections + skips", f"{total:,}", "red"),
+            ("▤", "Distinct reasons", f"{rdf['Reason'].nunique():,}", "cyan"),
+            ("◉", "Alerts fired", f"{n_alerts:,}", "green"),
         ])
-        quality_cols = [c for c in ["original_score", "original_volume_5m", "original_rsi_15m", "pnl_percent", "mfe_percent", "mae_percent"] if c in latest_eval]
-        if quality_cols:
-            display_cols = [c for c in ["symbol", "result"] + quality_cols if c in latest_eval]
-            quality_view = latest_eval[display_cols].copy()
-            quality_view = quality_view.rename(columns={
-                "symbol": "Coin", "result": "Outcome", "original_score": "Original score",
-                "original_volume_5m": "5m volume ratio", "original_rsi_15m": "15m RSI",
-                "pnl_percent": "P&L", "mfe_percent": "Max favourable move", "mae_percent": "Max adverse move"
-            })
-            sort_col = "P&L" if "P&L" in quality_view.columns else None
-            if sort_col:
-                quality_view = quality_view.sort_values(sort_col, ascending=False, na_position="last")
-            st.dataframe(quality_view, use_container_width=True, hide_index=True)
-        st.caption("Latest evaluation per alert ID. Outcome records are analyzed separately and are not merged with detector alert records.")
-    else:
-        st.info("No usable alert_outcome records with alert IDs are present in the archive yet.")
+        top = rdf.groupby("Reason")["Count"].sum().sort_values(ascending=False)
+        top_df = top.head(10).reset_index()
+        top_df["Share"] = (top_df["Count"] / total * 100).round(1)
+        fig = px.bar(top_df.iloc[::-1], x="Count", y="Reason", orientation="h", text="Share")
+        fig.update_traces(marker_color="#ff5b63", texttemplate="%{text}%")
+        st.markdown("### Top reasons")
+        st.plotly_chart(style_fig(fig, 360), use_container_width=True)
+        if scope_day is None and rdf["Day"].nunique() > 1:
+            keep = list(top.head(6).index)
+            per_day = rdf[rdf["Reason"].isin(keep)].groupby(["Day", "Reason"])["Count"].sum().reset_index()
+            fig = px.bar(per_day, x="Day", y="Count", color="Reason", barmode="stack")
+            st.markdown("### Reasons day by day")
+            st.plotly_chart(style_fig(fig, 320), use_container_width=True)
+        with st.expander("Full table (event · stage · reason)"):
+            full = rdf.groupby(["Event", "Stage", "Reason"])["Count"].sum().reset_index().sort_values("Count", ascending=False)
+            st.dataframe(full, use_container_width=True, hide_index=True)
+    st.caption("Skip and rejection events are counted while each file is read; their individual rows are not kept, which keeps the dashboard fast.")
 
-if active_page == "Logs & diagnostics":
-    # 6. Latest R2 log — explicit latest file metadata and useful activity, not raw telemetry.
-    st.header("Latest log file")
-    if latest_name:
-        st.markdown(f"**Newest file currently present in Cloudflare R2:** {latest_name}")
-        if pd.notna(latest_time):
-            archive_age_hours = (pd.Timestamp.now(tz="UTC") - latest_time).total_seconds() / 3600
-            if archive_age_hours > 12:
-                st.error(f"R2 ARCHIVE IS STALE · Newest archived event is {archive_age_hours:.1f} hours old. This is not proof that Pingr is currently logging or syncing.")
-            else:
-                st.success(f"R2 freshness: newest event is {archive_age_hours:.1f} hours old.")
-        _lc = {}
-        for (_d, _et), _c in latest_summary["counts"].items():
-            _lc[_et] = _lc.get(_et, 0) + _c
-        _size_kb = latest_summary["size"] / 1024
-        metric_row([
-            ("Records in latest file", f"{latest_summary['lines']:,}"),
-            ("Snapshot rows kept", f"{len(latest_summary['snaps']):,}"),
-            ("Latest event time", latest_time_pak),
-            ("Compressed size", f"{_size_kb:.1f} KB"),
-        ])
-        if _lc:
-            st.caption("Event mix: " + " · ".join(f"{k}: {v:,}" for k, v in sorted(_lc.items(), key=lambda kv: -kv[1])[:6]))
-        _lr = {}
-        for (_d, _et, _stg, _rsn), _c in latest_summary["reasons"].items():
-            _lr[_rsn] = _lr.get(_rsn, 0) + _c
-        if _lr:
-            st.caption("Most common gate/skip reasons: " + " · ".join(f"{k} ({v:,})" for k, v in sorted(_lr.items(), key=lambda kv: -kv[1])[:5]))
-        _rare = pd.DataFrame([r for _d, r in latest_summary["records"]])
-        if not _rare.empty:
-            _cols = [c for c in ["timestamp", "symbol", "event_type", "alert_type", "signal_score", "final_percent"] if c in _rare]
-            if _cols:
-                st.dataframe(_rare[_cols].tail(12).iloc[::-1], use_container_width=True, hide_index=True)
-        else:
-            st.info("The newest file contains telemetry only (no alert events).")
+# =========================================================================
+elif active_page == "Alerts":
+    page_head("04 / ALERTS", "Every alert", f"{scope_label} · newest first.")
+    if not n_alerts:
+        st.info("No alerts in this view yet.")
     else:
-        st.info("No archive log file is available.")
+        f1, f2 = st.columns(2)
+        det_opts = ["All detectors"] + sorted(alerts_x["detector"].dropna().astype(str).unique().tolist()) if "detector" in alerts_x else ["All detectors"]
+        with f1:
+            det = st.selectbox("Detector", det_opts, key="pingr_alert_detector")
+        with f2:
+            res = st.selectbox("Result", ["All results", "Win", "Loss", "Neutral", "Open"], key="pingr_alert_result")
+        view = alerts_x
+        if det != "All detectors" and "detector" in view:
+            view = view[view["detector"].astype(str) == det]
+        if res != "All results":
+            view = view[view["Result"] == res]
+        view = view.sort_values("Time (PKT)", ascending=False, na_position="last")
+        cols = [c for c in ["Time (PKT)", "symbol", "detector", "signal_score", "final_percent", "peak_percent", "worst_percent", "Result", "exit_reason"] if c in view.columns]
+        show = view[cols].rename(columns={"symbol": "Coin", "detector": "Detector", "signal_score": "Score", "final_percent": "Final %", "peak_percent": "Peak %", "worst_percent": "Worst %", "exit_reason": "Exit"})
+        if "Time (PKT)" in show:
+            show["Time (PKT)"] = show["Time (PKT)"].dt.strftime("%d %b %H:%M")
+        st.caption(f"{len(show):,} alerts")
+        st.dataframe(show.head(300), use_container_width=True, hide_index=True)
+        if len(show) > 300:
+            st.caption("Showing the newest 300.")
 
-    # Recent actual alerts, capped to 20 rows.
-    st.header("Recent alerts")
-    if not alerts.empty:
-        recent = alerts.sort_values("_ts", ascending=False, na_position="last").head(20).copy()
-        cols = [c for c in ["timestamp", "symbol", "detector", "alert_type", "signal_score", "final_percent", "peak_percent", "worst_percent", "exit_reason"] if c in recent]
-        if cols:
-            st.dataframe(recent[cols], use_container_width=True, hide_index=True)
-        else:
-            st.info("Alert records exist, but do not contain the expected display fields.")
-    else:
-        st.info("No alert_record events are present in the loaded archive.")
-
-    # Keep raw detail available only when deliberately requested.
-    with st.expander("Advanced diagnostics · raw data and exports"):
-        st.caption("Open only when investigating a specific issue. This section is intentionally hidden by default.")
-        ev_tot_all = {}
-        for (_d, _et), _c in scope["event_counts"].items():
-            ev_tot_all[_et] = ev_tot_all.get(_et, 0) + _c
-        st.write(f"Archive files loaded: {archive_status['loaded']:,} · Read errors: {len(archive_status['errors']):,} · Parse errors: {len(errors):,}")
-        if errors:
-            st.dataframe(pd.DataFrame(errors).head(100), use_container_width=True, hide_index=True)
-        ec = pd.DataFrame(sorted(ev_tot_all.items(), key=lambda kv: -kv[1]), columns=["Event type", "Records"])
-        st.dataframe(ec, use_container_width=True, hide_index=True)
-        st.write(f"Duplicates removed: {duplicate_count:,} · Lines unreadable: {scope['bad']:,}")
-        _exp = pd.DataFrame(scope["records"])
-        st.download_button("Download alert/outcome/rare-event records (CSV)",
-                           _exp.to_csv(index=False).encode("utf-8"), "pingr_records.csv", "text/csv")
-        jsonl_out = "\n".join(json.dumps(r, default=str) for r in scope["records"])
-        st.download_button("Download deduplicated records (JSONL)", jsonl_out, "pingr_deduplicated.jsonl", "application/json")
+# =========================================================================
+else:
+    page_head("05 / LOGS", "Data health", "Is the archive fresh, and what was loaded.")
+    if pd.notna(latest_time):
+        age_h = (pd.Timestamp.now(tz="UTC") - latest_time).total_seconds() / 3600
+        (st.error if age_h > 12 else st.success)(f"Newest event is {age_h:.1f} hours old ({latest_time_pak}).")
+    ls = latest_summary
+    kpis_html([
+        ("▤", "Files loaded", f"{loaded_count}/{len(scope_items)}", "cyan"),
+        ("≣", "Lines in latest file", f"{ls['lines']:,}", "cyan"),
+        ("◈", "Duplicates removed", f"{duplicate_count:,}", "cyan"),
+        ("⚠", "Unreadable lines", f"{scope['bad']:,}", "red" if scope["bad"] else "green"),
+        ("✖", "Failed files", f"{len(errors):,}", "red" if errors else "green"),
+    ])
+    st.markdown("### Loaded files")
+    frows = [{"File": s["name"], "Size (KB)": round(s["size"] / 1024, 1), "Lines": s["lines"],
+              "Snapshots kept": len(s["snaps"]),
+              "From (PKT)": s["first"].astimezone(pdata.PKT).strftime("%d %b %H:%M") if s["first"] else "—",
+              "To (PKT)": s["last"].astimezone(pdata.PKT).strftime("%d %b %H:%M") if s["last"] else "—"}
+             for s in sorted(scope_summaries, key=lambda s: s["stamp"] or datetime.min.replace(tzinfo=ZoneInfo("UTC")), reverse=True)]
+    st.dataframe(pd.DataFrame(frows), use_container_width=True, hide_index=True)
+    if errors:
+        st.warning("Files that could not be read after 3 tries:")
+        st.dataframe(pd.DataFrame(errors), use_container_width=True, hide_index=True)
+    lr = (archive_status.get("last_sync") or {})
+    if lr:
+        st.caption(f"GitHub sync worker: {lr.get('status', '?')} · last run {lr.get('completedAt', '?')}")
+    with st.expander("Exports"):
+        st.download_button("Alerts, outcomes and rare events (CSV)", pd.DataFrame(scope["records"]).to_csv(index=False).encode("utf-8"), "pingr_records.csv", "text/csv")
 
 st.divider()
 st.caption("PINGR ANALYTICS · Read-only analytics · R2 archive and Pingr engine are not modified by this dashboard.")

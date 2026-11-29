@@ -17,6 +17,7 @@ timestamp, not by the UTC folder name.
 from __future__ import annotations
 
 import hashlib
+import numbers
 import json
 import re
 import threading
@@ -373,7 +374,7 @@ def _gate_regime(snap: pd.DataFrame) -> str:
             continue
         m = s.mode().iloc[0]
         label = c.split("configured_gates.")[-1]
-        parts.append(f"{label}={m:g}" if isinstance(m, (int, float)) else f"{label}={m}")
+        parts.append(f"{label}={float(m):g}" if isinstance(m, numbers.Real) and not isinstance(m, bool) else f"{label}={m}")
     return ", ".join(parts)[:80] or "—"
 
 
