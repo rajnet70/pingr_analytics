@@ -764,6 +764,27 @@ if not alerts_x.empty:
     alerts_x.loc[_f >= pdata.WIN_PCT, "Result"] = "Win"
     alerts_x.loc[_f <= pdata.LOSS_PCT, "Result"] = "Loss"
     alerts_x["Time (PKT)"] = to_pkt(alerts_x["timestamp"]) if "timestamp" in alerts_x else pd.NaT
+if not alerts_x.empty:
+    alerts_x["Score"] = pd.to_numeric(alerts_x["signal_score"], errors="coerce") if "signal_score" in alerts_x else float("nan")
+    _liq_cols = [c for c in ["original_quote_volume_24h", "diagnostic.volume_24h_quote_usdt", "volume_24h_quote_usdt",
+                             "original_turnover_24h", "original_liquidity_usd"] if c in alerts_x.columns]
+    alerts_x["Liquidity"] = float("nan")
+    for _c in _liq_cols:
+        alerts_x["Liquidity"] = alerts_x["Liquidity"].combine_first(pd.to_numeric(alerts_x[_c], errors="coerce"))
+    # Fill gaps from the nearest market snapshot (same coin, within 3 minutes).
+    _lc = "diagnostic.volume_24h_quote_usdt"
+    if alerts_x["Liquidity"].isna().any() and not snap_df.empty and _lc in snap_df.columns and "symbol" in alerts_x:
+        _ms = snap_df[snap_df[pdata.stage_col(snap_df)].astype(str).eq(pdata.MARKET_STAGE)] if pdata.stage_col(snap_df) else snap_df
+        _ms = _ms[["symbol", "_ts", _lc]].dropna().sort_values("_ts")
+        _al = alerts_x[["symbol", "_ts"]].copy()
+        _al["_ts"] = pd.to_datetime(_al["_ts"], utc=True, errors="coerce")
+        _al["_i"] = _al.index
+        _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
+        if not _ms.empty and not _al.empty:
+            _ms["_ts"] = pd.to_datetime(_ms["_ts"], utc=True)
+            _m = pd.merge_asof(_al, _ms, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=180), direction="nearest")
+            _fill = _m.set_index("_i")[_lc]
+            alerts_x["Liquidity"] = alerts_x["Liquidity"].fillna(_fill.reindex(alerts_x.index))
 n_alerts = len(alerts_x)
 wins = int((alerts_x["Result"] == "Win").sum()) if n_alerts else 0
 losses = int((alerts_x["Result"] == "Loss").sum()) if n_alerts else 0
@@ -831,8 +852,11 @@ if active_page == "Overview":
         by_sym = alerts_x.groupby("symbol").agg(Alerts=("symbol", "size"),
             Wins=("Result", lambda r: int((r == "Win").sum())),
             Losses=("Result", lambda r: int((r == "Loss").sum())),
-            Median_move=("final_percent", "median")).reset_index()
+            Median_move=("final_percent", "median"),
+            Avg_score=("Score", "mean"), Liq=("Liquidity", "median")).reset_index()
         by_sym["Median move"] = by_sym.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+        by_sym["Score"] = by_sym.pop("Avg_score").map(lambda v: f"{v:.1f}" if pd.notna(v) else "—")
+        by_sym["Liquidity"] = by_sym.pop("Liq").map(lambda v: fmt_value(v, "volume"))
         left, right = st.columns(2)
         with left:
             st.caption("Most alerts")
@@ -918,16 +942,48 @@ elif active_page == "Patterns":
     if not market_snap.empty:
         st.caption(f"Baseline: {len(market_snap):,} snapshots · {int(market_snap['symbol'].nunique()) if 'symbol' in market_snap else 0} coins · gates {pdata._gate_regime(market_snap)}")
 
-    if not eval_df.empty and "original_score" in eval_df.columns:
-        st.markdown("### Results by signal score")
-        sc = eval_df.assign(score=pd.to_numeric(eval_df["original_score"], errors="coerce")).dropna(subset=["score"])
-        if not sc.empty:
-            sc["Score band"] = pd.cut(sc["score"], [-1, 8, 10, 12, 16, 99], labels=["≤8", "9–10", "11–12", "13–16", "17+"]).astype(str)
-            band = sc.groupby(["Score band", "result"]).size().reset_index(name="Alerts")
-            fig = px.bar(band, x="Score band", y="Alerts", color="result", barmode="stack",
-                         category_orders={"Score band": ["≤8", "9–10", "11–12", "13–16", "17+"]},
-                         color_discrete_map={"win": "#39e75f", "loss": "#ff5b63", "neutral": "#5d7a90"})
-            st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+    st.markdown("### Results by signal score and liquidity")
+    st.caption("Win = final move ≥ +1%, loss ≤ −0.5%. Counts, not percentages, so you can see how many alerts sit in each band.")
+    band_src = alerts_x[alerts_x["Result"].isin(["Win", "Loss", "Neutral"])] if n_alerts else pd.DataFrame()
+    cmap = {"Win": "#39e75f", "Loss": "#ff5b63", "Neutral": "#5d7a90"}
+    cs, cl = st.columns(2)
+    with cs:
+        sc = band_src.dropna(subset=["Score"]) if not band_src.empty else pd.DataFrame()
+        if sc.empty:
+            st.info("No scores recorded for the finished alerts yet.")
+        else:
+            order = ["≤8", "9–10", "11–12", "13–16", "17+"]
+            sc = sc.assign(Band=pd.cut(sc["Score"], [-1, 8, 10, 12, 16, 999], labels=order).astype(str))
+            g = sc.groupby(["Band", "Result"]).size().reset_index(name="Alerts")
+            fig = px.bar(g, x="Band", y="Alerts", color="Result", barmode="stack", category_orders={"Band": order}, color_discrete_map=cmap)
+            st.markdown("**By signal score**")
+            st.plotly_chart(style_fig(fig, 280), use_container_width=True)
+    with cl:
+        lq = band_src.dropna(subset=["Liquidity"]) if not band_src.empty else pd.DataFrame()
+        if lq.empty:
+            st.info("No liquidity values available for the finished alerts yet.")
+        else:
+            order = ["<50M", "50–100M", "100–250M", "250M–1B", "1B+"]
+            lq = lq.assign(Band=pd.cut(lq["Liquidity"], [0, 5e7, 1e8, 2.5e8, 1e9, 1e15], labels=order).astype(str))
+            g = lq.groupby(["Band", "Result"]).size().reset_index(name="Alerts")
+            fig = px.bar(g, x="Band", y="Alerts", color="Result", barmode="stack", category_orders={"Band": order}, color_discrete_map=cmap)
+            st.markdown("**By 24h liquidity (USDT)**")
+            st.plotly_chart(style_fig(fig, 280), use_container_width=True)
+    if not band_src.empty:
+        def _band_table(col, bins, labels):
+            t = band_src.dropna(subset=[col]).copy()
+            t["Band"] = pd.cut(t[col], bins, labels=labels).astype(str)
+            out = t.groupby("Band").agg(Alerts=("Result", "size"), Wins=("Result", lambda r: int((r == "Win").sum())),
+                                        Losses=("Result", lambda r: int((r == "Loss").sum())),
+                                        Median_move=("final_percent", "median")).reindex(labels).dropna(how="all").reset_index()
+            out["Win rate"] = (out["Wins"] / (out["Wins"] + out["Losses"]).replace(0, pd.NA) * 100).map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+            out["Median move"] = out.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
+            return out
+        with st.expander("Band tables (win rate and median move)"):
+            st.caption("Score")
+            st.dataframe(_band_table("Score", [-1, 8, 10, 12, 16, 999], ["≤8", "9–10", "11–12", "13–16", "17+"]), use_container_width=True, hide_index=True)
+            st.caption("24h liquidity")
+            st.dataframe(_band_table("Liquidity", [0, 5e7, 1e8, 2.5e8, 1e9, 1e15], ["<50M", "50–100M", "100–250M", "250M–1B", "1B+"]), use_container_width=True, hide_index=True)
 
 # =========================================================================
 elif active_page == "Scanner":
@@ -980,8 +1036,10 @@ elif active_page == "Alerts":
         if res != "All results":
             view = view[view["Result"] == res]
         view = view.sort_values("Time (PKT)", ascending=False, na_position="last")
-        cols = [c for c in ["Time (PKT)", "symbol", "detector", "signal_score", "final_percent", "peak_percent", "worst_percent", "Result", "exit_reason"] if c in view.columns]
-        show = view[cols].rename(columns={"symbol": "Coin", "detector": "Detector", "signal_score": "Score", "final_percent": "Final %", "peak_percent": "Peak %", "worst_percent": "Worst %", "exit_reason": "Exit"})
+        cols = [c for c in ["Time (PKT)", "symbol", "detector", "Score", "Liquidity", "final_percent", "peak_percent", "worst_percent", "Result", "exit_reason"] if c in view.columns]
+        show = view[cols].rename(columns={"symbol": "Coin", "detector": "Detector", "final_percent": "Final %", "peak_percent": "Peak %", "worst_percent": "Worst %", "exit_reason": "Exit"})
+        if "Liquidity" in show:
+            show["Liquidity"] = show["Liquidity"].map(lambda v: fmt_value(v, "volume"))
         if "Time (PKT)" in show:
             show["Time (PKT)"] = show["Time (PKT)"].dt.strftime("%d %b %H:%M")
         st.caption(f"{len(show):,} alerts")
