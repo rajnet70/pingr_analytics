@@ -694,8 +694,14 @@ snap_df = scope["snapshots"]
 
 rec_df, alerts, outcomes, generic_rec = prepare(scope["records"])
 for _frame in (rec_df, alerts, outcomes, generic_rec):
-    if not _frame.empty and "timestamp" in _frame.columns:
-        _frame["_ts"] = pd.to_datetime(_frame["timestamp"], errors="coerce", utc=True)
+    if not _frame.empty:
+        # alert_record rows carry alert_time (not timestamp); use whichever exists.
+        _t = (pd.to_datetime(_frame["timestamp"], errors="coerce", utc=True)
+              if "timestamp" in _frame.columns else pd.Series(pd.NaT, index=_frame.index, dtype="datetime64[ns, UTC]"))
+        for _alt in ("alert_time", "evaluated_at", "time", "ts"):
+            if _alt in _frame.columns:
+                _t = _t.fillna(pd.to_datetime(_frame[_alt], errors="coerce", utc=True))
+        _frame["_ts"] = _t
 _parts = [f for f in (rec_df, snap_df) if f is not None and not f.empty]
 combined = pd.concat(_parts, ignore_index=True, sort=False) if _parts else pd.DataFrame()
 _gparts = [f for f in (generic_rec, snap_df) if f is not None and not f.empty]
@@ -764,6 +770,10 @@ def to_pkt(series):
     return pd.to_datetime(series, errors="coerce", utc=True).dt.tz_convert("Asia/Karachi")
 
 # ------------------------------------------------------------- prepared data
+def _utc_ns(series):
+    """Same datetime precision on both sides (pandas refuses to merge s/us/ns mismatches)."""
+    return pd.to_datetime(series, utc=True, errors="coerce").astype("datetime64[ns, UTC]")
+
 alerts_x = alerts.copy() if not alerts.empty else pd.DataFrame()
 if not alerts_x.empty and not outcomes.empty:
     # Alert records don't carry liquidity; their outcome records do (original_*).
@@ -779,7 +789,7 @@ if not alerts_x.empty:
     alerts_x.loc[_f.notna(), "Result"] = "Neutral"
     alerts_x.loc[_f >= pdata.WIN_PCT, "Result"] = "Win"
     alerts_x.loc[_f <= pdata.LOSS_PCT, "Result"] = "Loss"
-    alerts_x["Time (PKT)"] = to_pkt(alerts_x["timestamp"]) if "timestamp" in alerts_x else pd.NaT
+    alerts_x["Time (PKT)"] = to_pkt(alerts_x["_ts"]) if "_ts" in alerts_x else pd.NaT
 if not alerts_x.empty:
     alerts_x["Score"] = pd.to_numeric(alerts_x["signal_score"], errors="coerce") if "signal_score" in alerts_x else float("nan")
     if "original_score" in alerts_x:
@@ -795,11 +805,11 @@ if not alerts_x.empty:
         _ms = snap_df[snap_df[pdata.stage_col(snap_df)].astype(str).eq(pdata.MARKET_STAGE)] if pdata.stage_col(snap_df) else snap_df
         _ms = _ms[["symbol", "_ts", _lc]].dropna().sort_values("_ts")
         _al = alerts_x[["symbol", "_ts"]].copy()
-        _al["_ts"] = pd.to_datetime(_al["_ts"], utc=True, errors="coerce")
+        _al["_ts"] = _utc_ns(_al["_ts"])
         _al["_i"] = _al.index
         _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
         if not _ms.empty and not _al.empty:
-            _ms["_ts"] = pd.to_datetime(_ms["_ts"], utc=True)
+            _ms["_ts"] = _utc_ns(_ms["_ts"])
             _m = pd.merge_asof(_al, _ms, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=900), direction="backward")
             _fill = _m.set_index("_i")[_lc]
             alerts_x["Liquidity"] = alerts_x["Liquidity"].fillna(_fill.reindex(alerts_x.index))
@@ -812,11 +822,11 @@ if not alerts_x.empty:
         _ind = snap_df[snap_df[_sc].astype(str).eq(pdata.INDICATOR_STAGE)]
         _ind = _ind[["symbol", "_ts", _hc]].dropna(subset=[_hc]).sort_values("_ts")
         _al = alerts_x[["symbol", "_ts"]].copy()
-        _al["_ts"] = pd.to_datetime(_al["_ts"], utc=True, errors="coerce")
+        _al["_ts"] = _utc_ns(_al["_ts"])
         _al["_i"] = _al.index
         _al = _al.dropna(subset=["_ts"]).sort_values("_ts")
         if not _ind.empty and not _al.empty:
-            _ind["_ts"] = pd.to_datetime(_ind["_ts"], utc=True)
+            _ind["_ts"] = _utc_ns(_ind["_ts"])
             _m = pd.merge_asof(_al, _ind, on="_ts", by="symbol", tolerance=pd.Timedelta(seconds=900), direction="backward")
             alerts_x["Heat"] = _m.set_index("_i")[_hc].reindex(alerts_x.index)
 n_alerts = len(alerts_x)
