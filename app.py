@@ -642,6 +642,12 @@ if not items_all:
 days_available = pdata.available_days(items_all)
 ALL_DAYS = "All days · accumulated"
 scope_options = [d.isoformat() for d in reversed(days_available)] + [ALL_DAYS]
+# Tuning is most useful on the full history, so opening it switches the view to
+# "All days" (once per visit; you can still pick a single day afterwards).
+_nav_now = st.session_state.get("pingr_nav_v2")
+if _nav_now == "Tuning" and st.session_state.get("_prev_nav") != "Tuning":
+    st.session_state["pingr_scope"] = ALL_DAYS
+st.session_state["_prev_nav"] = _nav_now
 scope_col, scope_info_col = st.columns([2, 5])
 with scope_col:
     scope_choice = st.selectbox(
