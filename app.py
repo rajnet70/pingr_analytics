@@ -12,7 +12,10 @@ import base64
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from streamlit_autorefresh import st_autorefresh
+import importlib
 import pingr_data as pdata
+importlib.reload(pdata)   # Streamlit Cloud can keep an old copy of this module across deploys
+STORE_VERSION = "2026-11-29-v4"   # bump when the summary format changes so old cached files are re-read
 
 st.set_page_config(page_title="Pingr Analytics", page_icon="📊", layout="wide")
 
@@ -199,7 +202,7 @@ def load_archive():
     }
 
 @st.cache_resource
-def get_store():
+def get_store(version=STORE_VERSION):
     """One summary per closed archive file, kept for the life of the app process."""
     store = pdata.SummaryStore()
     store.scope_cache = {}
@@ -220,7 +223,7 @@ control_left, control_right = st.columns([1, 5])
 with control_left:
     if st.button("↻  Refresh archive", use_container_width=True):
         st.cache_data.clear()
-        _store = get_store()
+        _store = get_store(STORE_VERSION)
         _store.attempts.clear()       # give previously failed files another chance
         _store.failures.clear()
         _store.scope_cache.clear()
@@ -631,7 +634,7 @@ if not archive_objects:
     st.stop()
 
 # ---- Scope: one Pakistan day, or every day accumulated -------------------------
-store = get_store()
+store = get_store(STORE_VERSION)
 items_all = pdata.build_items(archive_objects)
 if not items_all:
     st.warning("No archive files from 27 Nov 2026 (Pakistan time) onwards were found yet.")
