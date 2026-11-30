@@ -1078,10 +1078,14 @@ if active_page == "Overview":
             Wins=("Result", lambda r: int((r == "Win").sum())),
             Losses=("Result", lambda r: int((r == "Loss").sum())),
             Median_move=("final_percent", "median"),
-            Avg_score=("Score", "mean"), Liq=("Liquidity", "median")).reset_index()
+            Avg_score=("Score", "mean"), Liq=("Liquidity", "median"),
+            Type=(("detector" if "detector" in alerts_x.columns else "symbol"),
+                  lambda s: ", ".join(sorted(set(s.dropna().astype(str)))) if "detector" in alerts_x.columns else "—")).reset_index()
         by_sym["Median move"] = by_sym.pop("Median_move").map(lambda v: f"{v:+.2f}%" if pd.notna(v) else "—")
-        by_sym["Score"] = by_sym.pop("Avg_score").map(lambda v: f"{v:.1f}" if pd.notna(v) else "—")
+        by_sym["Score"] = by_sym.pop("Avg_score").map(lambda v: f"{v:.1f}" if pd.notna(v) else "not scored")
         by_sym["Liquidity"] = by_sym.pop("Liq").map(lambda v: fmt_value(v, "volume"))
+        by_sym = by_sym[["symbol", "Type", "Alerts", "Wins", "Losses", "Median move", "Score", "Liquidity"]]
+        st.caption("Score is only worked out for Momentum alerts. Setup alerts (Bounce, Pullback, Early Move, Breakout) are not scored.")
         left, right = st.columns(2)
         with left:
             st.caption("Most alerts")
