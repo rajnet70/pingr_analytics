@@ -68,7 +68,7 @@
   "volume_filter_refresh_minutes": 5,
   "log_archive_interval_seconds": 7200,
   "_favorite_pairs_count": 312,
-  "_source": "Live scanner config.json at commit 219b63c (volume_spike_threshold 1.5 since 2026-11-29); scanner code Build 4.4.2 at f583b05.",
+  "_source": "Live scanner config.json at commit 4ac7c2d (volume_spike_threshold 1.5 since 2026-11-29; BTC gate on since 2026-11-30 12:07 UTC); scanner code Build 4.4.3 (gate code c7bd903).",
   "btc_gate_enabled": true,
   "btc_gate_min_btc_1h": 0.0,
   "btc_gate_taker_exempt": 0.54
