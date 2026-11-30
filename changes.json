@@ -13,5 +13,10 @@
     "date": "2026-11-29T13:25:00Z",
     "title": "Build 4.4.2: evidence logging added (no behaviour change)",
     "detail": "Scanner commit f583b05. Price in snapshots; log-only shadow MACD (5m/15m/1h) in separate fields, MACD still off; liquidity near-floor excluded coins logged; alert records carry rsi_5m, 5m/15m move and volume, volume_24h, shadow_macd. Alerts should be unchanged apart from the earlier volume 1.5 change."
+  },
+  {
+    "date": "2026-11-30T12:07:00Z",
+    "title": "Build 4.4.3: Bitcoin gate with buyer-pressure exemption (Momentum + Pullback)",
+    "detail": "Scanner commit 4ac7c2d (gate code c7bd903). Blocks a Momentum or Pullback alert when BTC 1h change <= 0.0 and the coin's taker buy ratio <= 0.54; Bounce, Early Move and reversal alerts untouched; missing data lets the alert through. Evidence (26-30 Nov, 201 alerts): BTC up won 45% decisive vs 18% when flat/down; rule would keep 126 alerts at 45% and drop 75 at 12%. Blocks are logged as scanner_gate_rejection stage btc_gate; sent alerts carry a btc_gate field. Judge on the first 50 alerts after deploy using the dashboard's decisive win rate (thresholds to be agreed with Ali). Rollback: point branch back to f583b05 or set btc_gate_enabled false."
   }
 ]
