@@ -83,5 +83,9 @@
   "missed_mover_24h_pct": 10,
   "log_projected_spike": true,
   "projected_spike_min_elapsed_seconds": 60,
-  "projected_spike_max_per_hour": 30
+  "projected_spike_max_per_hour": 30,
+  "hot_recheck_enabled": true,
+  "hot_recheck_min_24h_change": 15.0,
+  "hot_recheck_max_coins": 8,
+  "hot_recheck_interval_seconds": 30
 }

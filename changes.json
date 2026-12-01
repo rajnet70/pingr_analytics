@@ -33,5 +33,10 @@
     "date": "2026-12-01T15:01:00Z",
     "title": "Bitcoin gate loosened: block only when BTC 1h <= -0.10 (was 0.0)",
     "detail": "Config only (scanner commit 0a05fac). btc_gate_min_btc_1h 0.0 -> -0.10; the gate still needs taker buy ratio <= 0.54 to block, and only affects Momentum and Pullback. Reason: the shadow table showed many blocked signals went on to win and Ali felt things were too tight. Keep-or-undo test: take the alerts that passed only because BTC 1h was between -0.10 and 0.0 (alert records' btc_gate field says why they passed), about 15 of them. Win rate below 25% = undo to 0.0; above 33% = keep; in between = extend the test. Rollback: set btc_gate_min_btc_1h back to 0.0. Also fixed two stale unit tests (no behaviour change)."
+  },
+  {
+    "date": "2026-12-01T17:07:00Z",
+    "title": "Build 4.4.6: fast re-check of hot coins (new background loop)",
+    "detail": "Scanner commit 18d070f. A separate loop re-runs the unchanged detectors on up to 8 coins that are up 15%+ in 24h, every ~30s cycle (about 1-2 minutes per coin), instead of once per ~11 minute full scan. No alert rule, gate or cooldown changed. Why: 1 Dec evening pumps (TRUMP, WLFI, RIVER, AGT) were caught only by shadow tests or skipped between looks; a TRUMP projected-spike shadow would have made +6.7% at 5m and +14% at 30m. Judge from 17:10 UTC: time from move start to alert, and win rate of alerts on hot coins versus before. Watch API errors (HTTP 429) since calls roughly double. Rollback: hot_recheck_enabled false (config only) or return to commit 0a05fac. Config: hot_recheck_enabled true, hot_recheck_min_24h_change 15, hot_recheck_max_coins 8, hot_recheck_interval_seconds 30."
   }
 ]
