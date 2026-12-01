@@ -1065,10 +1065,16 @@ def log_gaps(summaries, min_minutes: float = 3.0) -> pd.DataFrame:
 
 
 # ------------------------------------------------------- gate and shadow helpers
-def _shadow_rows(generic_rec: pd.DataFrame) -> pd.DataFrame:
+def _shadow_rows(generic_rec: pd.DataFrame, source: str = "btc_gate") -> pd.DataFrame:
+    """Shadow outcomes for one source. Build 4.4.4 rows carry shadow_blocked_by=btc_gate;
+    Build 4.4.5 adds steady_climber. Rows without the field are Bitcoin-gate rows."""
     if generic_rec is None or generic_rec.empty or "event_type" not in generic_rec.columns:
         return pd.DataFrame()
     s = generic_rec[generic_rec["event_type"].eq("shadow_outcome")].copy()
+    if s.empty:
+        return s
+    by = s["shadow_blocked_by"].fillna("btc_gate").astype(str) if "shadow_blocked_by" in s.columns else pd.Series("btc_gate", index=s.index)
+    s = s[by.eq(source)]
     if s.empty:
         return s
     s["pnl_percent"] = pd.to_numeric(s.get("pnl_percent"), errors="coerce")
@@ -1076,9 +1082,9 @@ def _shadow_rows(generic_rec: pd.DataFrame) -> pd.DataFrame:
     return s.dropna(subset=["pnl_percent"])
 
 
-def shadow_by_horizon(generic_rec: pd.DataFrame) -> pd.DataFrame:
+def shadow_by_horizon(generic_rec: pd.DataFrame, source: str = "btc_gate") -> pd.DataFrame:
     """Win / loss / neutral of blocked alerts at each horizon (same thresholds as real alerts)."""
-    s = _shadow_rows(generic_rec)
+    s = _shadow_rows(generic_rec, source)
     rows = []
     for tf in ("5m", "15m", "30m", "60m"):
         x = s[s["timeframe"].eq(tf)] if not s.empty else s
@@ -1092,9 +1098,27 @@ def shadow_by_horizon(generic_rec: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def shadow_by_signal(generic_rec: pd.DataFrame) -> pd.DataFrame:
+def missed_movers(generic_rec: pd.DataFrame) -> pd.DataFrame:
+    """Coins that rose hard (Build 4.4.5 missed_mover events) with why the scanner did or did not see them."""
+    if generic_rec is None or generic_rec.empty or "event_type" not in generic_rec.columns:
+        return pd.DataFrame()
+    m = generic_rec[generic_rec["event_type"].eq("missed_mover")].copy()
+    if m.empty:
+        return m
+    out = pd.DataFrame({
+        "When (UTC)": m.get("timestamp", pd.Series("", index=m.index)).astype(str).str[:16].str.replace("T", " ", regex=False),
+        "Coin": m["symbol"].astype(str).str.replace("USDT", "", regex=False),
+        "Status": m.get("diagnostic.status", pd.Series("", index=m.index)).astype(str),
+        "24h %": pd.to_numeric(m.get("diagnostic.change_24h_pct"), errors="coerce"),
+        "1h %": pd.to_numeric(m.get("diagnostic.change_1h_pct"), errors="coerce"),
+        "24h volume": pd.to_numeric(m.get("diagnostic.volume_24h"), errors="coerce"),
+    })
+    return out.sort_values("When (UTC)", ascending=False).reset_index(drop=True)
+
+
+def shadow_by_signal(generic_rec: pd.DataFrame, source: str = "btc_gate") -> pd.DataFrame:
     """One row per blocked signal with its move at each horizon."""
-    s = _shadow_rows(generic_rec)
+    s = _shadow_rows(generic_rec, source)
     if s.empty:
         return pd.DataFrame()
     s = s.copy()

@@ -15,7 +15,7 @@ from streamlit_autorefresh import st_autorefresh
 import importlib
 import pingr_data as pdata
 importlib.reload(pdata)   # Streamlit Cloud can keep an old copy of this module across deploys
-STORE_VERSION = "2026-12-01-v6"   # bump when the summary format changes so old cached files are re-read
+STORE_VERSION = "2026-12-01-v7"   # bump when the summary format changes so old cached files are re-read
 
 st.set_page_config(page_title="Pingr Analytics", page_icon="📊", layout="wide")
 
@@ -724,7 +724,7 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Gate & Shadow", "Scanner", "Alerts", "Logs"]
+page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Gate & Shadow", "Missed Movers", "Scanner", "Alerts", "Logs"]
 active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
 scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
@@ -1900,6 +1900,58 @@ elif active_page == "Gate & Shadow":
     if len(leaks):
         st.error("These alerts passed although Bitcoin was down and buyers were weak. This should not happen:")
         st.dataframe(leaks[[c for c in ["symbol", "detector", "alert_time", "btc_gate.btc_1h", "btc_gate.taker_buy_ratio"] if c in leaks.columns]], use_container_width=True, hide_index=True)
+
+elif active_page == "Missed Movers":
+    page_head("06 / MISSED MOVERS", "Which coins ran while we were not alerted?",
+              f"{scope_label} · from Build 4.4.5. Logs only; nothing here changes the scanner.")
+    mm = pdata.missed_movers(generic_rec)
+    sc_h = pdata.shadow_by_horizon(generic_rec, "steady_climber")
+    sc_s = pdata.shadow_by_signal(generic_rec, "steady_climber")
+    n_scanned = int(mm["Status"].eq("scanned").sum()) if not mm.empty else 0
+    n_floor = int(mm["Status"].eq("below_floor").sum()) if not mm.empty else 0
+    n_other = (len(mm) - n_scanned - n_floor) if not mm.empty else 0
+    st.markdown(kpis_html([
+        ("▲", "Movers logged", f"{len(mm):,}", "cyan"),
+        ("◎", "Scanned by us", f"{n_scanned:,}", "green"),
+        ("▽", "Below the volume floor", f"{n_floor:,}", "red"),
+        ("?", "Not in list or capped", f"{n_other:,}", "red" if n_other else "green"),
+    ]), unsafe_allow_html=True)
+    st.markdown("### 1 · Coins that rose 10%+ in 24h or 5%+ in 1h")
+    if mm.empty:
+        st.info("Nothing here yet. Missed-mover logging starts with Build 4.4.5.")
+    else:
+        view = mm.copy()
+        view["24h volume"] = view["24h volume"].map(lambda v: fmt_value(v, "volume"))
+        st.dataframe(view.style.format({"24h %": "{:+.1f}", "1h %": "{:+.1f}"}, na_rep="—"), use_container_width=True, hide_index=True)
+        st.caption("Status: scanned = we were looking at it (check Gate & Shadow or Scanner for why no alert). below_floor = under the 25M volume floor. not_selected_cap = above the floor but outside the 75-coin cap. not_in_list = not in the coin list while auto list is off.")
+    st.markdown("### 2 · Early-candle misses (projected spike, shadow, no alerts sent)")
+    st.caption("The 5-minute gates read a candle that is still forming, so a scan early in a candle sees only part of its move and volume. These are coins that would pass the same price and volume gates once the forming candle is scaled by elapsed time, but failed them as measured. Followed 5, 15, 30 and 60 minutes later like real alerts. If they win clearly more than real alerts, the timing is costing us good alerts.")
+    pj_h = pdata.shadow_by_horizon(generic_rec, "projected_spike")
+    pj_s = pdata.shadow_by_signal(generic_rec, "projected_spike")
+    if pj_h.empty:
+        st.info("No projected-spike results yet. They start with Build 4.4.5 and arrive 5 to 60 minutes after each signal.")
+    else:
+        show = pj_h.copy()
+        show["Win rate · decisive"] = show["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        show["Average move %"] = show["Average move %"].map(lambda v: f"{v:+.2f}")
+        st.dataframe(show, use_container_width=True, hide_index=True)
+        if len(pj_s) < 50:
+            st.warning(f"Only {len(pj_s)} signals so far. Treat this as a sketch, not a verdict.")
+        with st.expander("Every projected-spike signal"):
+            st.dataframe(pj_s, use_container_width=True, hide_index=True)
+    st.markdown("### 3 · Steady climbers (shadow, no alerts sent)")
+    st.caption("Flagged when 24h volume grew 20%+ in the last hour while price rose 2%+ in the hour and 5%+ over 24h. Followed 5, 15, 30 and 60 minutes later like real alerts.")
+    if sc_h.empty:
+        st.info("No steady-climber results yet. They need one hour of ticker history after the deploy, then 5 to 60 minutes of follow-up.")
+    else:
+        show = sc_h.copy()
+        show["Win rate · decisive"] = show["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        show["Average move %"] = show["Average move %"].map(lambda v: f"{v:+.2f}")
+        st.dataframe(show, use_container_width=True, hide_index=True)
+        if len(sc_s) < 30:
+            st.warning(f"Only {len(sc_s)} signals so far. Treat this as a sketch, not a verdict.")
+        with st.expander("Every steady-climber signal"):
+            st.dataframe(sc_s, use_container_width=True, hide_index=True)
 
 elif active_page == "Scanner":
     page_head("05 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")
