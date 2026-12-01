@@ -71,17 +71,5 @@
   "_source": "Live scanner config.json at commit 4ac7c2d (volume_spike_threshold 1.5 since 2026-11-29; BTC gate on since 2026-11-30 12:07 UTC); scanner code Build 4.4.3 (gate code c7bd903).",
   "btc_gate_enabled": true,
   "btc_gate_min_btc_1h": 0.0,
-  "btc_gate_taker_exempt": 0.54,
-  "auto_universe_enabled": true,
-  "auto_universe_max_coins": 75,
-  "log_orderbook_imbalance": true,
-  "log_resume_candidates": true,
-  "log_missed_movers": true,
-  "log_steady_climber": true,
-  "missed_mover_min_volume_usdt": 5000000,
-  "missed_mover_1h_pct": 5,
-  "missed_mover_24h_pct": 10,
-  "log_projected_spike": true,
-  "projected_spike_min_elapsed_seconds": 60,
-  "projected_spike_max_per_hour": 30
+  "btc_gate_taker_exempt": 0.54
 }
