@@ -15,7 +15,7 @@ from streamlit_autorefresh import st_autorefresh
 import importlib
 import pingr_data as pdata
 importlib.reload(pdata)   # Streamlit Cloud can keep an old copy of this module across deploys
-STORE_VERSION = "2026-11-29-v5"   # bump when the summary format changes so old cached files are re-read
+STORE_VERSION = "2026-12-01-v6"   # bump when the summary format changes so old cached files are re-read
 
 st.set_page_config(page_title="Pingr Analytics", page_icon="📊", layout="wide")
 
@@ -724,7 +724,7 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Scanner", "Alerts", "Logs"]
+page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Gate & Shadow", "Scanner", "Alerts", "Logs"]
 active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
 scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
@@ -1783,6 +1783,124 @@ elif active_page == "Insights":
             st.caption("Compares alerts before and after each logged change, within the data in this view. Changes made before 27 Nov have no 'before' data here. Add each new scanner change to changes.json so we can prove whether it helped.")
 
 # =========================================================================
+elif active_page == "Gate & Shadow":
+    page_head("05 / GATE & SHADOW", "Is the Bitcoin gate blocking winners or losers?",
+              f"{scope_label} · blocked alerts are followed like real ones (shadow tracking, Build 4.4.4). Nothing here changes the scanner.")
+    gb = pd.DataFrame(scope.get("gate_blocks", []))
+    n_blocks = int(sum(c for (_d, _et, _stg, _rsn), c in scope["reason_counts"].items() if _stg == "btc_gate"))
+    sh_h = pdata.shadow_by_horizon(generic_rec)
+    sh_s = pdata.shadow_by_signal(generic_rec)
+    leaks = pdata.gate_leaks(alerts)
+    has_gate_field = (not alerts.empty) and ("btc_gate.result" in alerts.columns)
+    n_passed = int(alerts["btc_gate.result"].notna().sum()) if has_gate_field else 0
+    st.markdown(kpis_html([
+        ("⛔", "Alerts blocked by the gate", f"{n_blocks:,}", "red"),
+        ("◎", "Blocked signals followed", f"{len(sh_s):,}", "cyan"),
+        ("✓", "Alerts that passed the gate", f"{n_passed:,}", "green"),
+        ("⚠", "Gate leaks (should be 0)", f"{len(leaks):,}", "red" if len(leaks) else "green"),
+    ]), unsafe_allow_html=True)
+
+    st.markdown("### 1 · What happened to the blocked alerts")
+    if sh_h.empty:
+        st.info("No shadow results in this view yet. They start with Build 4.4.4 and arrive 5, 15, 30 and 60 minutes after each block.")
+    else:
+        show = sh_h.copy()
+        show["Win rate · decisive"] = show["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        show["Average move %"] = show["Average move %"].map(lambda v: f"{v:+.2f}")
+        st.dataframe(show, use_container_width=True, hide_index=True)
+        st.caption("Win = at least +1.0%, loss = at most -0.5%, the same as real alerts. If blocked alerts mostly lose at 30 and 60 minutes, the gate is doing its job. If they mostly win, it is costing us trades.")
+        if len(sh_s) < 30:
+            st.warning(f"Only {len(sh_s)} blocked signals so far. Treat this as a sketch, not a verdict.")
+    if not sh_s.empty:
+        with st.expander("Every blocked signal (move after block, %)"):
+            fmt = {c: "{:+.2f}" for c in ("5m", "15m", "30m", "60m") if c in sh_s.columns}
+            st.dataframe(sh_s.style.format(fmt, na_rep="—"), use_container_width=True, hide_index=True)
+
+    st.markdown("### 2 · Blocked vs passed")
+    cmp_rows = []
+    if not sh_h.empty:
+        r60 = sh_h[sh_h["After"].eq("60m")]
+        if len(r60):
+            r = r60.iloc[0]
+            cmp_rows.append({"Group": "Blocked (shadow, at 60 min)", "Signals": int(r["Blocked signals"]), "Wins": int(r["Wins"]), "Losses": int(r["Losses"]),
+                             "Win rate · decisive": r["Win rate · decisive"], "Average move %": r["Average move %"]})
+    if has_gate_field and "Result" in alerts_x.columns and "btc_gate.result" in alerts_x.columns:
+        px_ = alerts_x[alerts_x["btc_gate.result"].notna() & alerts_x["Result"].isin(["Win", "Loss", "Neutral"])]
+        if len(px_):
+            w_ = int((px_["Result"] == "Win").sum()); l_ = int((px_["Result"] == "Loss").sum())
+            cmp_rows.append({"Group": "Passed (real alerts, final result)", "Signals": len(px_), "Wins": w_, "Losses": l_,
+                             "Win rate · decisive": (w_ / (w_ + l_) * 100) if w_ + l_ else float("nan"),
+                             "Average move %": float(pd.to_numeric(px_["final_percent"], errors="coerce").mean())})
+    if cmp_rows:
+        cdf = pd.DataFrame(cmp_rows)
+        cdf["Win rate · decisive"] = cdf["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        cdf["Average move %"] = cdf["Average move %"].map(lambda v: f"{v:+.2f}")
+        st.dataframe(cdf, use_container_width=True, hide_index=True)
+        st.caption("The gate works if the blocked group does clearly worse than the passed group. The two groups use different exits (fixed 60 minutes vs the scanner's own exit), so treat the comparison as a guide.")
+    else:
+        st.info("Waiting for finished alerts that carry the gate record and for shadow results.")
+
+    st.markdown("### 3 · Which coins and when")
+    if gb.empty:
+        st.info("Coin-level gate blocks appear for files read after this update. Counts so far are in the first row above.")
+    else:
+        gb = gb.copy()
+        gb["Coin"] = gb["symbol"].astype(str).str.replace("USDT", "", regex=False)
+        c1, c2 = st.columns(2)
+        with c1:
+            top = gb.groupby("Coin").size().sort_values(ascending=False).head(12).reset_index(name="Blocks")
+            fig = px.bar(top, x="Coin", y="Blocks")
+            fig.update_traces(marker_color="#e0675a")
+            st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+        with c2:
+            gb["Hour (PKT)"] = pd.to_datetime(gb["ts"], utc=True).dt.tz_convert("Asia/Karachi").dt.hour
+            hr = gb.groupby("Hour (PKT)").size().reset_index(name="Blocks")
+            fig = px.bar(hr, x="Hour (PKT)", y="Blocks")
+            fig.update_traces(marker_color="#4fb3d9")
+            st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+        det_c = gb.groupby(gb["detector"].fillna("Unknown")).size().reset_index(name="Blocks").rename(columns={"detector": "Detector"})
+        st.dataframe(det_c, use_container_width=True, hide_index=True)
+
+    st.markdown("### 4 · Alert pace")
+    if not alerts_x.empty and "alert_time" in alerts_x.columns:
+        ap = alerts_x.copy()
+        ap["Day (PKT)"] = pd.to_datetime(ap["alert_time"], errors="coerce", utc=True).dt.tz_convert("Asia/Karachi").dt.strftime("%d %b")
+        pace = ap.dropna(subset=["Day (PKT)"]).groupby(["Day (PKT)", "detector"]).size().reset_index(name="Alerts")
+        fig = px.bar(pace, x="Day (PKT)", y="Alerts", color="detector")
+        st.plotly_chart(style_fig(fig, 260), use_container_width=True)
+        st.caption("Before the gate and the 25M floor change, alerts ran at 40 to 60 a day. Watch how far this drops and whether win rate rises with it. Insights → Changes shows win rate before and after each logged change.")
+
+    st.markdown("### 5 · Scan speed")
+    gaps = pdata.scan_gaps(snap_df)
+    if gaps.empty:
+        st.info("Needs snapshot data in this view.")
+    else:
+        g1, g2, g3 = st.columns(3)
+        g1.metric("Median time between scans of one coin", f"{gaps.median()/60:.1f} min")
+        g2.metric("Slowest 10%", f"{gaps.quantile(0.9)/60:.1f} min")
+        g3.metric("Scans measured", f"{len(gaps):,}")
+        st.caption("Each coin is checked about once per scan cycle. A 5-minute move can start and finish between two checks.")
+
+    st.markdown("### 6 · Coins just under the liquidity floor")
+    nf = pdata.near_floor(generic_rec)
+    if nf.empty:
+        st.info("No near-floor list in this view yet.")
+    else:
+        st.dataframe(nf, use_container_width=True, hide_index=True)
+        st.caption("Latest refresh. These coins missed the 24h volume floor by a small margin; they are candidates if we ever lower it.")
+
+    st.markdown("### 7 · Are the new fields arriving?")
+    chk = [
+        ("btc_gate record on sent alerts (4.4.3)", int(alerts["btc_gate.result"].notna().sum()) if has_gate_field else 0),
+        ("Gate block events (4.4.3)", n_blocks),
+        ("Gate blocks with coin names (this update)", len(gb)),
+        ("Shadow results (4.4.4)", int(len(_shadow_n)) if (_shadow_n := pdata._shadow_rows(generic_rec)) is not None else 0),
+    ]
+    st.dataframe(pd.DataFrame(chk, columns=["Field", "Rows in this view"]), use_container_width=True, hide_index=True)
+    if len(leaks):
+        st.error("These alerts passed although Bitcoin was down and buyers were weak. This should not happen:")
+        st.dataframe(leaks[[c for c in ["symbol", "detector", "alert_time", "btc_gate.btc_1h", "btc_gate.taker_buy_ratio"] if c in leaks.columns]], use_container_width=True, hide_index=True)
+
 elif active_page == "Scanner":
     page_head("05 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")
     with st.expander("Build 4.4.2 field check and log gaps", expanded=False):

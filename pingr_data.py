@@ -111,6 +111,7 @@ def summarize_lines(lines, name: str = "", key: str = "", size: int = 0) -> dict
     reasons: Counter = Counter()
     rejvals: Counter = Counter()   # (day, reason, field, value rounded to 2dp) for gate rejections
     limits: Counter = Counter()    # (reason, limit_field, value)
+    gate_blocks: list[dict] = []   # one small row per btc_gate rejection (coin, detector, BTC move, buyer ratio)
     n = bad = 0
     first = last = None
 
@@ -149,6 +150,10 @@ def summarize_lines(lines, name: str = "", key: str = "", size: int = 0) -> dict
             reasons[(day, etype, stage, reason)] += 1
             if etype == "scanner_gate_rejection":
                 det = diag.get("details") if isinstance(diag.get("details"), dict) else {}
+                if stage == "btc_gate":
+                    gate_blocks.append({"day": day, "ts": dt, "symbol": rec.get("symbol") or diag.get("symbol"),
+                                        "detector": det.get("detector"), "btc_1h": det.get("btc_1h"),
+                                        "taker_buy_ratio": det.get("taker_buy_ratio")})
                 for fk, fv in det.items():
                     if isinstance(fv, bool) or not isinstance(fv, (int, float)):
                         continue
@@ -173,7 +178,7 @@ def summarize_lines(lines, name: str = "", key: str = "", size: int = 0) -> dict
         "key": key, "name": name, "size": size, "stamp": stamp,
         "records": records, "snaps": snaps,
         "counts": counts, "reasons": reasons,
-        "rejvals": rejvals, "limits": limits,
+        "rejvals": rejvals, "limits": limits, "gate_blocks": gate_blocks,
         "lines": n, "bad": bad, "errors": [],
         "first": first, "last": last,
     }
@@ -317,6 +322,7 @@ def build_scope(summaries, day: date | None = None) -> dict:
     reason_counts: Counter = Counter()
     rejvals: Counter = Counter()
     limits: Counter = Counter()
+    gate_blocks: list[dict] = []
     lines = bad = 0
     for s in summaries:
         lines += s["lines"]
@@ -332,6 +338,9 @@ def build_scope(summaries, day: date | None = None) -> dict:
                 rejvals[(rsn, fk, val)] += c
         for k, c in s.get("limits", {}).items():
             limits[k] += c
+        for g_ in s.get("gate_blocks", []):
+            if want is None or g_["day"] == want:
+                gate_blocks.append(g_)
         for d, rec in s["records"]:
             if want is not None and d != want:
                 continue
@@ -361,7 +370,7 @@ def build_scope(summaries, day: date | None = None) -> dict:
     else:
         snap = pd.DataFrame()
     return {"records": records, "snapshots": snap, "event_counts": event_counts,
-            "reason_counts": reason_counts, "rejvals": rejvals, "limits": limits,
+            "reason_counts": reason_counts, "rejvals": rejvals, "limits": limits, "gate_blocks": gate_blocks,
             "duplicates": dupes,
             "files": len(summaries), "lines": lines, "bad": bad}
 
@@ -1053,3 +1062,98 @@ def log_gaps(summaries, min_minutes: float = 3.0) -> pd.DataFrame:
                          "To (PKT)": b["first"].astimezone(PKT).strftime("%a %d %b %H:%M:%S"),
                          "Gap (min)": round(gap, 1), "Around a deploy": ", ".join(near) or "—"})
     return pd.DataFrame(rows)
+
+
+# ------------------------------------------------------- gate and shadow helpers
+def _shadow_rows(generic_rec: pd.DataFrame) -> pd.DataFrame:
+    if generic_rec is None or generic_rec.empty or "event_type" not in generic_rec.columns:
+        return pd.DataFrame()
+    s = generic_rec[generic_rec["event_type"].eq("shadow_outcome")].copy()
+    if s.empty:
+        return s
+    s["pnl_percent"] = pd.to_numeric(s.get("pnl_percent"), errors="coerce")
+    s["timeframe"] = s.get("timeframe", pd.Series("", index=s.index)).astype(str)
+    return s.dropna(subset=["pnl_percent"])
+
+
+def shadow_by_horizon(generic_rec: pd.DataFrame) -> pd.DataFrame:
+    """Win / loss / neutral of blocked alerts at each horizon (same thresholds as real alerts)."""
+    s = _shadow_rows(generic_rec)
+    rows = []
+    for tf in ("5m", "15m", "30m", "60m"):
+        x = s[s["timeframe"].eq(tf)] if not s.empty else s
+        if x is None or x.empty:
+            continue
+        w = int((x["pnl_percent"] >= WIN_PCT).sum())
+        l = int((x["pnl_percent"] <= LOSS_PCT).sum())
+        rows.append({"After": tf, "Blocked signals": len(x), "Wins": w, "Losses": l, "Neutral": len(x) - w - l,
+                     "Win rate · decisive": (w / (w + l) * 100) if w + l else float("nan"),
+                     "Average move %": float(x["pnl_percent"].mean())})
+    return pd.DataFrame(rows)
+
+
+def shadow_by_signal(generic_rec: pd.DataFrame) -> pd.DataFrame:
+    """One row per blocked signal with its move at each horizon."""
+    s = _shadow_rows(generic_rec)
+    if s.empty:
+        return pd.DataFrame()
+    s = s.copy()
+    key = s["alert_id"].astype(str) if "alert_id" in s.columns else (s["symbol"].astype(str) + "|" + s.get("detector", "").astype(str))
+    s["_k"] = key
+    out = []
+    for k, g in s.groupby("_k"):
+        r = {"Coin": str(g["symbol"].iloc[0]).replace("USDT", ""), "Detector": g.get("detector", pd.Series("")).iloc[0]}
+        if "timestamp" in g.columns:
+            r["Blocked at (UTC)"] = str(g["timestamp"].min())[:16].replace("T", " ")
+        for c, lab in (("btc_1h", "BTC 1h %"), ("taker_buy_ratio", "Buyers")):
+            if c in g.columns:
+                r[lab] = pd.to_numeric(g[c], errors="coerce").iloc[0]
+        for tf in ("5m", "15m", "30m", "60m"):
+            v = g[g["timeframe"].eq(tf)]["pnl_percent"]
+            r[tf] = float(v.iloc[0]) if len(v) else float("nan")
+        out.append(r)
+    df = pd.DataFrame(out)
+    return df.sort_values("Blocked at (UTC)", ascending=False) if "Blocked at (UTC)" in df.columns else df
+
+
+def gate_leaks(alerts: pd.DataFrame, min_btc: float = 0.0, exempt: float = 0.54) -> pd.DataFrame:
+    """Momentum/Pullback alerts that were sent although BTC <= min and buyers <= exempt (should be none)."""
+    if alerts is None or alerts.empty:
+        return pd.DataFrame()
+    b, t = "btc_gate.btc_1h", "btc_gate.taker_buy_ratio"
+    if b not in alerts.columns or t not in alerts.columns:
+        return pd.DataFrame()
+    a = alerts[alerts["detector"].isin(["Momentum", "Pullback"])]
+    m = (pd.to_numeric(a[b], errors="coerce") <= min_btc) & (pd.to_numeric(a[t], errors="coerce") <= exempt)
+    return a[m]
+
+
+def scan_gaps(snap: pd.DataFrame) -> pd.Series:
+    """Seconds between two scans of the same coin (market-data snapshots)."""
+    if snap is None or snap.empty or "symbol" not in snap.columns or "_ts" not in snap.columns:
+        return pd.Series(dtype="float64")
+    sc = stage_col(snap)
+    s = snap[snap[sc].astype(str).eq(MARKET_STAGE)] if sc else snap
+    g = s.sort_values("_ts").groupby("symbol")["_ts"].diff().dt.total_seconds().dropna()
+    return g[(g > 0) & (g < 3600)]
+
+
+def near_floor(generic_rec: pd.DataFrame) -> pd.DataFrame:
+    """Coins just under the liquidity floor in the latest refresh."""
+    if generic_rec is None or generic_rec.empty or "event_type" not in generic_rec.columns:
+        return pd.DataFrame()
+    c = "diagnostic.excluded_near_floor"
+    x = generic_rec[generic_rec["event_type"].eq("liquidity_universe_refresh")]
+    if x.empty or c not in x.columns:
+        return pd.DataFrame()
+    x = x[x[c].apply(lambda v: isinstance(v, list) and len(v) > 0)]
+    if x.empty:
+        return pd.DataFrame()
+    last = x.sort_values("_ts").iloc[-1] if "_ts" in x.columns else x.iloc[-1]
+    df = pd.DataFrame(last[c])
+    if df.empty:
+        return df
+    df["Coin"] = df["symbol"].astype(str).str.replace("USDT", "", regex=False)
+    df["24h volume (M)"] = (pd.to_numeric(df["quote_volume_24h"], errors="coerce") / 1e6).round(1)
+    df["24h change %"] = pd.to_numeric(df.get("change_24h_pct"), errors="coerce").round(1)
+    return df[["Coin", "24h volume (M)", "24h change %"]]
