@@ -28,5 +28,10 @@
     "date": "2026-12-01T12:56:00Z",
     "title": "Build 4.4.5 live (redeployed 12:56 UTC) + python -u so Railway shows logs in real time",
     "detail": "Scanner commit 70edcc9 (code 1f41984 plus Procfile python -u). First deployed 12:28 UTC, rolled back at 12:36 UTC because Railway showed no logs, then 4.4.4 was restarted and redeployed; Railway's blank log screen was Python output buffering (about 8 KB, 12-15 minutes per batch) and not a crash, proven by Discord alerts and network traffic. 4.4.5 redeployed at 12:56 UTC; logs now print in real time. About 25 minutes of scan tracking lost between 12:28 and 12:56 UTC; all logs before the 12:16 UTC archive are safe. All 4.4.5 additions are log-only: order-book imbalance, resume-candidate log, missed-mover log, steady-climber and projected-spike shadow tests, automatic coin list capped at 75 (startup log: 75 coins eligible, was 64). Rollback: commit 9cf1091 or d4f9b3d (same code)."
+  },
+  {
+    "date": "2026-12-01T15:01:00Z",
+    "title": "Bitcoin gate loosened: block only when BTC 1h <= -0.10 (was 0.0)",
+    "detail": "Config only (scanner commit 0a05fac). btc_gate_min_btc_1h 0.0 -> -0.10; the gate still needs taker buy ratio <= 0.54 to block, and only affects Momentum and Pullback. Reason: the shadow table showed many blocked signals went on to win and Ali felt things were too tight. Keep-or-undo test: take the alerts that passed only because BTC 1h was between -0.10 and 0.0 (alert records' btc_gate field says why they passed), about 15 of them. Win rate below 25% = undo to 0.0; above 33% = keep; in between = extend the test. Rollback: set btc_gate_min_btc_1h back to 0.0. Also fixed two stale unit tests (no behaviour change)."
   }
 ]
