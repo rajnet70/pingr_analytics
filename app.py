@@ -724,7 +724,7 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Gate & Shadow", "Missed Movers", "Scanner", "Alerts", "Logs"]
+page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Gate & Shadow", "Missed Movers", "Findings", "Scanner", "Alerts", "Logs"]
 active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
 scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
@@ -1975,6 +1975,51 @@ elif active_page == "Missed Movers":
             st.warning(f"Only {len(sr_s)} short signals so far. Treat this as a sketch, not a verdict.")
         with st.expander("Every short-test signal"):
             st.dataframe(sr_s, use_container_width=True, hide_index=True)
+
+elif active_page == "Findings":
+    import os
+    page_head("11 / FINDINGS", "What have we learned?",
+              "Every finding from the evidence loop, newest first. Read from findings.json in the repo; nothing here changes the scanner.")
+    try:
+        _fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "findings.json")
+        findings = json.load(open(_fp, encoding="utf-8"))
+    except Exception:
+        findings = []
+    if not findings:
+        st.info("No findings recorded yet. Add entries to findings.json in the repo.")
+    else:
+        findings = sorted(findings, key=lambda f: str(f.get("date", "")), reverse=True)
+        n_open = sum(1 for f in findings if f.get("status") in ("Open", "Watching"))
+        n_dec = sum(1 for f in findings if f.get("status") == "Decided")
+        n_done = sum(1 for f in findings if f.get("status") == "Done")
+        st.markdown(kpis_html([
+            ("\u25a4", "Findings", f"{len(findings):,}", "cyan"),
+            ("\u25ce", "Still watching", f"{n_open:,}", "red" if n_open else "green"),
+            ("\u2713", "Decided", f"{n_dec:,}", "green"),
+            ("\u25b2", "Done", f"{n_done:,}", "cyan"),
+        ]), unsafe_allow_html=True)
+        all_tags = sorted({t for f in findings for t in f.get("tags", [])})
+        c1, c2 = st.columns(2)
+        pick_status = c1.multiselect("Status", ["Watching", "Open", "Decided", "Done"], default=[], key="find_status")
+        pick_tags = c2.multiselect("Topic", all_tags, default=[], key="find_tags")
+        shown = [f for f in findings
+                 if (not pick_status or f.get("status") in pick_status)
+                 and (not pick_tags or any(t in pick_tags for t in f.get("tags", [])))]
+        icons = {"Watching": "\U0001f440", "Open": "\u2753", "Decided": "\u2705", "Done": "\U0001f4cc"}
+        if not shown:
+            st.info("Nothing matches those filters.")
+        for i, f in enumerate(shown):
+            when = pd.to_datetime(f.get("date"), utc=True, errors="coerce")
+            when_s = when.tz_convert("Asia/Karachi").strftime("%d %b %Y \u00b7 %I:%M %p PKT") if pd.notna(when) else ""
+            head = f"{icons.get(f.get('status'), '')} {f.get('title', '')}"
+            with st.expander(head, expanded=(i < 2 and not pick_status and not pick_tags)):
+                st.caption(f"{when_s} \u00b7 {f.get('status', '')} \u00b7 " + ", ".join(f.get("tags", [])))
+                if f.get("summary"):
+                    st.markdown(f"**{f['summary']}**")
+                for pt in f.get("points", []):
+                    st.markdown(f"- {pt}")
+                if f.get("next"):
+                    st.markdown(f"**Next:** {f['next']}")
 
 elif active_page == "Scanner":
     page_head("05 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")

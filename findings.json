@@ -1,0 +1,124 @@
+[
+  {
+    "id": "2026-12-02-short-test",
+    "date": "2026-12-02T06:35:00Z",
+    "title": "Short test: coins that pump and roll over",
+    "status": "Decided",
+    "tags": [
+      "shorts",
+      "shadow test"
+    ],
+    "summary": "Shorting a coin that pumped 8%+ and then fell 2-6% from its peak looks better than our long alerts, so we are testing it log-only.",
+    "points": [
+      "68 cases over 2.5 days from logged prices; about 49% of the shorts made 1%+ within an hour (our long alerts win about 26%).",
+      "8-12% pumps: 49% win, 31% hit a 2% stop. 12-20% pumps: 63% win, 25% hit stop. 20%+ pumps: only 31% win, 69% hit stop (EVAA kept running).",
+      "Caveats: small sample, prices sampled every ~11 minutes, no fees counted.",
+      "Ali approved the log-only test on 2 Dec at 11:35 AM PKT. Build 4.4.7 goes live at 6:13 PM PKT. Results appear on Missed Movers, part 4."
+    ],
+    "next": "After a few days of signals: do shorts really win, and which pump sizes? Then decide on real short alerts."
+  },
+  {
+    "id": "2026-12-02-winner-study",
+    "date": "2026-12-02T06:00:00Z",
+    "title": "Winner study: we can find movers, not their direction",
+    "status": "Done",
+    "tags": [
+      "winners",
+      "scanner design"
+    ],
+    "summary": "The scan data can spot coins about to move, but not whether they go up or down, and early gains fade.",
+    "points": [
+      "17,000 scan samples across 94 coins (30 Nov to 2 Dec), tested on days the model had not seen, in both directions of the split.",
+      "Top 5% of picks reached +2% within an hour about 45% of the time and +3% about 35% (all coins: 10-13% and 6-7%).",
+      "The same picks dipped 2%+ about 43% of the time and ended the hour at a median of -0.2%. About 40% ended up 1%+, 46% ended down 0.5%+.",
+      "These coins are already moving: up about 0.3-0.8% in 5-15 minutes, volume rising, high 24h liquidity, mid-to-high in their daily range.",
+      "Caveats: only 3 days; the early-candle volume bias makes volume numbers read low."
+    ],
+    "next": "Runner radar: log a runner score every scan and track simulated exits. Direction and exits are the open problems."
+  },
+  {
+    "id": "2026-12-02-worst-day",
+    "date": "2026-12-02T05:50:00Z",
+    "title": "Worst day so far: 27% win rate on 1 Dec",
+    "status": "Done",
+    "tags": [
+      "win rate",
+      "market"
+    ],
+    "summary": "1 Dec (PKT day) closed at 27% decisive: 26 alerts, 6 wins, 16 losses. The previous low was 28 Nov at 28%.",
+    "points": [
+      "The overnight stretch (1 AM to 9:35 AM PKT, 2 Dec) was 20 alerts, 1 winner, 17 losers, median final move -2.5%.",
+      "Bitcoin stayed flat (within 0.2%) while altcoins bled, so a long-only scanner had little to find.",
+      "Both Momentum and Pullback lost; high and low heat scores both lost.",
+      "Not caused by the loosened Bitcoin gate or the fast re-check: the alerts those did not touch lost too."
+    ],
+    "next": "Look for what separates winners (winner study) and test the short side."
+  },
+  {
+    "id": "2026-12-02-btc-gate",
+    "date": "2026-12-02T05:50:00Z",
+    "title": "Looser Bitcoin gate (-0.10): too early to judge",
+    "status": "Watching",
+    "tags": [
+      "Bitcoin gate",
+      "config"
+    ],
+    "summary": "6 alerts have passed only because of the looser gate: 1 win, 1 flat, 4 losses. We need about 15 for a verdict.",
+    "points": [
+      "Rule: below 25% win rate undo to 0.0, above 33% keep, in between extend the test.",
+      "Currently leaning toward undo, but the sample is far too small and the market was falling."
+    ],
+    "next": "Re-check at about 15 alerts."
+  },
+  {
+    "id": "2026-12-02-hot-recheck",
+    "date": "2026-12-02T05:50:00Z",
+    "title": "Fast re-check of hot coins (Build 4.4.6): healthy, no winners yet",
+    "status": "Watching",
+    "tags": [
+      "hot coins",
+      "scan speed"
+    ],
+    "summary": "A separate loop re-checks coins already up 15%+ in 24h about every minute instead of every 11 minutes.",
+    "points": [
+      "781 cycles overnight, about 25 seconds each, no errors or rate-limit problems.",
+      "11 of the 20 overnight alerts were on coins it was watching (1 win, 1 flat, 9 losses), the same as the others, so it is neither the cause nor yet a cure.",
+      "The real test is the next hot coin that starts a run."
+    ],
+    "next": "Compare time from move start to alert, and win rate, against the old 11-minute scan."
+  },
+  {
+    "id": "2026-12-01-trump-miss",
+    "date": "2026-12-01T16:10:00Z",
+    "title": "TRUMP pump missed: why the scanner skipped it",
+    "status": "Done",
+    "tags": [
+      "missed movers",
+      "scan speed"
+    ],
+    "summary": "The early-spike shadow test would have made +6.7% at 5 minutes, +14% at 30 and +18.9% at 60 minutes. The normal scan skipped it.",
+    "points": [
+      "Skip reason: volume spike 1.37x against a 1.5x bar.",
+      "It was only checked about every 11 minutes, which is slow for a coin that can move 15% in half an hour.",
+      "Other near misses that evening: WLFI (room-to-run rule), RIVER (price below MA25 and low volume).",
+      "AGT, WLFI and USELESS: skipping or blocking them was right, they lost."
+    ],
+    "next": "Led to the fast re-check (Build 4.4.6)."
+  },
+  {
+    "id": "2026-12-01-volume-bar",
+    "date": "2026-12-01T16:30:00Z",
+    "title": "Keep the volume bar at 1.5x",
+    "status": "Decided",
+    "tags": [
+      "config",
+      "volume"
+    ],
+    "summary": "Lowering the volume bar to catch coins like TRUMP would bring back the losers we removed on 29 Nov.",
+    "points": [
+      "The 1.2 to 1.5 change on 29 Nov removed 6 losers and 0 winners out of 108 alerts.",
+      "No setting controls scan speed; the 11-minute cycle is in the code, which is why the fix was a code change."
+    ],
+    "next": "Revisit after the runner radar has data."
+  }
+]
