@@ -74,7 +74,25 @@ td input[type=text]{width:190px}
 .sec .panel{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 4px;background:none}
 .wrap,.wrap>*{min-width:0;max-width:100%}.panel{overflow-wrap:anywhere}
 .scroll{max-width:100%;overflow-x:auto}
-#acct .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#acct .tile b{font-size:18px}
+
+#acct .tiles{display:block}
+.hero{position:relative;padding:18px 16px 16px;border-radius:14px;background:linear-gradient(135deg,var(--heroa),var(--herob));border:1px solid var(--line);margin-bottom:12px}
+.hero>span{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hero .big{display:inline-block;font:600 44px/1.1 var(--mono);letter-spacing:-.02em;margin-top:6px;color:var(--fg)}
+.hero .unit{display:inline;margin-left:8px;font-size:14px;letter-spacing:0;text-transform:none}
+.pill{display:inline-flex;gap:8px;align-items:baseline;margin-top:12px;padding:7px 12px;border-radius:999px;background:var(--infobg);border:1px solid var(--line);font-size:13px}
+.pill b{font:600 15px var(--mono)}.pill.up{background:var(--goodbg);border-color:var(--good);color:var(--good)}.pill.down{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.pill span{display:inline;color:inherit;opacity:.85;text-transform:none;letter-spacing:0;font-size:13px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mini .tile{padding:10px}.mini .tile b{font-size:15px}.mini .tile span{font-size:11px}
+:root{--heroa:#eaf4ef;--herob:#f6f7f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070b10;--panel:#0e151d;--fg:#e8eef5;--mute:#7f93a6;--line:#1b2733;--accent:#2de2b3;--accent-fg:#03150f;--good:#35e08f;--bad:#ff6b7a;--warn:#ffc857;--goodbg:#0c2a21;--badbg:#2b1119;--warnbg:#2a2210;--infobg:#121c27;--heroa:#0f2a2c;--herob:#0e151d}}
+:root[data-theme="dark"]{--bg:#070b10;--panel:#0e151d;--fg:#e8eef5;--mute:#7f93a6;--line:#1b2733;--accent:#2de2b3;--accent-fg:#03150f;--good:#35e08f;--bad:#ff6b7a;--warn:#ffc857;--goodbg:#0c2a21;--badbg:#2b1119;--warnbg:#2a2210;--infobg:#121c27;--heroa:#0f2a2c;--herob:#0e151d}
+body{background:radial-gradient(1200px 500px at 50% -120px,color-mix(in srgb,var(--accent) 9%,transparent),transparent),var(--bg)}
+.panel{box-shadow:0 1px 0 color-mix(in srgb,var(--fg) 4%,transparent) inset,0 8px 24px -16px rgba(0,0,0,.5)}
+button.primary{box-shadow:0 0 0 1px var(--accent),0 6px 18px -8px var(--accent)}
+.tile{background:color-mix(in srgb,var(--panel) 70%,var(--bg))}
+.fb .good,.fb .bad,.fb .warn{border-radius:10px}
+h1{background:linear-gradient(90deg,var(--fg),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 <div class="wrap">
  <div class="top">
@@ -776,6 +794,17 @@ async function directGet(path){
     catch(e){throw new Error('This page could not reach Binance. Either the page is not allowed to call outside addresses, or Binance does not accept calls from web pages.');}
     return{ok:res.ok,binance_status:res.status,ms:Date.now()-t0};
   }
+  if(path==='/pnl'){
+    const now=new Date(),start=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()),end=Date.now();
+    let inc=[],cs=start;
+    for(let i=0;i<8;i++){const r=await bnCall('/fapi/v1/income',{startTime:String(cs),endTime:String(end),limit:'1000'});inc=inc.concat(r);if(r.length<1000)break;cs=Math.max(...r.map(x=>+x.time||0))+1;}
+    const ok=['USDT','USDC','BUSD','FDUSD'],ty=['REALIZED_PNL','COMMISSION','FUNDING_FEE','INSURANCE_CLEAR','COMMISSION_REBATE','API_REBATE','REFERRAL_KICKBACK'];
+    let real=0,fee=0,fund=0,other=0,skipped=0;const px={};
+    for(const a of [...new Set(inc.filter(r=>ty.indexOf(r.incomeType)>=0&&ok.indexOf(r.asset||'USDT')<0).map(r=>r.asset))]){try{const q=await fetch(BN+'/fapi/v1/ticker/price?symbol='+encodeURIComponent(a)+'USDT');const j=await q.json();if(j&&j.price)px[a]=parseFloat(j.price);}catch(e){}}
+    inc.forEach(r=>{if(ty.indexOf(r.incomeType)<0)return;if(!r.asset)r.asset='USDT';let v=parseFloat(r.income)||0;if(ok.indexOf(r.asset)<0){if(px[r.asset])v*=px[r.asset];else{skipped++;return;}}
+      if(r.incomeType==='REALIZED_PNL')real+=v;else if(r.incomeType==='COMMISSION')fee+=v;else if(r.incomeType==='FUNDING_FEE')fund+=v;else other+=v;});
+    return{ok:true,real,fee,fund,other,skipped,total:real+fee+fund+other};
+  }
   if(path==='/balance'){
     try{const ac=await bnCall('/fapi/v2/account');
       if(ac&&ac.totalWalletBalance!=null)return{ok:true,wallet:parseFloat(ac.totalWalletBalance)||0,unrealized:parseFloat(ac.totalUnrealizedProfit)||0,available:parseFloat(ac.availableBalance)||0};}catch(e){}
@@ -852,24 +881,24 @@ async function apiBalance(){
     const j=await apiGet('/balance');if(!j||!j.ok)return;
     const w=Math.round(j.wallet*10000)/10000,day=pkDay();
     META.live={wallet:w,unrealized:j.unrealized,available:j.available,t:pkNow()};
+    try{const pj=await apiGet('/pnl');if(pj&&pj.ok){META.live.pnl={real:pj.real,fee:pj.fee,fund:pj.fund,other:pj.other,skipped:pj.skipped,total:pj.total,day:pkDay()};}}catch(e){}
     META.balHist=META.balHist||{};const h=META.balHist[day]||{first:w};h.last=w;h.t=pkNow();META.balHist[day]=h;
     saveMetaSoon();render();
   }catch(e){const m=$('acctmsg');if(m)m.textContent='Could not read your balance: '+(e.message||'unknown error')+'. Check that Enable Reading is on.';}
 }
 function renderAccount(){
   const t=$('acctiles');if(!t)return;t.textContent='';const L=META.live;
-  if(!L){$('acctmsg').textContent=apiReady()?'Reading your balance from Binance… tap Sync if it does not appear.':'Add your Binance key in "Binance connection" to see your balance here.';$('acchist').textContent='';return;}
-  const tile=(a,b,c)=>{const d=el('div',null,'tile');d.append(el('span',a),el('b',b,c||''));t.append(d);};
-  const day=pkDay(),H=META.balHist||{},keys=Object.keys(H).sort(),prev=keys.filter(k=>k<day).pop();
-  const total=L.wallet+L.unrealized;
-  tile('Wallet balance',fmt(L.wallet)+' USDT');
-  tile('Open trades now',(L.unrealized>=0?'+':'')+fmt(L.unrealized),L.unrealized>=0?'pos':'neg');
-  tile('Total with open trades',fmt(total)+' USDT');
-  tile('Free to trade',fmt(L.available)+' USDT');
-  let start=null,lab='';
-  if(prev){start=H[prev].last;lab='since the end of '+prev;}else if(H[day]){start=H[day].first;lab='since the first reading today';}
-  if(start!=null){const dlt=L.wallet-start;tile('Change '+(prev?'today':'so far'),(dlt>=0?'+':'')+fmt(dlt)+' ('+(start>0?(dlt/start*100).toFixed(1):'0.0')+'%)',dlt>=0?'pos':'neg');}
-  $('acctmsg').textContent='Read from Binance at '+L.t.slice(11,16)+' Pakistan time'+(lab?'. Change is '+lab:'')+'. Wallet balance includes closed trades, fees and funding.';
+  if(!L){$('acctmsg').textContent=apiReady()?'Reading your balance from Binance… tap Sync now if it does not appear.':'Add your Binance key in Settings and data to see your balance here.';$('acchist').textContent='';return;}
+  const sg=x=>(x>=0?'+':'−')+fmt(Math.abs(x));
+  const H=META.balHist||{},day=pkDay(),keys=Object.keys(H).sort();
+  const hero=el('div',null,'hero');hero.append(el('span','Wallet balance'),el('b',fmt(L.wallet),'big'),el('span','USDT','unit'));
+  const P=L.pnl&&L.pnl.day===day?L.pnl:null;
+  const pill=el('div',null,'pill '+(P?(P.total>=0?'up':'down'):''));
+  pill.append(el('span',"Today's PnL"),el('b',P?sg(P.total)+' USDT':'…'));hero.append(pill);t.append(hero);
+  const mini=el('div',null,'mini');
+  [['Open trades now',sg(L.unrealized),L.unrealized>=0?'pos':'neg'],['Total with open',fmt(L.wallet+L.unrealized)],['Free to trade',fmt(L.available)]].forEach(x=>{const d=el('div',null,'tile');d.append(el('span',x[0]),el('b',x[1],x[2]||''));mini.append(d);});
+  t.append(mini);
+  $('acctmsg').textContent=(P?"Today's PnL since 5 AM Pakistan time, as Binance counts it: realized "+sg(P.real)+', fees '+sg(P.fee)+', funding '+sg(P.fund)+(P.other?', rebates '+sg(P.other):'')+'. '+(P.skipped?P.skipped+' small entries in coins I could not price are left out. ':''):'')+'Read at '+L.t.slice(11,16)+' Pakistan time.';
   const hh=$('acchist');hh.textContent='';
   keys.slice(-7).reverse().forEach(k=>{const r=el('div',null,'bwrow');r.append(el('b',k),el('span',' closed at '+fmt(H[k].last)+' USDT'));hh.append(r);});
 }
