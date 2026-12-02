@@ -86,17 +86,19 @@ $('load').onclick=async()=>{
     if(!pr.length)$('pos').innerHTML='<div class="sub">No open positions right now.</div>';
     else $('pos').appendChild(table(['Coin','Side','Size','Entry','Now','Unrealized'],pr.map(p=>[p.symbol,+p.positionAmt>0?'LONG':'SHORT',num(Math.abs(+p.positionAmt)),num(p.entryPrice),num(p.markPrice),{t:(+p.unRealizedProfit>=0?'+':'')+num(p.unRealizedProfit,2),c:cls(+p.unRealizedProfit)}])));
     const end=Date.now(),start=end-7*864e5;
-    const inc=await call('/fapi/v1/income',{startTime:String(start),endTime:String(end),limit:'1000'});
-    const syms=[...new Set(inc.map(r=>r.symbol).filter(Boolean))].slice(0,15);
+    let inc=[],cs=start;
+    for(let i=0;i<8;i++){const r=await call('/fapi/v1/income',{startTime:String(cs),endTime:String(end),limit:'1000'});inc=inc.concat(r);if(r.length<1000)break;cs=Math.max(...r.map(x=>+x.time||0))+1}
+    const seen={};inc.forEach(r=>{if(r.symbol)seen[r.symbol]=Math.max(seen[r.symbol]||0,+r.time||0)});
+    const all=Object.keys(seen).sort((a,b)=>seen[b]-seen[a]);const syms=all.slice(0,40);
     const tot={};inc.forEach(r=>{if(!r.symbol)return;const t=tot[r.symbol]||(tot[r.symbol]={pnl:0,fee:0,fund:0});const v=+r.income;
       if(r.incomeType==='REALIZED_PNL')t.pnl+=v;else if(r.incomeType==='COMMISSION')t.fee+=v;else if(r.incomeType==='FUNDING_FEE')t.fund+=v});
-    const per=await Promise.all(syms.map(s=>call('/fapi/v1/userTrades',{symbol:s,startTime:String(start),endTime:String(end),limit:'1000'})));
+    const per=await Promise.all(syms.map(async s=>{let rows=[],s2=start;for(let i=0;i<5;i++){const r=await call('/fapi/v1/userTrades',{symbol:s,startTime:String(s2),endTime:String(end),limit:'1000'});rows=rows.concat(r);if(r.length<1000)break;s2=Math.max(...r.map(x=>+x.time||0))+1}return rows}));
     const fills=per.flat().sort((a,b)=>b.time-a.time);
     let sum=0;const trows=Object.keys(tot).map(s=>{const t=tot[s],n=t.pnl+t.fee+t.fund;sum+=n;return[s,{t:num(t.pnl,2),c:cls(t.pnl)},num(t.fee,3),num(t.fund,3),{t:(n>=0?'+':'')+num(n,2),c:cls(n)}]});
     trows.push(['Total','','','',{t:(sum>=0?'+':'')+num(sum,2),c:cls(sum)}]);
     $('tot').appendChild(table(['Coin','Realized','Fees','Funding','Net (USDT)'],trows));
     $('fills').appendChild(table(['Time','Coin','Side','Price','Qty','Realized'],fills.slice(0,80).map(f=>[new Date(f.time).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),f.symbol,f.side,num(f.price),num(f.qty),{t:num(f.realizedPnl,2),c:+f.realizedPnl?cls(+f.realizedPnl):''}])));
-    msg('m3',fills.length+' fills in the last 7 days'+(fills.length>80?' (newest 80 shown)':'')+'.');
+    msg('m3',fills.length+' fills across '+all.length+' coins in the last 7 days'+(fills.length>80?' (newest 80 shown)':'')+'.');
   }catch(e){msg('m3',nice(e),1)}};
 (()=>{const c=cfg();$('k').value=c.key||'';$('s').value=c.secret||''})();
 </script></body></html>

@@ -753,13 +753,15 @@ async function directGet(path){
   if(path.indexOf('/trades')===0){
     let days=parseInt((path.split('days=')[1]||'3'),10);if(!(days>=1))days=3;if(days>7)days=7;
     const end=Date.now(),start=end-days*24*3600*1000;
-    const income=await bnCall('/fapi/v1/income',{startTime:String(start),endTime:String(end),limit:'1000'});
-    const symbols=[...new Set(income.map(r=>r.symbol).filter(Boolean))].slice(0,15);
-    const per=await Promise.all(symbols.map(sym=>bnCall('/fapi/v1/userTrades',{symbol:sym,startTime:String(start),endTime:String(end),limit:'1000'})));
+    let income=[],cs=start;
+    for(let i=0;i<8;i++){const r=await bnCall('/fapi/v1/income',{startTime:String(cs),endTime:String(end),limit:'1000'});income=income.concat(r);if(r.length<1000)break;cs=Math.max(...r.map(x=>+x.time||0))+1;}
+    const lastSeen={};income.forEach(r=>{if(r.symbol)lastSeen[r.symbol]=Math.max(lastSeen[r.symbol]||0,+r.time||0);});
+    const allSyms=Object.keys(lastSeen).sort((a,b)=>lastSeen[b]-lastSeen[a]);const symbols=allSyms.slice(0,40);
+    const per=await Promise.all(symbols.map(async sym=>{let rows=[],s2=start;for(let i=0;i<5;i++){const r=await bnCall('/fapi/v1/userTrades',{symbol:sym,startTime:String(s2),endTime:String(end),limit:'1000'});rows=rows.concat(r);if(r.length<1000)break;s2=Math.max(...r.map(x=>+x.time||0))+1;}return rows;}));
     const fills=per.flat().map(f=>({id:String(f.id),symbol:f.symbol,side:f.side,positionSide:f.positionSide,price:parseFloat(f.price),
       qty:parseFloat(f.qty),quoteQty:parseFloat(f.quoteQty),realizedPnl:parseFloat(f.realizedPnl),commission:parseFloat(f.commission),
       commissionAsset:f.commissionAsset,maker:!!f.maker,time:f.time,orderId:f.orderId})).sort((a,b)=>a.time-b.time);
-    return{ok:true,days,from:start,to:end,symbols,fills};
+    return{ok:true,days,from:start,to:end,symbols,coins:allSyms.length,fills};
   }
   throw new Error('Unknown request.');
 }
@@ -811,7 +813,7 @@ async function apiSync(quiet){
     const next={...FILLS};let added=0,seen=0,est=0;
     (j.fills||[]).forEach(f=>{seen++;const r=apiFillToRow(f);const e=r.est;delete r.est;if(!next[r.id]){next[r.id]=r;added++;if(e)est++;}});
     if(added){FILLS=next;await store.saveFills(FILLS);fillRange();render();}
-    am('Synced the last '+j.days+' days: '+added+' new fills added, '+(seen-added)+' were already saved'+(est?'. '+est+' fills paid fees in another coin, so their fees are estimated':'')+'.');
+    am('Synced the last '+j.days+' days across '+(j.coins||0)+' coins: '+added+' new fills added, '+(seen-added)+' were already saved'+(est?'. '+est+' fills paid fees in another coin, so their fees are estimated':'')+'.');
     await apiPositions();
   }catch(e){am(e.message||'Sync failed.',1);if(!quiet)$('apid').open=true;}
 }
