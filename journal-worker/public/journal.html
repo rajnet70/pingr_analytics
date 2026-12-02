@@ -101,8 +101,10 @@ body{padding-bottom:40px}
 body[data-tab="home"] [data-t]:not([data-t~="home"]),body[data-tab="trades"] [data-t]:not([data-t~="trades"]),body[data-tab="insights"] [data-t]:not([data-t~="insights"]),body[data-tab="settings"] [data-t]:not([data-t~="settings"]){display:none}
 .live{border-radius:12px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--line);border-left:4px solid var(--mute)}
 .live.up{background:var(--goodbg);border-left-color:var(--good)}.live.down{background:var(--badbg);border-left-color:var(--bad)}
-.live .lh,.live .lr{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.live .lr{margin:4px 0;font:600 20px var(--mono)}
-.live.up .lr{color:var(--good)}.live.down .lr{color:var(--bad)}.lv{font-size:10px;letter-spacing:.12em;padding:2px 7px;border-radius:99px;background:var(--accent);color:var(--accent-fg)}
+.live .lh,.live .lr{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.live .lr{margin:2px 0 4px}
+.live .lroi{font:700 40px/1.1 var(--mono);letter-spacing:-.02em}.live .lroi small{font:600 13px var(--sans);letter-spacing:.06em;margin-left:6px;color:var(--mute)}.live .lusd{font:600 18px var(--mono)}
+.live.up .lroi,.live.up .lusd{color:var(--good)}.live.down .lroi,.live.down .lusd{color:var(--bad)}
+.lgrid{display:grid;gap:6px;margin-top:10px}.lgrid div{min-width:0}.lgrid span{display:block;font-size:11px;color:var(--mute)}.lgrid b{display:block;font:600 13px var(--mono);overflow:hidden;text-overflow:ellipsis}.lv{font-size:10px;letter-spacing:.12em;padding:2px 7px;border-radius:99px;background:var(--accent);color:var(--accent-fg)}
 .chart{width:100%;height:70px;display:block;margin-top:6px}
 .dayblk{margin-bottom:8px}.dayblk>summary{cursor:pointer;padding:8px 0;font-size:14px}
 .trd{border-left:4px solid var(--mute);border-radius:8px;margin:6px 0;background:var(--infobg)}
@@ -149,8 +151,9 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .rdyc{width:220px;height:220px;display:flex;align-items:center;justify-content:center;margin:6px 0}.rdyo{width:220px;height:220px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 6%,transparent)}.rdyi{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));color:var(--accent-fg);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:scale(.8);transition:transform 4s ease-in-out;box-shadow:0 0 50px color-mix(in srgb,var(--accent) 35%,transparent)}.rdyi b{font-size:19px}.rdyi span{font-size:13px;opacity:.8}
 .rdyl{font-size:13px;color:var(--mute)}.rdyk{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}.rdyk label{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px;min-height:44px}.rdyk input{width:22px;height:22px;accent-color:var(--accent)}#rdyok{width:100%;min-height:54px;font-size:17px;border-radius:16px}#rdyok:disabled{opacity:.45;box-shadow:none}.rdyskip{border:0;background:transparent;color:var(--mute);min-height:44px}
 @media (prefers-reduced-motion:reduce){.rdyi{transition:none}}
-.rcard{border-radius:20px;padding:18px 16px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--accent) 18%,var(--panel)),var(--panel) 70%);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));text-align:center}.rcard .rct{font:700 21px var(--mono);margin:6px 0 10px}.rcard .rcs{font:700 44px/1 var(--mono)}.rcard .rcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.rcard .rcg div{padding:10px 4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.rcard .rcg b{display:block;font:700 20px var(--mono)}.rcard .rcg span{font-size:12px;color:var(--mute)}.rdots{display:flex;gap:6px;justify-content:center;margin:6px 0}.rdots i{width:28px;height:28px;border-radius:8px;background:var(--infobg)}.rdots i.g{background:var(--accent)}.rdots i.a{background:var(--warn)}
-.fcard{border-radius:14px;padding:14px;background:linear-gradient(135deg,var(--heroa),var(--herob));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}.fcard .fk{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.fcard .fm{font:700 19px/1.3 var(--mono);margin:6px 0}.fcard .fs{font-size:14px;line-height:1.45}.fcard.ok{border-color:var(--good)}.fcard.slip{border-color:var(--warn)}
+.rcard{border-radius:20px;padding:18px 16px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--accent) 18%,var(--panel)),var(--panel) 70%);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));text-align:center}.rcard .rct{font:700 21px var(--sans);margin:6px 0 10px}.rcard .rcs{font:700 44px/1 var(--mono)}.rcard .rcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.rcard .rcg div{padding:10px 4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.rcard .rcg b{display:block;font:700 20px var(--mono)}.rcard .rcg span{font-size:12px;color:var(--mute)}.rdots{display:flex;gap:6px;justify-content:center;margin:6px 0}.rdots i{width:28px;height:28px;border-radius:8px;background:var(--infobg)}.rdots i.g{background:var(--accent)}.rdots i.a{background:var(--warn)}
+.fcard{border-radius:14px;padding:14px;background:linear-gradient(135deg,var(--heroa),var(--herob));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}.fcard .fk{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.fcard .fm{font:700 20px/1.3 var(--sans);margin:6px 0}.fcard .fs{font-size:14px;line-height:1.45}.winl{border-radius:14px;padding:12px 14px;margin:0 0 10px;background:var(--goodbg);border:1px solid var(--good)}.winl b{display:block;font-size:15px;margin-bottom:2px}.winl span{font-size:14px;line-height:1.45}
+.fcard.ok{border-color:var(--good)}.fcard.slip{border-color:var(--warn)}
 .bdg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bdg span{padding:6px 11px;border-radius:999px;font-size:13px;border:1px solid var(--line);background:var(--infobg);color:var(--mute)}.bdg span.on{background:var(--goodbg);border-color:var(--good);color:var(--good);font-weight:600}.pbl{font-size:13px;color:var(--mute);margin-top:8px}
 .tn{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;margin:8px 0}.tn div{padding:12px 6px;border-radius:12px;background:var(--infobg);border:1px solid var(--line)}.tn b{display:block;font:700 26px var(--mono)}.tn span{font-size:12px;color:var(--mute)}.tn i{font-style:normal;color:var(--accent);font-size:22px}
 </style>
@@ -716,9 +719,9 @@ function renderRings(all,limit){
     const h=[];
     if(!T.logged)h.push('📝 add a mood or a note to today\'s trades');
     if(!T.plan)h.push('🛡️ take the next trade slowly: no scalps, wait 15 minutes after a loss');
-    if(!T.calm)h.push('🫁 a 2-minute breathing closes the Calm ring');
+    if(!T.calm)h.push('🫁 a 60-second breathing closes the Calm ring');
     box.append(el('div','Still open, whenever you are ready: '+h.join(' · '),'msg'));
-    if(!T.calm){const b=el('button','Start 2-minute breathing');b.style.marginTop='8px';b.onclick=()=>{if(!BR.on)toggleBreath();};box.append(b);}
+    if(!T.calm){const b=el('button','Start 60-second breathing');b.style.marginTop='8px';b.onclick=()=>{if(!BR.on)toggleBreath();};box.append(b);}
   }
   const st=el('div',null,'streak');
   st.append(el('b','🔥 '+S.cur+(S.cur===1?' day':' days')+' streak'),el('span','  ·  best '+S.best+' 🏅','msg'));box.append(st);
@@ -738,18 +741,18 @@ function renderCoach(all,limit,adj){
   const d=el('div',null,'coach');d.append(el('b',COACH.title),el('div',COACH.text));
   if(COACH.until){const t=el('div',null,'timer');t.id='cdown';d.append(t);}
   const row=el('div',null,'row');row.style.marginTop='8px';
-  const bb=el('button',BR.on?'Stop breathing':'2-minute breathing');bb.id='brbtn';bb.onclick=toggleBreath;row.append(bb);d.append(row);
+  const bb=el('button',BR.on?'Stop breathing':'60-second breathing');bb.id='brbtn';bb.onclick=toggleBreath;row.append(bb);d.append(row);
   const br=el('div',null,'breath');br.id='brcircle';br.hidden=!BR.on;const bt=el('div',null,'msg');bt.id='brtext';bt.hidden=!BR.on;bt.style.textAlign='center';d.append(br,bt);
   box.append(d);renderReact(box);tickCoach();
 }
 function tickCoach(){
   const c=$('cdown');
   if(c&&COACH&&COACH.until){const r=Math.max(0,Math.ceil((COACH.until-Date.now())/1000));c.textContent=r>0?Math.floor(r/60)+':'+String(r%60).padStart(2,'0'):'Break done. Ready when you have an A-setup.';}
-  if(BR.on){const sec=Math.floor((Date.now()-BR.t0)/1000);if(sec>=120){BR.on=false;try{META.calm=META.calm||[];const dk=todayKey();if(META.calm.indexOf(dk)<0){META.calm.push(dk);saveMetaSoon();}}catch(e){}render();setMsg('Breathing done. Nice. Take a sip of water. 🫁');return;}
+  if(BR.on){const sec=Math.floor((Date.now()-BR.t0)/1000);if(sec>=60){BR.on=false;try{META.calm=META.calm||[];const dk=todayKey();if(META.calm.indexOf(dk)<0){META.calm.push(dk);saveMetaSoon();}}catch(e){}render();setMsg('Breathing done. Nice. Take a sip of water. 🫁');return;}
     const names=['Breathe in','Hold','Breathe out','Hold'],ph=sec%16,i=Math.floor(ph/4);
     const circ=$('brcircle'),txt=$('brtext');
     if(circ){circ.style.transform=(i===0||i===1)?'scale(1.4)':'scale(1)';circ.textContent=String(4-(ph%4));}
-    if(txt)txt.textContent=names[i]+' · '+(120-sec)+'s left';}
+    if(txt)txt.textContent=names[i]+' · '+(60-sec)+'s left';}
 }
 function toggleBreath(){BR.on=!BR.on;BR.t0=Date.now();render();}
 const MOODS=['Calm','FOMO','Revenge','Bored'];
@@ -1062,9 +1065,9 @@ function renderLive(ps){
   ps.forEach(p=>{const margin=p.size*p.entryPrice/(p.leverage||1),roi=margin>0?p.unrealizedProfit/margin*100:0,up=p.unrealizedProfit>=0;
     const d=el('div',null,'live '+(up?'up':'down'));
     const h=el('div',null,'lh');h.append(el('b',p.symbol.replace('USDT','')+' '+p.side+' '+(p.leverage||'')+'x'),el('span','LIVE','lv'));d.append(h);
-    const r=el('div',null,'lr');r.append(el('b',(up?'+':'−')+fmt(Math.abs(p.unrealizedProfit))+' USDT'),el('b',(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'% ROI'));d.append(r);
-    {const cl=Math.max(-20,Math.min(20,roi)),w=Math.abs(cl)/20*50;const rb=el('div',null,'rbar');const fi=document.createElement('i');fi.style.background=up?'var(--good)':'var(--bad)';fi.style.width=w+'%';fi.style[up?'left':'right']='50%';rb.append(fi,document.createElement('em'));d.append(rb);const rc=el('div',null,'rcap');rc.append(el('span','−20% ROI'),el('span','entry'),el('span','+20% ROI'));d.append(rc);}
-    d.append(el('div','Entry '+p.entryPrice+' → now '+p.markPrice+' · size '+p.size+(p.liquidationPrice>0?' · liquidation '+p.liquidationPrice:''),'msg'));box.append(d);});
+    const r=el('div',null,'lr');const rr=el('b',(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'%','lroi');rr.append(el('small','ROI'));r.append(rr,el('b',(up?'+':'−')+fmt(Math.abs(p.unrealizedProfit))+' USDT','lusd'));d.append(r);
+    {const rg=Math.max(20,Math.ceil(Math.abs(roi)/10)*10),cl=Math.max(-rg,Math.min(rg,roi)),w=Math.abs(cl)/rg*50;const rb=el('div',null,'rbar');const fi=document.createElement('i');fi.style.background=up?'var(--good)':'var(--bad)';fi.style.width=w+'%';fi.style[up?'left':'right']='50%';rb.append(fi,document.createElement('em'));d.append(rb);const rc=el('div',null,'rcap');rc.append(el('span','−'+rg+'% ROI'),el('span','entry'),el('span','+'+rg+'% ROI'));d.append(rc);}
+    {const nf=v=>String(parseFloat(Number(v).toPrecision(6)));const cells=[['Entry',nf(p.entryPrice)],['Now',nf(p.markPrice)],['Size',nf(p.size)]];if(p.liquidationPrice>0)cells.push(['Liquidation',nf(p.liquidationPrice)]);const gd=el('div',null,'lgrid');gd.style.gridTemplateColumns='repeat('+cells.length+',minmax(0,1fr))';cells.forEach(([k,v])=>{const c=el('div');c.append(el('span',k),el('b',v));gd.append(c);});d.append(gd);}box.append(d);});
 }
 function renderScore(){
   const box=$('score');if(!box)return;box.textContent='';
@@ -1105,7 +1108,7 @@ function renderCharts(){
   const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
   box.append(el('h2','Your charts'));
   if(all.length<8){box.append(el('div','Charts appear after 8 closed trades.','msg'));return;}
-  const sec=(title,subt,svg,line)=>{const d=el('div',null,'cc');d.append(el('h3',title),el('div',subt,'sub'),svg,);const c=el('div',null,'cl');c.append(el('b','Coach: '),document.createTextNode(line));d.append(c);box.append(d);};
+  const sec=(title,subt,svg,line)=>{const d=el('div',null,'cc');d.append(el('h3',title),el('div',subt,'sub'),svg,);if(line){const c=el('div',null,'cl');c.append(el('b','Coach: '),document.createTextNode(line));d.append(c);}box.append(d);};
   const idx=new Map(all.map((t,i)=>[t,i]));
   const rb=HABITS.find(h=>h.key==='reentry');
   // 1 balance by day with mistake days
@@ -1132,17 +1135,17 @@ function renderCharts(){
   // 2 hours (PKT open hour, 3h blocks starting 5am)
   {const lab=['5a','8a','11a','2p','5p','8p','11p','2a'];const rows=lab.map((k,i)=>{const c=all.filter(t=>{const h=+t.open.slice(11,13);const b=Math.floor((((h-5)+24)%24)/3);return b===i;});return{k,v:c.reduce((x,t)=>x+t.net,0),n:c.length,w:['5 to 8 AM','8 to 11 AM','11 AM to 2 PM','2 to 5 PM','5 to 8 PM','8 to 11 PM','11 PM to 2 AM','2 to 5 AM'][i]};});
    const ok=rows.filter(r=>r.n>=3);const best=ok.slice().sort((a,b)=>b.v-a.v)[0],worst=ok.slice().sort((a,b)=>a.v-b.v)[0];
-   bars(rows,'Your best and worst hours','Money won or lost at each time of day, Pakistan time (USDT). Faded bars = no trades.',best&&worst&&best!==worst?(best.v>=0?'Your best time is '+best.w+'. You made '+fmt(best.v)+' USDT then. ':'No time of day is making money yet. ')+(worst.v<0?'Your hardest time is '+worst.w+'. You lost '+fmt(Math.abs(worst.v))+' USDT then. Go easy in that window.':'No time of day is losing money. Nice.'):'Not enough trades in each block yet to pick a pattern.');}
+   bars(rows,'Your best and worst hours','Money won or lost at each time of day, Pakistan time (USDT). Faded bars = no trades.',best&&worst&&best!==worst?(best.v>0?'Your best time is '+best.w+'. You made '+fmt(best.v)+' USDT then. '+(worst.v<0?'Your hardest time is '+worst.w+'. You lost '+fmt(Math.abs(worst.v))+' USDT then. Go easy in that window.':'No time of day is losing money. Nice.'):''):'Not enough trades in each block yet to pick a pattern.');}
   // 3 hold time
   {const B=[['<2m',0,2],['2-5m',2,5],['5-15m',5,15],['15-30m',15,30],['30m+',30,1e9]];
    const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.holdMin!=null&&t.holdMin>=lo&&t.holdMin<hi);return{k,v:avg(c),n:c.length};});
    const quick=all.filter(t=>t.holdMin!=null&&t.holdMin<5);
-   bars(rows,'How long you hold','How much you win or lose on average, by how long you keep a trade open (USDT).',quick.length>=3?(avg(quick)<0?'Trades you close in under 5 minutes lose '+fmt(Math.abs(avg(quick)))+' USDT each, on average. Wait at least 5 minutes.':'Your quick trades are doing fine so far. Keep watching them.'):'Hold times fill in as you trade more.');}
+   bars(rows,'How long you hold','How much you win or lose on average, by how long you keep a trade open (USDT).',quick.length>=3?(avg(quick)<0&&rows.some(r=>r.n>=3&&r.v>0&&r.k!=='<2m'&&r.k!=='2-5m')?'Trades you close in under 5 minutes lose '+fmt(Math.abs(avg(quick)))+' USDT each, on average. Wait at least 5 minutes.':(avg(quick)>=0?'Your quick trades are doing fine so far. Keep watching them.':'')):'Hold times fill in as you trade more.');}
   // 4 size
   {const B=[['<40',0,40],['40-80',40,80.0001],['>80',80.0001,1e9]];
    const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.entryAmt>=lo&&t.entryAmt<hi);return{k,v:avg(c),n:c.length,w:{'<40':'under 40','40-80':'40 to 80','>80':'over 80'}[k]};});
    const ok=rows.filter(r=>r.n>=3),best=ok.slice().sort((a,b)=>b.v-a.v)[0];
-   bars(rows,'Your best trade size','How much you win or lose on average, by how much money you put in (USDT).',best?(best.v>=0?'Your best trade size is '+best.w+' USDT. You make '+fmt(best.v)+' USDT on each trade. Try to stay there.':'No size makes money yet. '+best.w+' USDT loses the least ('+fmt(Math.abs(best.v))+' USDT each trade), so start there.'):'We need a few more trades to see your best size.');}
+   bars(rows,'Your best trade size','How much you win or lose on average, by how much money you put in (USDT).',best?(best.v>0?'Your best trade size is '+best.w+' USDT. You make '+fmt(best.v)+' USDT on each trade. Try to stay there.':''):'We need a few more trades to see your best size.');}
 }
 function recapData(){
   const S=window.SC;if(!S||!S.cur)return null;const {cur,prev,all,dk}=S;
@@ -1210,6 +1213,11 @@ function renderFocus(){
   if(!td.length){card.append(el('div','No trades yet today. You are starting fresh. Ready when you are.','fs'));}
   else if(!slips){card.classList.add('ok');card.append(el('div','You are keeping it so far: '+td.length+(td.length===1?' trade':' trades')+' today and none broke this. That is the habit working.','fs'));}
   else{card.classList.add('slip');card.append(el('div',slips+(slips===1?' slip':' slips')+' so far today. One slip does not undo your week. Reset on the next trade.','fs'));}
+  try{const lt=all.slice().sort((a,b)=>ms(a.close)-ms(b.close)).pop();
+    if(lt&&lt.net>0&&ms(pkNow())-ms(lt.close)<12*3600e3){
+      const held=lt.holdMin!=null&&lt.holdMin>=5,sized=lt.entryAmt>=40&&lt.entryAmt<=80,mins=Math.round(lt.holdMin);
+      const w=el('div',null,'winl');w.append(el('b','Nice trade: +'+fmt(lt.net)+' USDT on '+lt.sym.replace('USDT','')),el('span',held&&sized?'You held it '+mins+' minutes and stayed in your size. That is the habit working.':held?'You gave it '+mins+' minutes to work. That patience paid off.':sized?'You stayed in your size. Keep that going.':'A win is a win. Keep the same plan for the next one.'));
+      box.append(w);}}catch(e){}
   box.append(card);
   // honest badges
   const byDay={};all.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));
@@ -1239,7 +1247,7 @@ function renderThenNow(){
 function renderChart(){
   const box=$('balchart');if(!box)return;box.textContent='';const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
   const pts=ks.map(k=>H[k].last);if(META.live&&META.live.wallet>0&&ks[ks.length-1]===pkDay())pts[pts.length-1]=META.live.wallet;
-  if(pts.length<2){box.append(el('div','A balance chart appears after two days of readings.','msg'));return;}
+  if(pts.length<2||Math.max(...pts)-Math.min(...pts)<0.005)return;
   const W=300,Hh=70,mn=Math.min(...pts),mx=Math.max(...pts),sp=(mx-mn)||1;
   const xy=pts.map((v,i)=>[6+i*(W-12)/(pts.length-1),Hh-8-(v-mn)/sp*(Hh-16)]);
   const NS='http://www.w3.org/2000/svg';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+Hh);svg.setAttribute('class','chart');svg.setAttribute('role','img');svg.setAttribute('aria-label','Balance over the last '+pts.length+' days');
@@ -1279,6 +1287,7 @@ async function apiSync(quiet){
   const c=apiCfg();
   if(!apiReady(c)){if(!quiet){$('apid').open=true;am(apiNeed(),1);}return;}
   if(SYNCING)return;SYNCING=true;
+  const sb=[$('sync'),$('apisync')].filter(Boolean),sl=$('lastsync');sb.forEach(b=>{b.dataset.t=b.textContent;b.textContent='Syncing…';b.disabled=true;});if(sl)sl.textContent='Syncing…';
   am('Syncing from Binance…');
   try{
     const j=await apiGet('/trades?days=7');
@@ -1287,7 +1296,7 @@ async function apiSync(quiet){
     if(added||fixedT){FILLS=next;await store.saveFills(FILLS);fillRange();render();}
     am('Synced the last '+j.days+' days across '+(j.coins||0)+' coins: '+added+' new fills added, '+(seen-added)+' were already saved'+(fixedT?'. '+fixedT+' saved times were corrected to Pakistan time':'')+(est?'. '+est+' fills paid fees in another coin, so their fees are estimated':'')+'.');
     await apiPositions();await apiBalance();LAST_SYNC=Date.now();lastLabel();
-  }catch(e){am(e.message||'Sync failed.',1);if(!quiet)$('apid').open=true;}finally{SYNCING=false;}
+  }catch(e){am(e.message||'Sync failed.',1);if(!quiet)$('apid').open=true;}finally{SYNCING=false;sb.forEach(b=>{b.textContent=b.dataset.t||'Sync now';b.disabled=false;});lastLabel();}
 }
 async function apiTest(){
   const c=apiCfg();
