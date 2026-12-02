@@ -68,13 +68,41 @@ td input[type=text]{width:190px}
 @media (prefers-reduced-motion:reduce){.breath{transition:none}}
 .breath[hidden],#brtext[hidden]{display:none}
 .bwrow{padding:8px 0;border-bottom:1px solid var(--line)}.bwrow b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.sec>summary{cursor:pointer;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);font-weight:600;list-style-position:inside}
+.sec[open]>summary{margin-bottom:12px}
+.sec .panel{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 4px;background:none}
+.wrap,.wrap>*{min-width:0;max-width:100%}.panel{overflow-wrap:anywhere}
+.scroll{max-width:100%;overflow-x:auto}
+#acct .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#acct .tile b{font-size:18px}
 </style>
 <div class="wrap">
  <div class="top">
   <div><h1>Trade Journal</h1><div class="sub" id="status">Loading your saved trades…</div></div>
-  <div class="row"><input type="file" id="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden><button id="up" hidden>Upload trade history</button><button id="sync">Sync from Binance</button></div>
+  <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
  <div class="msg" id="msg"></div>
+ <section class="panel" id="acct"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div><div id="acchist" style="margin-top:6px"></div></section>
+ <section class="panel" id="tipsbox"><h2>Tips from your own trades</h2><div class="fb" id="tips"></div></section>
+ <section class="panel"><h2>Fix this first</h2><div id="focusb"></div></section>
+
+ <section class="panel" id="rings"></section>
+ <details class="panel sec"><summary>Numbers: summary</summary><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
+  <label for="tagf">Trades</label><select id="tagf"><option value="all">All</option><option value="real">Real only</option><option value="test">Test only</option><option value="none">Untagged</option></select>
+  <label for="lim">Daily loss limit (USDT)</label><input type="number" id="lim" step="0.01" min="0" style="width:90px"><label><input type="checkbox" id="autolim"> auto: 6% of balance</label><label for="goal">Win rate goal (%)</label><input type="number" id="goal" step="1" min="0" max="100" style="width:80px"></div>
+  <div class="tiles" id="tiles"></div></details>
+ <details class="panel sec"><summary>Plan: reach your goal</summary><div id="signal"></div><div id="coach"></div><div id="ladder"></div><div class="row" id="badges"></div><div id="cheer"></div>
+  <div class="row" style="margin-top:12px"><label for="sb">Starting balance</label><input type="number" id="sb" step="0.01" min="0" style="width:90px"><label for="gl">My goal (USDT)</label><input type="number" id="gl" step="0.01" min="0" style="width:90px" placeholder="double"><label for="sd">Counting from</label><input type="text" id="sd" placeholder="YYYY-MM-DD" style="width:110px"></div>
+  <details style="margin-top:12px"><summary class="msg" style="cursor:pointer">Manual balance entry (not needed now, Binance sync does this)</summary>
+  <div class="row" style="margin-top:12px"><label for="bb"><b>Balance after this trade</b></label><input type="text" id="bb" inputmode="decimal" placeholder="10.80" style="width:100px"><button id="bbtn" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Add</button></div>
+  <div class="row" style="margin-top:12px"><label for="br"><b>Or trade result</b></label><input type="text" id="br" inputmode="decimal" placeholder="0.80" style="width:100px"><button id="bwin" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Win</button><button id="bloss" type="button" style="background:#c0392b;color:#fff;font-weight:600">Loss</button></div>
+  <div class="msg" id="bmsg" style="margin-top:8px"></div><div class="msg" id="bhist"></div></details></details>
+ <details class="panel sec"><summary>All feedback</summary><div class="fb" id="fb"></div></details>
+ <details class="panel sec"><summary>Day by day</summary><div class="scroll"><table id="days"></table></div></details>
+ <details class="panel sec"><summary>Best and worst trades</summary><div class="grid2" id="bw"></div></details>
+ <details class="panel sec"><summary>Where the money goes</summary><div class="grid2" id="wmg"></div></details>
+ <details class="panel sec"><summary>All trades</summary><div class="scroll"><table><thead><tr><th>Opened (PKT)</th><th>Coin</th><th>Side</th><th class="n">Size</th><th class="n">Hold</th><th class="n">Net</th><th>Tag</th><th>Mood</th><th>Note</th></tr></thead><tbody id="tb"></tbody></table></div><div class="empty" id="tbe" hidden>No trades in this view.</div></details>
+ <details class="panel sec" id="setup"><summary>Settings and data</summary>
  <details class="panel" id="apid"><summary style="cursor:pointer;font-weight:600">Binance connection (read-only key)</summary>
   <div class="sub" style="margin:8px 0" id="apihelp"></div>
   <div class="row"><label for="apimode">Connect</label><select id="apimode"><option value="direct">Directly to Binance (this browser)</option></select></div>
@@ -103,25 +131,7 @@ td input[type=text]{width:190px}
   <textarea id="bktxt" readonly rows="6" style="width:100%;margin-top:8px;font-size:12px" aria-label="Your data as text"></textarea>
   <div class="msg" id="bkmsg" style="margin-top:6px"></div>
  </details>
- <section class="panel" id="acct"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div><div id="acchist" style="margin-top:6px"></div></section>
- <section class="panel" id="tipsbox"><h2>Tips from your own trades</h2><div class="fb" id="tips"></div></section>
- <section class="panel"><h2>Summary</h2><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
-  <label for="tagf">Trades</label><select id="tagf"><option value="all">All</option><option value="real">Real only</option><option value="test">Test only</option><option value="none">Untagged</option></select>
-  <label for="lim">Daily loss limit (USDT)</label><input type="number" id="lim" step="0.01" min="0" style="width:90px"><label><input type="checkbox" id="autolim"> auto: 6% of balance</label><label for="goal">Win rate goal (%)</label><input type="number" id="goal" step="1" min="0" max="100" style="width:80px"></div>
-  <div class="tiles" id="tiles"></div></section>
- <section class="panel" id="rings"></section>
- <section class="panel" id="plan"><h2>Plan: reach your goal</h2><div id="signal"></div><div id="coach"></div><div id="ladder"></div><div class="row" id="badges"></div><div id="cheer"></div>
-  <div class="row" style="margin-top:12px"><label for="sb">Starting balance</label><input type="number" id="sb" step="0.01" min="0" style="width:90px"><label for="gl">My goal (USDT)</label><input type="number" id="gl" step="0.01" min="0" style="width:90px" placeholder="double"><label for="sd">Counting from</label><input type="text" id="sd" placeholder="YYYY-MM-DD" style="width:110px"></div>
-  <details style="margin-top:12px"><summary class="msg" style="cursor:pointer">Manual balance entry (not needed now, Binance sync does this)</summary>
-  <div class="row" style="margin-top:12px"><label for="bb"><b>Balance after this trade</b></label><input type="text" id="bb" inputmode="decimal" placeholder="10.80" style="width:100px"><button id="bbtn" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Add</button></div>
-  <div class="row" style="margin-top:12px"><label for="br"><b>Or trade result</b></label><input type="text" id="br" inputmode="decimal" placeholder="0.80" style="width:100px"><button id="bwin" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Win</button><button id="bloss" type="button" style="background:#c0392b;color:#fff;font-weight:600">Loss</button></div>
-  <div class="msg" id="bmsg" style="margin-top:8px"></div><div class="msg" id="bhist"></div></details></section>
- <section class="panel"><h2>Fix this first</h2><div id="focusb"></div></section>
- <section class="panel"><h2>Feedback</h2><div class="fb" id="fb"></div></section>
- <section class="panel"><h2>Day by day</h2><div class="scroll"><table id="days"></table></div></section>
- <section class="panel"><h2>Best and worst trades</h2><div class="grid2" id="bw"></div></section>
- <section class="panel"><h2>Where the money goes</h2><div class="grid2" id="br"></div></section>
- <section class="panel"><h2>Trades</h2><div class="scroll"><table><thead><tr><th>Opened (PKT)</th><th>Coin</th><th>Side</th><th class="n">Size</th><th class="n">Hold</th><th class="n">Net</th><th>Tag</th><th>Mood</th><th>Note</th></tr></thead><tbody id="tb"></tbody></table></div><div class="empty" id="tbe" hidden>No trades in this view.</div></section>
+ </details>
  <div class="msg">Times are Pakistan time as in the Binance file. A trading day runs from 5 AM to 5 AM, the same as Binance's daily PnL. Net is realized profit minus fees. Funding fees are not in the export. Your data is private to you.</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -637,7 +647,7 @@ function fillRange(){
 function render(){
   const n=Object.keys(FILLS).length;
   const all=allTrades();
-  $('status').textContent=n?n+' fills · '+all.length+' trades · saved '+'in your Cloudflare storage':'No trades saved yet. Upload your first file.';
+  $('status').textContent=n?n+' fills · '+all.length+' trades · saved '+'in your Cloudflare storage':'No trades yet. Tap Sync now to bring them in from Binance.';
   const ts=filtered(),S=stats(ts);
   const PS=planState(all,META),eff=PS.limit,S2={...META,dailyLimit:eff};try{renderRings(all,eff);}catch(e){}
   const ADJ=adjustments(all,META.checks);const rg=$('range').value,tgOn=$('tagf').value==='all';
@@ -685,7 +695,7 @@ function render(){
   [['Best 3',cl.slice().sort((a,b)=>b.net-a.net).slice(0,3)],['Worst 3',cl.slice().sort((a,b)=>a.net-b.net).slice(0,3)]].forEach(([title,list])=>{
     const w=el('div');w.append(el('div',title,'msg'));list.forEach(t=>{const d=el('div',null,'bwrow');d.append(el('b',t.sym.replace('USDT','')+' '+t.side+' '+fmt(t.net),cls(t.net)),el('span',' · '+t.open.slice(5,16)+' · '+(t.holdMin<60?Math.round(t.holdMin)+'m':(t.holdMin/60).toFixed(1)+'h')+' · '+Math.round(t.entryAmt)+'$'),el('div',META.notes[t.key]||'No note','msg'));w.append(d);});
     if(!list.length)w.append(el('div','No data','empty'));bw.append(w);});
-  const br=$('br');br.textContent='';
+  const br=$('wmg');br.textContent='';
   [['Hold time',bucket(ts,holdB,['0–5 min','5–15 min','15–60 min','60+ min'])],['Position size (USDT)',bucket(ts,sizeB,['Under 40','40–80','Over 80'])],['Time of day',bucket(ts,hourB,['Midnight–6 AM','6 AM–noon','Noon–6 PM','6 PM–midnight'])],['Coin',bucket(ts,t=>t.sym.replace('USDT','')).sort((a,b)=>a.net-b.net)],['Mood',bucket(ts,t=>(META.moods||{})[t.key]||'Untagged')]].forEach(([title,rows])=>{
     const w=el('div');w.append(el('div',title,'msg'));const sc=el('div',null,'scroll');const tb=el('table');
     const hd=el('tr');['','Trades','Win %','Net'].forEach((h,i)=>hd.append(el('th',h,i?'n':'')));tb.append(hd);
@@ -928,10 +938,8 @@ function bkInit(){
     catch(e){$('bktxt').focus();$('bktxt').select();$('bkmsg').textContent='Could not copy by button. The text is selected: use Copy from the menu.';}};
 }
 async function boot(){
-  $('up').onclick=()=>$('file').click();
   try{apiInit();}catch(e){}
   try{bkInit();}catch(e){}
-  $('file').onchange=e=>{if(e.target.files.length)onFiles([...e.target.files]);e.target.value='';};
   $('goal').onchange=()=>{const v=parseFloat($('goal').value);if(v>=0&&v<=100){META.goalWr=v;saveMetaSoon();render();}};
   $('range').onchange=render;$('tagf').onchange=render;
   $('autolim').onchange=()=>{META.autoLimit=$('autolim').checked;saveMetaSoon();render();};
