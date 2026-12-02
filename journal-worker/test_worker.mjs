@@ -67,4 +67,25 @@ console.log('ok Binance error passed back');
 const r = await worker.fetch(new Request('https://w.example/trades?token=tok'), { ACCESS_TOKEN: 'tok' });
 assert.equal(r.status, 500);
 console.log('ok missing keys reported');
+
+// 6) storage API
+const store = new Map();
+const kv = { get: async k => store.has(k) ? store.get(k) : null, put: async (k, v) => { store.set(k, v); } };
+const env2 = { ACCESS_TOKEN: 'tok', JOURNAL: kv };
+const rq = (path, method, body, tok = 'tok') => worker.fetch(new Request('https://w.example' + path, { method, body, headers: { 'X-Access-Token': tok } }), env2);
+assert.equal((await rq('/api/data', 'GET', undefined, 'bad')).status, 401);
+assert.equal((await rq('/api/fills', 'PUT', '{}', 'bad')).status, 401);
+let d = await (await rq('/api/data', 'GET')).json();
+assert.deepEqual([d.ok, d.fills, d.meta], [true, {}, null]);
+assert.equal((await rq('/api/fills', 'PUT', JSON.stringify({ a: { id: 'a', p: 1 } }))).status, 200);
+assert.equal((await rq('/api/meta', 'PUT', JSON.stringify({ tags: { x: 'real' } }))).status, 200);
+d = await (await rq('/api/data', 'GET')).json();
+assert.equal(d.fills.a.p, 1); assert.equal(d.meta.tags.x, 'real');
+assert.equal((await rq('/api/meta', 'PUT', 'not json')).status, 400);
+assert.equal((await rq('/api/meta', 'PUT', '[1]')).status, 400);
+assert.equal((await rq('/api/other', 'GET')).status, 404);
+assert.equal((await rq('/ping', 'PUT', '{}')).status, 405);
+const r6 = await worker.fetch(new Request('https://w.example/api/data', { headers: { 'X-Access-Token': 'tok' } }), { ACCESS_TOKEN: 'tok' });
+assert.equal(r6.status, 500);
+console.log('ok storage API: auth, save, load, bad input');
 console.log('ALL TESTS PASSED');

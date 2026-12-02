@@ -18,7 +18,7 @@ const MAX_SYMBOLS = 15;
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'X-Access-Token, Content-Type',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
 };
 
 export function toHex(buf) {
@@ -134,10 +134,34 @@ async function handleTrades(env, url) {
   return json({ ok: true, days, from: start, to: end, symbols, fills, totals });
 }
 
+// Journal storage (Cloudflare KV): your notes, tags, settings and saved fills. Needs the access token.
+const MAX_BYTES = 8 * 1024 * 1024;
+async function handleApi(request, env, url) {
+  if (!env.JOURNAL) return json({ ok: false, error: 'storage_not_set' }, 500);
+  try {
+    if (request.method === 'GET' && url.pathname === '/api/data') {
+      const [f, m] = await Promise.all([env.JOURNAL.get('fills'), env.JOURNAL.get('meta')]);
+      return json({ ok: true, fills: f ? JSON.parse(f) : {}, meta: m ? JSON.parse(m) : null });
+    }
+    if (request.method === 'PUT' && (url.pathname === '/api/fills' || url.pathname === '/api/meta')) {
+      const text = await request.text();
+      if (text.length > MAX_BYTES) return json({ ok: false, error: 'too_large' }, 413);
+      let v;
+      try { v = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
+      if (v === null || typeof v !== 'object' || Array.isArray(v)) return json({ ok: false, error: 'bad_shape' }, 400);
+      await env.JOURNAL.put(url.pathname === '/api/fills' ? 'fills' : 'meta', text);
+      return json({ ok: true, bytes: text.length });
+    }
+    return json({ ok: false, error: 'not_found' }, 404);
+  } catch (err) {
+    return json({ ok: false, error: err.message || 'error' }, 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    if (request.method !== 'GET' && request.method !== 'PUT') return json({ ok: false, error: 'method_not_allowed' }, 405);
     const url = new URL(request.url);
     // Public self-check: shows only yes/no and lengths, never any secret value.
     if (url.pathname === '/health') {
@@ -154,6 +178,8 @@ export default {
     }
     const token = request.headers.get('X-Access-Token') || url.searchParams.get('token') || '';
     if (!env.ACCESS_TOKEN || !safeEqual(token, env.ACCESS_TOKEN)) return json({ ok: false, error: 'unauthorized' }, 401);
+    if (url.pathname.startsWith('/api/')) return await handleApi(request, env, url);
+    if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
     try {
       if (url.pathname === '/ping') return await handlePing(request);
       if (!env.BINANCE_KEY || !env.BINANCE_SECRET) return json({ ok: false, error: 'binance_keys_not_set' }, 500);

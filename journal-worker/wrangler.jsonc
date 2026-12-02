@@ -5,5 +5,11 @@
   "workers_dev": true,
   "assets": {
     "directory": "./public"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "JOURNAL",
+      "id": "58b0a0dc23af4c338dd29726f6307e4a"
+    }
+  ]
 }
