@@ -150,6 +150,9 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .rdyl{font-size:13px;color:var(--mute)}.rdyk{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}.rdyk label{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px;min-height:44px}.rdyk input{width:22px;height:22px;accent-color:var(--accent)}#rdyok{width:100%;min-height:54px;font-size:17px;border-radius:16px}#rdyok:disabled{opacity:.45;box-shadow:none}.rdyskip{border:0;background:transparent;color:var(--mute);min-height:44px}
 @media (prefers-reduced-motion:reduce){.rdyi{transition:none}}
 .rcard{border-radius:20px;padding:18px 16px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--accent) 18%,var(--panel)),var(--panel) 70%);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));text-align:center}.rcard .rct{font:700 21px var(--mono);margin:6px 0 10px}.rcard .rcs{font:700 44px/1 var(--mono)}.rcard .rcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.rcard .rcg div{padding:10px 4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.rcard .rcg b{display:block;font:700 20px var(--mono)}.rcard .rcg span{font-size:12px;color:var(--mute)}.rdots{display:flex;gap:6px;justify-content:center;margin:6px 0}.rdots i{width:28px;height:28px;border-radius:8px;background:var(--infobg)}.rdots i.g{background:var(--accent)}.rdots i.a{background:var(--warn)}
+.fcard{border-radius:14px;padding:14px;background:linear-gradient(135deg,var(--heroa),var(--herob));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}.fcard .fk{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.fcard .fm{font:700 19px/1.3 var(--mono);margin:6px 0}.fcard .fs{font-size:14px;line-height:1.45}.fcard.ok{border-color:var(--good)}.fcard.slip{border-color:var(--warn)}
+.bdg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bdg span{padding:6px 11px;border-radius:999px;font-size:13px;border:1px solid var(--line);background:var(--infobg);color:var(--mute)}.bdg span.on{background:var(--goodbg);border-color:var(--good);color:var(--good);font-weight:600}.pbl{font-size:13px;color:var(--mute);margin-top:8px}
+.tn{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;margin:8px 0}.tn div{padding:12px 6px;border-radius:12px;background:var(--infobg);border:1px solid var(--line)}.tn b{display:block;font:700 26px var(--mono)}.tn span{font-size:12px;color:var(--mute)}.tn i{font-style:normal;color:var(--accent);font-size:22px}
 </style>
 <div class="wrap">
  <div class="top">
@@ -159,6 +162,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="trades">Trades</button><button data-go="insights">Insights</button><button data-go="settings">Settings</button></nav>
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
+ <section class="panel" id="focus2" data-t="home"></section>
  <section class="panel" id="acct" data-t="home"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div id="livecard"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
  <section class="panel" id="score" data-t="home"></section>
  <section class="panel" id="readyc" data-t="home"><button class="primary" id="readybtn" type="button" style="width:100%;min-height:50px;font-size:16px">Tell me when you're ready</button><div class="msg" style="margin-top:6px;text-align:center">A calm minute before your next trade. Coach never blocks a trade.</div></section>
@@ -167,6 +171,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
 
  <section class="panel" id="rings" data-t="home"></section>
+ <section class="panel" id="thennow" data-t="insights"></section>
  <section class="panel" id="recap" data-t="insights"></section>
  <section class="panel" id="charts" data-t="insights"></section>
  <details class="panel sec" data-t="insights"><summary>Numbers: summary</summary><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
@@ -801,7 +806,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1169,11 +1174,11 @@ async function shareRecap(R){
   const F='-apple-system,Helvetica,Arial,sans-serif';
   x.fillStyle=bg;x.fillRect(0,0,W,H);const gr=x.createRadialGradient(W/2,0,50,W/2,0,900);gr.addColorStop(0,ac+'55');gr.addColorStop(1,'transparent');x.fillStyle=gr;x.fillRect(0,0,W,H);
   x.textAlign='center';x.fillStyle=mu;x.font='600 38px '+F;x.fillText('CRYPTO COACH · LAST 7 DAYS',W/2,120);
-  x.fillStyle=fg;x.font='700 78px '+F;x.fillText(R.title,W/2,250);
+  x.fillStyle=fg;x.font=(R.title.length>26?'700 56px ':'700 78px ')+F;x.fillText(R.title,W/2,250);
   const cx=W/2,cy=560,r=190;x.lineWidth=36;x.lineCap='round';x.strokeStyle=inf;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.stroke();
   x.strokeStyle=ac;x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*R.score/100);x.stroke();
   x.fillStyle=fg;x.font='700 150px '+F;x.fillText(String(R.score),cx,cy+25);x.fillStyle=mu;x.font='500 30px '+F;x.fillText('Discipline score',cx,cy+85);
-  if(R.delta!=null){x.fillStyle=R.delta>=0?ac:wn;x.font='700 40px '+F;x.fillText((R.delta>=0?'+':'−')+Math.abs(R.delta)+' vs last week',cx,cy+r+90);}
+  if(R.delta!=null){x.fillStyle=R.delta>=0?ac:wn;x.font='700 40px '+F;x.fillText((R.delta>=0?'+':'−')+Math.abs(R.delta)+' '+(R.dl||'vs last week'),cx,cy+r+90);}
   const items=[[R.clean+'/'+R.used,'good days'],[String(R.r1),'hasty trades'],[String(R.streak),'day streak']];
   items.forEach((it,i)=>{const bx=70+i*320,by=860,bw=300,bh=200;x.fillStyle=pn;x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,28):x.rect(bx,by,bw,bh);x.fill();x.fillStyle=fg;x.font='700 70px '+F;x.fillText(it[0],bx+bw/2,by+100);x.fillStyle=mu;x.font='500 30px '+F;x.fillText(it[1],bx+bw/2,by+155);});
   R.dots.forEach((d,i)=>{x.fillStyle=d==='g'?ac:d==='a'?wn:inf;x.beginPath();const px=W/2-3*90+i*90-32;x.roundRect?x.roundRect(px,1120,64,64,16):x.rect(px,1120,64,64);x.fill();});
@@ -1183,6 +1188,53 @@ async function shareRecap(R){
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My Crypto Coach week'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);m.textContent='Picture saved. Share it from your downloads.';}catch(e){m.textContent='Sharing is not available here.';}
   },'image/png');
+}
+function renderFocus(){
+  const box=$('focus2');if(!box)return;box.textContent='';
+  const S=window.SC;const R0=recapData();
+  if(!S||!S.cur||!R0){box.append(el('h2','Today’s one focus'),el('div','Your daily focus appears after 5 trades in the last 7 days. Until then, just trade slowly.','msg'));return;}
+  const {cur,all,dk}=S,today=todayKey();
+  try{if(!META.week0){META.week0={date:today,score:cur.score,hasty:R0.r1,good:R0.clean,used:R0.used};saveMetaSoon();}
+      if(!(META.bestScore>=cur.score)){META.bestScore=cur.score;META.bestDate=today;saveMetaSoon();}}catch(e){}
+  const worst=cur.parts.slice().sort((a,b)=>a[1]-b[1])[0][0];
+  const rb=HABITS.find(h=>h.key==='reentry'),sc=HABITS.find(h=>h.key==='scalp'),idx=new Map(all.map((t,i)=>[t,i]));
+  const td=all.filter(t=>t.day===today);
+  const M={
+    Patience:{t:'After a loss, wait 15 minutes before your next trade.',bad:t=>rb.broke(t,all[idx.get(t)-1])},
+    Pacing:{t:'Stop after 8 trades today.',bad:null},
+    Size:{t:'Keep every trade between 40 and 80 USDT.',bad:t=>t.entryAmt<40||t.entryAmt>80},
+    Calm:{t:'Keep every trade open for at least 5 minutes.',bad:t=>sc.broke(t)}}[worst];
+  let slips=0,state='';
+  if(M.bad)slips=td.filter(M.bad).length;else slips=Math.max(0,td.length-8);
+  const card=el('div',null,'fcard');card.append(el('div','Today’s one focus','fk'),el('div',M.t,'fm'));
+  if(!td.length){card.append(el('div','No trades yet today. You are starting fresh. Ready when you are.','fs'));}
+  else if(!slips){card.classList.add('ok');card.append(el('div','You are keeping it so far: '+td.length+(td.length===1?' trade':' trades')+' today and none broke this. That is the habit working.','fs'));}
+  else{card.classList.add('slip');card.append(el('div',slips+(slips===1?' slip':' slips')+' so far today. One slip does not undo your week. Reset on the next trade.','fs'));}
+  box.append(card);
+  // honest badges
+  const byDay={};all.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));
+  const days=Object.keys(byDay).sort();
+  const clean=d=>byDay[d].length<=8&&!byDay[d].some(t=>rb.broke(t,all[idx.get(t)-1]));
+  let run=0,maxRun=0;days.forEach(d=>{if(clean(d)){run++;if(run>maxRun)maxRun=run;}else run=0;});
+  const B=[['First clean day',days.some(clean)],['3 clean days in a row',maxRun>=3],['Score 70 or more',(META.bestScore||0)>=70],['Score 85 or more',(META.bestScore||0)>=85]];
+  const bw=el('div',null,'bdg');B.forEach(([n,on])=>bw.append(el('span',(on?'✓ ':'')+n,on?'on':'')));
+  box.append(bw);
+  const best=META.bestScore;box.append(el('div','Personal best score: '+best+(cur.score>=best?'. You are at your best right now.':'. You are at '+cur.score+' now.'),'pbl'));
+}
+function renderThenNow(){
+  const box=$('thennow');if(!box)return;box.textContent='';box.append(el('h2','Then vs now'));
+  const W=META.week0,R0=recapData();
+  if(!W||!R0){box.append(el('div','Your starting point is saved the first time your score appears. Come back in a week to see your progress.','msg'));return;}
+  const d=R0.score-W.score,better=d>=5&&R0.r1<=W.hasty;
+  box.append(el('div','Started on '+W.date+'. This is where you began, and where you are now.','msg'));
+  const g=el('div',null,'tn');
+  const a=el('div');a.append(el('b',String(W.score)),el('span','score then'));const m=el('i','→');const b=el('div');b.append(el('b',String(R0.score)),el('span','score now'));g.append(a,m,b);box.append(g);
+  const g2=el('div',null,'tn');
+  const c=el('div');c.append(el('b',String(W.hasty)),el('span','hasty trades then'));const m2=el('i','→');const e=el('div');e.append(el('b',String(R0.r1)),el('span','hasty trades now'));g2.append(c,m2,e);box.append(g2);
+  box.append(el('div',d>0?'Up '+d+' points. Real progress, one habit at a time.':d<0?'Down '+Math.abs(d)+' points since you started. It happens. Pick one habit and go again.':'Same as when you started. Pick one habit and watch it move.','msg'));
+  const bt=el('button','Share my progress','primary');bt.type='button';bt.style.cssText='width:100%;min-height:50px;margin-top:10px;font-size:16px';
+  bt.onclick=()=>shareRecap({...R0,title:better?'Crypto Coach is helping me trade better':'My progress so far',delta:d,dl:'since I started',r0:W.hasty});
+  box.append(bt);
 }
 function renderChart(){
   const box=$('balchart');if(!box)return;box.textContent='';const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
