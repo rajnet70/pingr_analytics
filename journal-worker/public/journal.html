@@ -144,6 +144,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .ring{display:flex;gap:16px;align-items:center}.ring svg{flex:none}.ringn{position:relative;width:104px;height:104px;flex:none}.ringn .rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ringn .rv b{font:700 30px/1 var(--mono)}.ringn .rv span{font-size:11px;color:var(--mute)}
 .sbars{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.sb{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.sb i{display:block;height:7px;border-radius:4px;background:var(--infobg);overflow:hidden}.sb i u{display:block;height:100%;background:var(--accent);border-radius:4px}.sb b{font:600 12px var(--mono);color:var(--fg);text-align:right}
 .rbar{position:relative;height:8px;border-radius:4px;background:var(--infobg);margin:8px 0 4px;border:1px solid var(--line)}.rbar i{position:absolute;top:0;bottom:0;border-radius:4px}.rbar em{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--mute)}.rcap{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.cc{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}.cc:first-of-type{border-top:0;margin-top:6px;padding-top:0}.cc h3{margin:0;font-size:15px}.cc .sub{font-size:12px;color:var(--mute);margin:2px 0 6px}.cc svg{width:100%;height:auto;display:block}.cc .cl{margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--infobg);font-size:13px;line-height:1.45}.cc .cl b{color:var(--accent)}
 </style>
 <div class="wrap">
  <div class="top">
@@ -160,6 +161,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
 
  <section class="panel" id="rings" data-t="home"></section>
+ <section class="panel" id="charts" data-t="insights"></section>
  <details class="panel sec" data-t="insights"><summary>Numbers: summary</summary><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
   <label for="tagf">Trades</label><select id="tagf"><option value="all">All</option><option value="real">Real only</option><option value="test">Test only</option><option value="none">Untagged</option></select>
   <label for="lim">Daily loss limit (USDT)</label><input type="number" id="lim" step="0.01" min="0" style="width:90px"><label><input type="checkbox" id="autolim"> auto: 6% of balance</label><label for="goal">Win rate goal (%)</label><input type="number" id="goal" step="1" min="0" max="100" style="width:80px"></div>
@@ -787,7 +789,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderCharts();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1076,6 +1078,54 @@ function renderScore(){
   const d=prev?cur.score-prev.score:null;
   const worst=cur.parts.slice().sort((a,b)=>a[1]-b[1])[0];
   box.append(el('div','Last 7 days, '+cur.n+' trades'+(d==null?'':' · '+(d>=0?'+':'−')+Math.abs(d)+' vs the week before')+'. Weakest: '+worst[0].toLowerCase()+'. It scores habits, not profit.','msg'));
+}
+function renderCharts(){
+  const box=$('charts');if(!box)return;box.textContent='';
+  const NS='http://www.w3.org/2000/svg';
+  const sv=(h)=>{const x=document.createElementNS(NS,'svg');x.setAttribute('viewBox','0 0 326 '+h);x.setAttribute('role','img');return x;};
+  const sx=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  const tx=(x,y,t,anc)=>{const e=sx('text',{x,y,'font-size':11,fill:'var(--mute)','text-anchor':anc||'middle'});e.textContent=t;return e;};
+  const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
+  box.append(el('h2','Your charts'));
+  if(all.length<8){box.append(el('div','Charts appear after 8 closed trades.','msg'));return;}
+  const sec=(title,subt,svg,line)=>{const d=el('div',null,'cc');d.append(el('h3',title),el('div',subt,'sub'),svg,);const c=el('div',null,'cl');c.append(el('b','Coach: '),document.createTextNode(line));d.append(c);box.append(d);};
+  const idx=new Map(all.map((t,i)=>[t,i]));
+  const rb=HABITS.find(h=>h.key==='reentry');
+  // 1 balance by day with mistake days
+  const days=[];for(let i=7;i>=0;i--)days.push(new Date(Date.now()-i*86400e3).toISOString().slice(0,10));
+  let cum=0;const pts=days.map(d=>{const c=all.filter(t=>t.day===d);const net=c.reduce((x,t)=>x+t.net,0);cum+=net;
+    const bad=c.length>8||c.some(t=>rb.broke(t,all[idx.get(t)-1]));return{d,cum,bad,n:c.length,net};});
+  {const W=326,H=140,mn=Math.min(...pts.map(p=>p.cum),0),mx=Math.max(...pts.map(p=>p.cum),0),sp=(mx-mn)||1;
+   const X=i=>14+i*(W-28)/(pts.length-1),Y=v=>10+(mx-v)/sp*(H-40);const g=sv(H);
+   pts.forEach((p,i)=>{if(p.bad)g.append(sx('rect',{x:X(i)-14,y:4,width:28,height:H-30,rx:6,fill:'var(--bad)','fill-opacity':.15}));});
+   g.append(sx('line',{x1:0,x2:W,y1:Y(0),y2:Y(0),stroke:'var(--line)'}));
+   g.append(sx('polyline',{points:pts.map((p,i)=>X(i).toFixed(1)+','+Y(p.cum).toFixed(1)).join(' '),fill:'none',stroke:'var(--accent)','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'}));
+   pts.forEach((p,i)=>{g.append(sx('circle',{cx:X(i),cy:Y(p.cum),r:3.5,fill:p.bad?'var(--bad)':'var(--accent)'}));g.append(tx(X(i),H-8,p.d.slice(8)));});
+   g.setAttribute('aria-label','Result over the last 8 days; shaded days broke a rule');
+   const nb=pts.filter(p=>p.bad).length;
+   sec('Your result, with the mistake days','Running total over 8 days (USDT). Shaded days broke a rule: more than 8 trades or a quick re-entry.',g,
+     nb?nb+' of the last 8 days broke a rule. Fix those and the line climbs.':'No rule-breaking days in the last 8. That is the habit paying off.');}
+  // generic bar chart
+  const bars=(rows,title,subt,line)=>{const H=130,W=326,mx=Math.max(...rows.map(r=>Math.abs(r.v)),0.01),zero=62;const g=sv(H),bw=Math.min(40,(W-16)/rows.length-8);
+    g.append(sx('line',{x1:0,x2:W,y1:zero,y2:zero,stroke:'var(--line)'}));
+    rows.forEach((r,i)=>{const cx=8+(i+.5)*(W-16)/rows.length,h=Math.max(2,Math.abs(r.v)/mx*50);
+      g.append(sx('rect',{x:cx-bw/2,y:r.v>=0?zero-h:zero,width:bw,height:h,rx:3,fill:r.v>=0?'var(--good)':'var(--bad)','fill-opacity':r.n?1:.2}));g.append(tx(cx,H-10,r.k));});
+    g.setAttribute('aria-label',title);sec(title,subt,g,line);};
+  const avg=(c)=>c.length?c.reduce((x,t)=>x+t.net,0)/c.length:0;
+  // 2 hours (PKT open hour, 3h blocks starting 5am)
+  {const lab=['5a','8a','11a','2p','5p','8p','11p','2a'];const rows=lab.map((k,i)=>{const c=all.filter(t=>{const h=+t.open.slice(11,13);const b=Math.floor((((h-5)+24)%24)/3);return b===i;});return{k,v:c.reduce((x,t)=>x+t.net,0),n:c.length};});
+   const ok=rows.filter(r=>r.n>=3);const best=ok.slice().sort((a,b)=>b.v-a.v)[0],worst=ok.slice().sort((a,b)=>a.v-b.v)[0];
+   bars(rows,'Your best and worst hours','Net result by 3-hour block, Pakistan time (USDT). Faded = no trades.',best&&worst&&best!==worst?(best.v>=0?'Best: the block from '+best.k+' (+'+fmt(best.v)+'). ':'No block is green yet. ')+'Hardest: from '+worst.k+' ('+fmt(worst.v)+'). Take it easy there.':'Not enough trades in each block yet to pick a pattern.');}
+  // 3 hold time
+  {const B=[['<2m',0,2],['2-5m',2,5],['5-15m',5,15],['15-30m',15,30],['30m+',30,1e9]];
+   const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.holdMin!=null&&t.holdMin>=lo&&t.holdMin<hi);return{k,v:avg(c),n:c.length};});
+   const quick=all.filter(t=>t.holdMin!=null&&t.holdMin<5);
+   bars(rows,'How long you hold','Average result per trade by hold time (USDT).',quick.length>=3?(avg(quick)<0?'Trades under 5 minutes lose '+fmt(Math.abs(avg(quick)))+' on average. Give a trade 5 minutes to breathe.':'Your quick trades are holding up so far. Keep an eye on them.'):'Hold times fill in as you trade more.');}
+  // 4 size
+  {const B=[['<40',0,40],['40-80',40,80.0001],['>80',80.0001,1e9]];
+   const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.entryAmt>=lo&&t.entryAmt<hi);return{k,v:avg(c),n:c.length};});
+   const ok=rows.filter(r=>r.n>=3),best=ok.slice().sort((a,b)=>b.v-a.v)[0];
+   bars(rows,'Your best trade size','Average result per trade by size (USDT).',best?(best.v>=0?'Your best band is '+best.k+' USDT (+'+fmt(best.v)+' per trade). Stay close to it.':'No size is profitable yet. '+best.k+' USDT loses the least ('+fmt(best.v)+' per trade), so start there.'):'Size patterns appear after a few more trades.');}
 }
 function renderChart(){
   const box=$('balchart');if(!box)return;box.textContent='';const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
