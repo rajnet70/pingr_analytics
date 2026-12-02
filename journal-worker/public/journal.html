@@ -93,34 +93,51 @@ button.primary{box-shadow:0 0 0 1px var(--accent),0 6px 18px -8px var(--accent)}
 .tile{background:color-mix(in srgb,var(--panel) 70%,var(--bg))}
 .fb .good,.fb .bad,.fb .warn{border-radius:10px}
 h1{background:linear-gradient(90deg,var(--fg),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:6px;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.tabbar button{flex:1;border:0;background:none;color:var(--mute);font-size:13px;padding:10px 4px;border-radius:10px}
+.tabbar button.on{color:var(--accent-fg);background:var(--accent);font-weight:600}
+body{padding-bottom:96px}
+body[data-tab="home"] [data-t]:not([data-t~="home"]),body[data-tab="trades"] [data-t]:not([data-t~="trades"]),body[data-tab="insights"] [data-t]:not([data-t~="insights"]),body[data-tab="settings"] [data-t]:not([data-t~="settings"]){display:none}
+.live{border-radius:12px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--line);border-left:4px solid var(--mute)}
+.live.up{background:var(--goodbg);border-left-color:var(--good)}.live.down{background:var(--badbg);border-left-color:var(--bad)}
+.live .lh,.live .lr{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.live .lr{margin:4px 0;font:600 20px var(--mono)}
+.live.up .lr{color:var(--good)}.live.down .lr{color:var(--bad)}.lv{font-size:10px;letter-spacing:.12em;padding:2px 7px;border-radius:99px;background:var(--accent);color:var(--accent-fg)}
+.chart{width:100%;height:70px;display:block;margin-top:6px}
+.dayblk{margin-bottom:8px}.dayblk>summary{cursor:pointer;padding:8px 0;font-size:14px}
+.trd{border-left:4px solid var(--mute);border-radius:8px;margin:6px 0;background:var(--infobg)}
+.trd.win{border-left-color:var(--good);background:var(--goodbg)}.trd.loss{border-left-color:var(--bad);background:var(--badbg)}
+.trd>summary{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:9px 12px;cursor:pointer;list-style:none}
+.trd>summary::-webkit-details-marker{display:none}.trd .tm{font:12px var(--mono);color:var(--mute)}.trd .pn{margin-left:auto;font-family:var(--mono)}
+.trd .tbody{padding:0 12px 10px}.trd .tbody p{margin:3px 0;font-size:13px}.rok{color:var(--good)}.rbad{color:var(--bad)}
 </style>
 <div class="wrap">
  <div class="top">
-  <div><h1>Trade Journal</h1><div class="sub" id="status">Loading your saved trades…</div></div>
+  <div><h1>Trade Journal</h1><div class="sub" id="status">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
   <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
  <div class="msg" id="msg"></div>
- <section class="panel" id="acct"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div><div id="acchist" style="margin-top:6px"></div></section>
- <section class="panel" id="tipsbox"><h2>Tips from your own trades</h2><div class="fb" id="tips"></div></section>
- <section class="panel"><h2>Fix this first</h2><div id="focusb"></div></section>
+ <section class="panel" id="acct" data-t="home"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div id="livecard"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div><h2 style="margin-top:16px">Your trades by day</h2><div id="acchist"></div></section>
+ <section class="panel" id="tipsbox" data-t="home"><h2>Tips from your own trades</h2><div class="fb" id="tips"></div></section>
+ <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
 
- <section class="panel" id="rings"></section>
- <details class="panel sec"><summary>Numbers: summary</summary><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
+ <section class="panel" id="rings" data-t="home"></section>
+ <details class="panel sec" data-t="insights"><summary>Numbers: summary</summary><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
   <label for="tagf">Trades</label><select id="tagf"><option value="all">All</option><option value="real">Real only</option><option value="test">Test only</option><option value="none">Untagged</option></select>
   <label for="lim">Daily loss limit (USDT)</label><input type="number" id="lim" step="0.01" min="0" style="width:90px"><label><input type="checkbox" id="autolim"> auto: 6% of balance</label><label for="goal">Win rate goal (%)</label><input type="number" id="goal" step="1" min="0" max="100" style="width:80px"></div>
   <div class="tiles" id="tiles"></div></details>
- <details class="panel sec"><summary>Plan: reach your goal</summary><div id="signal"></div><div id="coach"></div><div id="ladder"></div><div class="row" id="badges"></div><div id="cheer"></div>
+ <details class="panel sec" data-t="insights"><summary>Plan: reach your goal</summary><div id="signal"></div><div id="coach"></div><div id="ladder"></div><div class="row" id="badges"></div><div id="cheer"></div>
   <div class="row" style="margin-top:12px"><label for="sb">Starting balance</label><input type="number" id="sb" step="0.01" min="0" style="width:90px"><label for="gl">My goal (USDT)</label><input type="number" id="gl" step="0.01" min="0" style="width:90px" placeholder="double"><label for="sd">Counting from</label><input type="text" id="sd" placeholder="YYYY-MM-DD" style="width:110px"></div>
   <details style="margin-top:12px"><summary class="msg" style="cursor:pointer">Manual balance entry (not needed now, Binance sync does this)</summary>
   <div class="row" style="margin-top:12px"><label for="bb"><b>Balance after this trade</b></label><input type="text" id="bb" inputmode="decimal" placeholder="10.80" style="width:100px"><button id="bbtn" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Add</button></div>
   <div class="row" style="margin-top:12px"><label for="br"><b>Or trade result</b></label><input type="text" id="br" inputmode="decimal" placeholder="0.80" style="width:100px"><button id="bwin" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Win</button><button id="bloss" type="button" style="background:#c0392b;color:#fff;font-weight:600">Loss</button></div>
   <div class="msg" id="bmsg" style="margin-top:8px"></div><div class="msg" id="bhist"></div></details></details>
- <details class="panel sec"><summary>All feedback</summary><div class="fb" id="fb"></div></details>
- <details class="panel sec"><summary>Day by day</summary><div class="scroll"><table id="days"></table></div></details>
- <details class="panel sec"><summary>Best and worst trades</summary><div class="grid2" id="bw"></div></details>
- <details class="panel sec"><summary>Where the money goes</summary><div class="grid2" id="wmg"></div></details>
- <details class="panel sec"><summary>All trades</summary><div class="scroll"><table><thead><tr><th>Opened (PKT)</th><th>Coin</th><th>Side</th><th class="n">Size</th><th class="n">Hold</th><th class="n">Net</th><th>Tag</th><th>Mood</th><th>Note</th></tr></thead><tbody id="tb"></tbody></table></div><div class="empty" id="tbe" hidden>No trades in this view.</div></details>
- <details class="panel sec" id="setup"><summary>Settings and data</summary>
+ <details class="panel sec" data-t="insights"><summary>All feedback</summary><div class="fb" id="fb"></div></details>
+ <details class="panel sec" data-t="trades"><summary>Day by day</summary><div class="scroll"><table id="days"></table></div></details>
+ <details class="panel sec" data-t="trades"><summary>Best and worst trades</summary><div class="grid2" id="bw"></div></details>
+ <details class="panel sec" data-t="insights"><summary>Where the money goes</summary><div class="grid2" id="wmg"></div></details>
+ <details class="panel sec" data-t="trades"><summary>All trades</summary><div class="scroll"><table><thead><tr><th>Opened (PKT)</th><th>Coin</th><th>Side</th><th class="n">Size</th><th class="n">Hold</th><th class="n">Net</th><th>Tag</th><th>Mood</th><th>Note</th></tr></thead><tbody id="tb"></tbody></table></div><div class="empty" id="tbe" hidden>No trades in this view.</div></details>
+ <details class="panel sec" id="setup" data-t="settings"><summary>Settings and data</summary>
  <details class="panel" id="apid"><summary style="cursor:pointer;font-weight:600">Binance connection (read-only key)</summary>
   <div class="sub" style="margin:8px 0" id="apihelp"></div>
   <div class="row"><label for="apimode">Connect</label><select id="apimode"><option value="direct">Directly to Binance (this browser)</option></select></div>
@@ -150,8 +167,9 @@ h1{background:linear-gradient(90deg,var(--fg),var(--accent));-webkit-background-
   <div class="msg" id="bkmsg" style="margin-top:6px"></div>
  </details>
  </details>
- <div class="msg">Times are Pakistan time as in the Binance file. A trading day runs from 5 AM to 5 AM, the same as Binance's daily PnL. Net is realized profit minus fees. Funding fees are not in the export. Your data is private to you.</div>
+ <div class="msg" data-t="settings">Times are Pakistan time as in the Binance file. A trading day runs from 5 AM to 5 AM, the same as Binance's daily PnL. Net is realized profit minus fees. Funding fees are not in the export. Your data is private to you.</div>
 </div>
+<nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="trades">Trades</button><button data-go="insights">Insights</button><button data-go="settings">Settings</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 // ---- pure logic: parsing, grouping, stats, feedback ----
@@ -286,9 +304,18 @@ function moreFeedback(ts,S){
 function renderTips(ts,S){
   const box=$('tips');if(!box)return;box.textContent='';
   const c=ts.filter(t=>!t.openPos);
-  if(c.length<5){box.append(el('p','Tips appear after about 5 closed trades. You have '+c.length+' so far.','msg'));return;}
-  const all=feedback(ts,S).concat(moreFeedback(ts,S));
+  if(c.length<5){box.append(el('p','Tips appear after about 5 closed trades. You have '+c.length+' so far.','msg'));window.FIXEDTXT=[];return;}
+  const HS=habitState(allTrades());const today=pkDay();META.fixedSince=META.fixedSince||{};let dirty=false;
+  const fixed=HABITS.filter(h=>HS[h.key]&&HS[h.key].state==='fixed');
+  window.FIXEDTXT=fixed.map(h=>h.txt);
+  HABITS.forEach(h=>{const st=HS[h.key]&&HS[h.key].state;if(st==='fixed'&&!META.fixedSince[h.key]){META.fixedSince[h.key]=today;dirty=true;}else if(st!=='fixed'&&META.fixedSince[h.key]){delete META.fixedSince[h.key];dirty=true;}});
+  if(dirty)saveMetaSoon();
+  let all=feedback(ts,S).concat(moreFeedback(ts,S));
+  all=all.filter(x=>!HABITS.some(h=>h.fb&&HS[h.key]&&HS[h.key].state==='fixed'&&String(x.h).indexOf(h.fb)===0));
   const pick=all.filter(x=>x.lvl==='bad').concat(all.filter(x=>x.lvl==='warn')).slice(0,4);
+  const dd=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
+  fixed.forEach(h=>{if(dd(today,META.fixedSince[h.key]||today)<=3){const d=el('div',null,'good');d.append(el('strong','Fixed: '+h.name),el('p','None of your last 10 trades was one of these, against '+HS[h.key].eb+' of your '+HS[h.key].en+' earlier ones. Well done. This tip is retired and will return only if the habit does.'));box.append(d);}});
+  HABITS.forEach(h=>{const x=HS[h.key];if(x&&x.state==='improving'){const d=el('div',null,'info');d.append(el('strong','Improving: '+h.name),el('p',x.rb+' of your last 10 trades, against '+x.eb+' of your '+x.en+' earlier ones. Keep going.'));box.append(d);}});
   if(!pick.length){const d=el('div',null,'good');d.append(el('strong','No red flags right now'),el('p','Nothing in your trades stands out as costing you money. Keep following your rules.'));box.append(d);}
   pick.forEach(x=>{const d=el('div',null,x.lvl);d.append(el('strong',x.h),el('p',x.b));box.append(d);});
   box.append(el('p','Based on '+c.length+' closed trades in the range you selected. Updates every time you sync.','msg'));
@@ -299,7 +326,7 @@ function focusLine(ts){
   const f=(x,d=2)=>(x<0?'−':'')+Math.abs(x).toFixed(d);
   const rl=[];for(let i=1;i<c.length;i++){const gap=(ms(c[i].open)-ms(c[i-1].close))/60000;if(c[i-1].net<=0&&gap>=0&&gap<15)rl.push(c[i]);}
   const cands=[[c.filter(t=>t.holdMin<=5),'Skip scalps under 5 minutes'],[rl,'Wait 15 minutes after a loss before the next trade'],[c.filter(t=>t.entryAmt>80),'Keep size at or under 80 USDT'],[c.filter(t=>t.entryAmt<40),'Do not open positions under 40 USDT'],[c.filter(t=>t.hr<18),'Only trade in your evening window, 6 PM to midnight']]
-    .map(([set,txt])=>({txt,n:set.length,net:set.reduce((x,t)=>x+t.net,0)})).filter(x=>x.n>=3&&x.net<0).sort((a,b)=>a.net-b.net);
+    .map(([set,txt])=>({txt,n:set.length,net:set.reduce((x,t)=>x+t.net,0)})).filter(x=>x.n>=3&&x.net<0&&!(window.FIXEDTXT||[]).includes(x.txt)).sort((a,b)=>a.net-b.net);
   const total=c.reduce((x,t)=>x+t.net,0);
   if(!cands.length)return {txt:'No single clear leak right now',sub:'Keep following your rules and upload again tomorrow.'};
   const x=cands[0];
@@ -674,6 +701,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
+  try{renderDayList();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -858,12 +886,12 @@ function apiFillToRow(f){
   const stable=/^(USDT|USDC|BUSD|FDUSD)$/.test(String(f.commissionAsset||''));
   const est=!stable;
   const fee=stable?Math.abs(+f.commission||0):Math.abs((+f.quoteQty||0)*(f.maker?0.0002:0.0004));
-  return{id:String(f.id),t:fmtUTC(f.time),s:f.symbol,d:String(f.side).toUpperCase(),p:+f.price,q:+f.qty,a:+f.quoteQty,f:fee,r:+f.realizedPnl||0,m:!!f.maker,o:String(f.orderId||''),est};
+  return{id:String(f.id),t:fmtUTC(f.time+5*3600e3),s:f.symbol,d:String(f.side).toUpperCase(),p:+f.price,q:+f.qty,a:+f.quoteQty,f:fee,r:+f.realizedPnl||0,m:!!f.maker,o:String(f.orderId||''),est};
 }
 async function apiPositions(){
   const box=$('apipos');box.textContent='';
   try{
-    const j=await apiGet('/positions');const ps=j.positions||[];
+    const j=await apiGet('/positions');const ps=j.positions||[];try{renderLive(ps);}catch(e){}
     if(!ps.length){box.appendChild(el('div','No open positions right now.','sub'));return;}
     box.appendChild(el('div','Open now','sub'));
     ps.forEach(p=>{
@@ -874,6 +902,76 @@ async function apiPositions(){
       box.appendChild(d);});
   }catch(e){}
 }
+let LAST_SYNC=0,SYNCING=false;
+function lastLabel(){const e=$('lastsync');if(!e)return;if(!LAST_SYNC){e.textContent='';return;}const m=Math.floor((Date.now()-LAST_SYNC)/60000);e.textContent='Last synced '+(m<1?'just now':m+' min ago')+'. Refreshes every 3 minutes while this page is open.';}
+
+function gapMin(p,t){return (ms(t.open)-ms(p.close))/60000;}
+const HABITS=[
+ {key:'scalp',txt:'Skip scalps under 5 minutes',fb:'Scalps under 5 minutes',name:'scalps under 5 minutes',broke:(t)=>t.holdMin!=null&&t.holdMin<=5},
+ {key:'reentry',txt:'Wait 15 minutes after a loss before the next trade',fb:'Re-entering within 15 min',name:'quick re-entries after a loss',broke:(t,p)=>!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<15},
+ {key:'big',txt:'Keep size at or under 80 USDT',fb:null,name:'oversized trades',broke:t=>t.entryAmt>80},
+ {key:'small',txt:'Do not open positions under 40 USDT',fb:null,name:'undersized trades',broke:t=>t.entryAmt<40}];
+function habitState(all){
+  const c=all.filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));const out={};
+  HABITS.forEach(h=>{const fl=c.map((t,i)=>!!h.broke(t,c[i-1]));const n=fl.length;
+    if(n<14){out[h.key]={state:'few',n};return;}
+    const rec=fl.slice(-10),ear=fl.slice(0,-10);const rb=rec.filter(Boolean).length,eb=ear.filter(Boolean).length;
+    let st='open';if(eb>=3&&rb===0)st='fixed';else if(eb>=3&&rb>0&&rb/10<=0.5*(eb/ear.length))st='improving';
+    out[h.key]={state:st,rb,eb,en:ear.length,n};});
+  return out;
+}
+function tradeRules(asc,i){
+  const t=asc[i],p=asc[i-1];const rules=[];
+  rules.push({ok:!(t.holdMin!=null&&t.holdMin<=5),txt:'Held '+Math.round(t.holdMin||0)+' min (rule: more than 5 minutes)'});
+  const quick=!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<15;
+  rules.push({ok:!quick,txt:quick?'Entered '+Math.round(gapMin(p,t))+' min after a loss (rule: wait 15)':'Did not rush in after a loss'});
+  rules.push({ok:t.entryAmt>=40&&t.entryAmt<=80,txt:'Size '+Math.round(t.entryAmt)+' USDT (rule: 40 to 80)'});
+  const bad=rules.filter(r=>!r.ok).length;
+  return{rules,bad,verdict:bad===0?'Followed all your rules':'Broke '+bad+' of '+rules.length+' rules'};
+}
+function renderDayList(){
+  const box=$('acchist');if(!box)return;box.textContent='';
+  const asc=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
+  const H=META.balHist||{},byDay={};asc.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));
+  const days=Object.keys(byDay).sort().reverse().slice(0,5);
+  if(!days.length){box.append(el('div','Your trades will be listed here by day.','msg'));return;}
+  days.forEach((d,di)=>{
+    const ts=byDay[d].slice().sort((a,b)=>ms(b.close)-ms(a.close)),net=ts.reduce((x,t)=>x+t.net,0);
+    const det=el('details',null,'dayblk');if(di===0)det.open=true;
+    const sm=el('summary');sm.append(el('b',d),el('span',' · '+ts.length+' trade'+(ts.length>1?'s':'')+' · '),el('b',(net>=0?'+':'−')+fmt(Math.abs(net)),net>=0?'pos':'neg'));
+    if(H[d])sm.append(el('span',' · closed at '+fmt(H[d].last),'msg'));
+    det.append(sm);
+    ts.forEach(t=>{const R=tradeRules(asc,asc.indexOf(t));
+      const row=el('details',null,'trd '+(t.net>0?'win':'loss'));
+      const roi=t.entryAmt>0?t.net/t.entryAmt*100:0;
+      const s=el('summary');s.append(el('span',t.close.slice(11,16),'tm'),el('b',t.sym.replace('USDT','')+' '+t.side),el('span',Math.round(t.holdMin)+'m','msg'),el('b',(t.net>=0?'+':'−')+fmt(Math.abs(t.net)),(t.net>0?'pos':'neg')+' pn'),el('span',(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'%','msg'));
+      row.append(s);const body=el('div',null,'tbody');body.append(el('p',R.verdict,R.bad?'rbad':'rok'));
+      R.rules.forEach(r=>body.append(el('p',(r.ok?'✓ ':'✗ ')+r.txt,r.ok?'rok':'rbad')));
+      body.append(el('p','Opened '+t.open.slice(5,16)+' · size '+fmt(t.entryAmt)+' USDT · fees '+fmt(t.fee)+' · return on size '+(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'%','msg'));
+      row.append(body);det.append(row);});
+    box.append(det);});
+}
+function renderLive(ps){
+  const box=$('livecard');if(!box)return;box.textContent='';
+  if(!ps||!ps.length){box.append(el('div','No open trade right now.','msg'));return;}
+  ps.forEach(p=>{const margin=p.size*p.entryPrice/(p.leverage||1),roi=margin>0?p.unrealizedProfit/margin*100:0,up=p.unrealizedProfit>=0;
+    const d=el('div',null,'live '+(up?'up':'down'));
+    const h=el('div',null,'lh');h.append(el('b',p.symbol.replace('USDT','')+' '+p.side+' '+(p.leverage||'')+'x'),el('span','LIVE','lv'));d.append(h);
+    const r=el('div',null,'lr');r.append(el('b',(up?'+':'−')+fmt(Math.abs(p.unrealizedProfit))+' USDT'),el('b',(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'% ROI'));d.append(r);
+    d.append(el('div','Entry '+p.entryPrice+' → now '+p.markPrice+' · size '+p.size+(p.liquidationPrice>0?' · liquidation '+p.liquidationPrice:''),'msg'));box.append(d);});
+}
+function renderChart(){
+  const box=$('balchart');if(!box)return;box.textContent='';const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
+  const pts=ks.map(k=>H[k].last);if(META.live&&META.live.wallet>0&&ks[ks.length-1]===pkDay())pts[pts.length-1]=META.live.wallet;
+  if(pts.length<2){box.append(el('div','A balance chart appears after two days of readings.','msg'));return;}
+  const W=300,Hh=70,mn=Math.min(...pts),mx=Math.max(...pts),sp=(mx-mn)||1;
+  const xy=pts.map((v,i)=>[6+i*(W-12)/(pts.length-1),Hh-8-(v-mn)/sp*(Hh-16)]);
+  const NS='http://www.w3.org/2000/svg';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+Hh);svg.setAttribute('class','chart');svg.setAttribute('role','img');svg.setAttribute('aria-label','Balance over the last '+pts.length+' days');
+  const pl=document.createElementNS(NS,'polyline');pl.setAttribute('points',xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke','var(--accent)');pl.setAttribute('stroke-width','2.5');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('stroke-linecap','round');svg.append(pl);
+  const last=xy[xy.length-1],dot=document.createElementNS(NS,'circle');dot.setAttribute('cx',last[0]);dot.setAttribute('cy',last[1]);dot.setAttribute('r','4');dot.setAttribute('fill','var(--accent)');svg.append(dot);
+  box.append(svg,el('div','Closing balance, last '+pts.length+' days: low '+fmt(mn)+', high '+fmt(mx),'msg'));
+}
+function setTab(n){document.body.dataset.tab=n;[...document.querySelectorAll('#tabbar button')].forEach(b=>b.classList.toggle('on',b.dataset.go===n));try{localStorage.setItem('tj_tab',n);}catch(e){}window.scrollTo(0,0);}
 function pkDay(){return new Date(Date.now()+5*3600e3).toISOString().slice(0,10);}
 async function apiBalance(){
   if(apiMode()!=='direct')return;
@@ -888,7 +986,7 @@ async function apiBalance(){
 }
 function renderAccount(){
   const t=$('acctiles');if(!t)return;t.textContent='';const L=META.live;
-  if(!L){$('acctmsg').textContent=apiReady()?'Reading your balance from Binance… tap Sync now if it does not appear.':'Add your Binance key in Settings and data to see your balance here.';$('acchist').textContent='';return;}
+  if(!L){$('acctmsg').textContent=apiReady()?'Reading your balance from Binance… tap Sync now if it does not appear.':'Add your Binance key in Settings and data to see your balance here.';return;}
   const sg=x=>(x>=0?'+':'−')+fmt(Math.abs(x));
   const H=META.balHist||{},day=pkDay(),keys=Object.keys(H).sort();
   const hero=el('div',null,'hero');hero.append(el('span','Wallet balance'),el('b',fmt(L.wallet),'big'),el('span','USDT','unit'));
@@ -899,21 +997,21 @@ function renderAccount(){
   [['Open trades now',sg(L.unrealized),L.unrealized>=0?'pos':'neg'],['Total with open',fmt(L.wallet+L.unrealized)],['Free to trade',fmt(L.available)]].forEach(x=>{const d=el('div',null,'tile');d.append(el('span',x[0]),el('b',x[1],x[2]||''));mini.append(d);});
   t.append(mini);
   $('acctmsg').textContent=(P?"Today's PnL since 5 AM Pakistan time, as Binance counts it: realized "+sg(P.real)+', fees '+sg(P.fee)+', funding '+sg(P.fund)+(P.other?', rebates '+sg(P.other):'')+'. '+(P.skipped?P.skipped+' small entries in coins I could not price are left out. ':''):'')+'Read at '+L.t.slice(11,16)+' Pakistan time.';
-  const hh=$('acchist');hh.textContent='';
-  keys.slice(-7).reverse().forEach(k=>{const r=el('div',null,'bwrow');r.append(el('b',k),el('span',' closed at '+fmt(H[k].last)+' USDT'));hh.append(r);});
+  try{renderChart();}catch(e){}
 }
 async function apiSync(quiet){
   const c=apiCfg();
   if(!apiReady(c)){if(!quiet){$('apid').open=true;am(apiNeed(),1);}return;}
+  if(SYNCING)return;SYNCING=true;
   am('Syncing from Binance…');
   try{
     const j=await apiGet('/trades?days=7');
-    const next={...FILLS};let added=0,seen=0,est=0;
-    (j.fills||[]).forEach(f=>{seen++;const r=apiFillToRow(f);const e=r.est;delete r.est;if(!next[r.id]){next[r.id]=r;added++;if(e)est++;}});
-    if(added){FILLS=next;await store.saveFills(FILLS);fillRange();render();}
-    am('Synced the last '+j.days+' days across '+(j.coins||0)+' coins: '+added+' new fills added, '+(seen-added)+' were already saved'+(est?'. '+est+' fills paid fees in another coin, so their fees are estimated':'')+'.');
-    await apiPositions();await apiBalance();
-  }catch(e){am(e.message||'Sync failed.',1);if(!quiet)$('apid').open=true;}
+    const next={...FILLS};let added=0,seen=0,est=0,fixedT=0;
+    (j.fills||[]).forEach(f=>{seen++;const r=apiFillToRow(f);const e=r.est;delete r.est;if(!next[r.id]){next[r.id]=r;added++;if(e)est++;}else if(next[r.id].t!==r.t){next[r.id]={...next[r.id],t:r.t};fixedT++;}});
+    if(added||fixedT){FILLS=next;await store.saveFills(FILLS);fillRange();render();}
+    am('Synced the last '+j.days+' days across '+(j.coins||0)+' coins: '+added+' new fills added, '+(seen-added)+' were already saved'+(fixedT?'. '+fixedT+' saved times were corrected to Pakistan time':'')+(est?'. '+est+' fills paid fees in another coin, so their fees are estimated':'')+'.');
+    await apiPositions();await apiBalance();LAST_SYNC=Date.now();lastLabel();
+  }catch(e){am(e.message||'Sync failed.',1);if(!quiet)$('apid').open=true;}finally{SYNCING=false;}
 }
 async function apiTest(){
   const c=apiCfg();
@@ -997,6 +1095,11 @@ async function boot(){
   $('goal').value=META.goalWr==null?40:META.goalWr;fillRange();render();setMsg(offlineNote,!!offlineNote);
   try{impInit();}catch(e){}
   try{const ac=apiCfg();if(apiReady(ac)&&ac.auto!==false)apiSync(true);}catch(x){}
+  setInterval(()=>{try{if(document.visibilityState==='visible'&&apiReady()&&apiCfg().auto!==false)apiSync(true);}catch(e){}},180000);
+  setInterval(lastLabel,30000);
+  document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='visible'&&LAST_SYNC&&Date.now()-LAST_SYNC>120000&&apiReady())apiSync(true);}catch(e){}});
+  let tb0='home';try{tb0=localStorage.getItem('tj_tab')||'home';}catch(e){}setTab(tb0);
+  [...document.querySelectorAll('#tabbar button')].forEach(b=>b.onclick=()=>setTab(b.dataset.go));
 }
 boot();
 </script>
