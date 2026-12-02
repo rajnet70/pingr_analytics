@@ -87,5 +87,13 @@
   "hot_recheck_enabled": true,
   "hot_recheck_min_24h_change": 15.0,
   "hot_recheck_max_coins": 8,
-  "hot_recheck_interval_seconds": 30
+  "hot_recheck_interval_seconds": 30,
+  "rsi6_floor_enabled": true,
+  "rsi6_floor_min": 54.5,
+  "rsi6_floor_max": 100.0,
+  "rsi6_floor_detectors": [
+    "Momentum",
+    "Pullback"
+  ],
+  "rsi6_floor_shadow_tracking": true
 }
