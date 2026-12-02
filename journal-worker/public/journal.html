@@ -145,6 +145,10 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .sbars{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.sb{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.sb i{display:block;height:7px;border-radius:4px;background:var(--infobg);overflow:hidden}.sb i u{display:block;height:100%;background:var(--accent);border-radius:4px}.sb b{font:600 12px var(--mono);color:var(--fg);text-align:right}
 .rbar{position:relative;height:8px;border-radius:4px;background:var(--infobg);margin:8px 0 4px;border:1px solid var(--line)}.rbar i{position:absolute;top:0;bottom:0;border-radius:4px}.rbar em{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--mute)}.rcap{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
 .cc{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}.cc:first-of-type{border-top:0;margin-top:6px;padding-top:0}.cc h3{margin:0;font-size:15px}.cc .sub{font-size:12px;color:var(--mute);margin:2px 0 6px}.cc svg{width:100%;height:auto;display:block}.cc .cl{margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--infobg);font-size:13px;line-height:1.45}.cc .cl b{color:var(--accent)}
+#rdy{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 38%,#0e2a2a 0%,var(--bg) 62%);overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}#rdy[hidden]{display:none}.rdyin{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}.rdytop{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute)}.rdytop button{width:44px;height:44px;border-radius:12px}.rdytop i{width:44px}#rdy h2{margin:0;font-size:24px;text-transform:none;letter-spacing:0;color:var(--fg)}.rdysub{margin:0;color:var(--mute);font-size:15px}
+.rdyc{width:220px;height:220px;display:flex;align-items:center;justify-content:center;margin:6px 0}.rdyo{width:220px;height:220px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 6%,transparent)}.rdyi{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));color:var(--accent-fg);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:scale(.8);transition:transform 4s ease-in-out;box-shadow:0 0 50px color-mix(in srgb,var(--accent) 35%,transparent)}.rdyi b{font-size:19px}.rdyi span{font-size:13px;opacity:.8}
+.rdyl{font-size:13px;color:var(--mute)}.rdyk{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}.rdyk label{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px;min-height:44px}.rdyk input{width:22px;height:22px;accent-color:var(--accent)}#rdyok{width:100%;min-height:54px;font-size:17px;border-radius:16px}#rdyok:disabled{opacity:.45;box-shadow:none}.rdyskip{border:0;background:transparent;color:var(--mute);min-height:44px}
+@media (prefers-reduced-motion:reduce){.rdyi{transition:none}}
 </style>
 <div class="wrap">
  <div class="top">
@@ -156,6 +160,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div class="msg" id="msg"></div>
  <section class="panel" id="acct" data-t="home"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div id="livecard"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
  <section class="panel" id="score" data-t="home"></section>
+ <section class="panel" id="readyc" data-t="home"><button class="primary" id="readybtn" type="button" style="width:100%;min-height:50px;font-size:16px">Tell me when you're ready</button><div class="msg" style="margin-top:6px;text-align:center">A calm minute before your next trade. Coach never blocks a trade.</div></section>
  <section class="panel" id="tipsbox" data-t="home"><h2>Your coach</h2><div class="hb" id="tips"></div></section>
  <section class="panel" data-t="home"><h2>Your trades by day</h2><div id="acchist"></div></section>
  <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
@@ -210,6 +215,11 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div class="msg" data-t="settings">Times are Pakistan time as in the Binance file. A trading day runs from 5 AM to 5 AM, the same as Binance's daily PnL. Net is realized profit minus fees. Funding fees are not in the export. Your data is private to you.</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<div id="rdy" hidden role="dialog" aria-modal="true" aria-labelledby="rdyt"><div class="rdyin"><div class="rdytop"><button type="button" id="rdyx" aria-label="Close">✕</button><span>Takes 60 seconds</span><i></i></div>
+<h2 id="rdyt">Tell me when you're ready</h2><p class="rdysub">One slow breath before your next trade. Coach will wait.</p>
+<div class="rdyc"><div class="rdyo"><div class="rdyi" id="rdyb"><b id="rdyp">Breathe in</b><span id="rdys">4 seconds</span></div></div></div><div class="rdyl" id="rdyl"></div>
+<div class="rdyk"><label><input type="checkbox"> I'm rested enough to trade</label><label><input type="checkbox"> I know my entry and my stop</label><label><input type="checkbox"> My size is in my calm band (40 to 80 USDT)</label></div>
+<button type="button" class="primary" id="rdyok" disabled>I'm ready</button><button type="button" id="rdysk" class="rdyskip">Skip for now</button><div class="msg" style="text-align:center">Coach never blocks a trade. Not advice, not therapy.</div></div></div>
 <script>
 // ---- pure logic: parsing, grouping, stats, feedback ----
 // ---- plan, signal, badges ----
@@ -1269,6 +1279,24 @@ async function boot(){
   [...document.querySelectorAll('#tabbar button')].forEach(b=>b.onclick=()=>setTab(b.dataset.go));
 }
 boot();
+(function(){
+  const R=document.getElementById('rdy');if(!R)return;
+  const ph=[['Breathe in','4 seconds',4,1],['Hold','2 seconds',2,1],['Breathe out','6 seconds',6,.8]];
+  let timer=null,t0=0;
+  const circ=document.getElementById('rdyb');
+  function setPhase(p){document.getElementById('rdyp').textContent=p[0];document.getElementById('rdys').textContent=p[1];circ.style.transitionDuration=p[2]+'s';circ.style.transform='scale('+p[3]+')';}
+  function tick(){const e=(Date.now()-t0)/1000,cyc=e%12;let i=cyc<4?0:cyc<6?1:2;
+    if(tick.i!==i){tick.i=i;setPhase(ph[i]);}
+    const left=Math.max(0,5-Math.floor(e/12));document.getElementById('rdyl').textContent=e>=60?'Take your time. Tick the boxes when you are ready.':'In 4 · Hold 2 · Out 6 · '+left+(left===1?' round left':' rounds left');}
+  function open(){R.hidden=false;R.querySelectorAll('input').forEach(c=>c.checked=false);upd();t0=Date.now();tick.i=-1;circ.style.transform='scale(.8)';tick();timer=setInterval(tick,500);document.body.style.overflow='hidden';document.getElementById('rdyx').focus();}
+  function close(){R.hidden=true;clearInterval(timer);document.body.style.overflow='';}
+  function upd(){document.getElementById('rdyok').disabled=!R.querySelectorAll('input').length||[...R.querySelectorAll('input')].some(c=>!c.checked);}
+  document.getElementById('readybtn').onclick=open;
+  document.getElementById('rdyx').onclick=close;document.getElementById('rdysk').onclick=close;
+  R.querySelectorAll('input').forEach(c=>c.onchange=upd);
+  document.getElementById('rdyok').onclick=()=>{try{META.calm=META.calm||[];const dk=todayKey();if(META.calm.indexOf(dk)<0){META.calm.push(dk);saveMetaSoon();}}catch(e){}close();try{render();}catch(e){}try{setMsg('Good. Trade your plan. Coach is with you. 🫁');}catch(e){}};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!R.hidden)close();});
+})();
 </script>
 
 </body></html>
