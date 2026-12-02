@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#070b10"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Crypto Coach">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <div id="gate" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px">
  <div class="panel" style="max-width:380px;width:100%">
-  <h2 style="margin:0 0 6px;font-size:18px">Trade Journal</h2>
+  <h2 style="margin:0 0 6px;font-size:18px">Crypto Coach</h2>
   <div class="sub" style="margin-bottom:10px">Enter your access token to open your journal. It is saved on this device only.</div>
   <label for="gatetok" class="sub">Access token</label>
   <input type="password" id="gatetok" autocomplete="off" style="width:100%;margin-top:4px">
   <div class="row" style="margin-top:10px"><button class="primary" id="gatego">Open</button></div>
   <div class="msg" id="gatemsg" style="margin-top:8px"></div>
  </div></div>
-<title>Trade Journal</title>
+<title>Crypto Coach</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -125,17 +125,34 @@ html,body{overflow-x:hidden;max-width:100%}
 .hb .it.good{background:var(--goodbg);border-left:4px solid var(--good)}
 .hb .it strong{display:block;font-size:14px}.hb .it p{margin:2px 0 0;font-size:14px}.hb .it .try{color:var(--accent)}
 .tcoach{font-size:13px;margin:4px 0 6px;color:var(--fg)}
+
+.top{flex-wrap:nowrap;align-items:center;gap:10px}
+.top .sub{font-size:12px;margin:0}
+h1{font-family:var(--sans);font-weight:700;font-size:20px}
+#sync{padding:9px 14px;font-size:13px;box-shadow:none;border-radius:12px;min-height:40px}
+.panel{border-radius:18px}
+.tabbar{padding:4px;gap:4px;border-radius:14px}
+.tabbar button{padding:0;height:40px;font-size:14px;font-weight:500}
+.tabbar button.on{font-weight:600}
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding:18px;border-radius:18px}
+.hero>span:first-child{flex-basis:100%}
+.hero .big{font-size:40px;margin-top:4px}
+.hero .unit{margin-left:0}
+.hero .pill{margin:0 0 0 auto;align-self:center;padding:6px 12px}
+.hb h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);font-weight:600;margin:14px 0 8px}
+.dayblk{border-radius:14px}
 </style>
 <div class="wrap">
  <div class="top">
-  <div><h1>Trade Journal</h1><div class="sub" id="status">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
+  <div><h1>Crypto Coach</h1><div class="sub" id="status">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
   <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
  <nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="trades">Trades</button><button data-go="insights">Insights</button><button data-go="settings">Settings</button></nav>
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
- <section class="panel" id="acct" data-t="home"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div id="livecard"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div><h2 style="margin-top:16px">Your trades by day</h2><div id="acchist"></div></section>
+ <section class="panel" id="acct" data-t="home"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div id="livecard"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
  <section class="panel" id="tipsbox" data-t="home"><h2>Your coach</h2><div class="hb" id="tips"></div></section>
+ <section class="panel" data-t="home"><h2>Your trades by day</h2><div id="acchist"></div></section>
  <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
 
  <section class="panel" id="rings" data-t="home"></section>
@@ -968,7 +985,7 @@ async function apiPositions(){
   }catch(e){}
 }
 let LAST_SYNC=0,SYNCING=false;
-function lastLabel(){const e=$('lastsync');if(!e)return;if(!LAST_SYNC){e.textContent='';return;}const m=Math.floor((Date.now()-LAST_SYNC)/60000);e.textContent='Last synced '+(m<1?'just now':m+' min ago')+'. Refreshes every 3 minutes while this page is open.';}
+function lastLabel(){const e=$('lastsync');if(!e)return;if(!LAST_SYNC){e.textContent='';return;}const m=Math.floor((Date.now()-LAST_SYNC)/60000);e.textContent='Synced '+(m<1?'just now':m+' min ago');}
 
 function gapMin(p,t){return (ms(t.open)-ms(p.close))/60000;}
 const HABITS=[
@@ -1057,9 +1074,9 @@ function renderAccount(){
   const hero=el('div',null,'hero');hero.append(el('span','Wallet balance'),el('b',fmt(L.wallet),'big'),el('span','USDT','unit'));
   const P=L.pnl&&L.pnl.day===day?L.pnl:null;
   const pill=el('div',null,'pill '+(P?(P.total>=0?'up':'down'):''));
-  pill.append(el('span',"Today's PnL"),el('b',P?sg(P.total)+' USDT':'…'));hero.append(pill);t.append(hero);
+  pill.append(el('span','Today'),el('b',P?sg(P.total)+' USDT':'…'));hero.append(pill);t.append(hero);
   const mini=el('div',null,'mini');
-  [['Open trades now',sg(L.unrealized),L.unrealized>=0?'pos':'neg'],['Total with open',fmt(L.wallet+L.unrealized)],['Free to trade',fmt(L.available)]].forEach(x=>{const d=el('div',null,'tile');d.append(el('span',x[0]),el('b',x[1],x[2]||''));mini.append(d);});
+  [['Open P/L',sg(L.unrealized),L.unrealized>=0?'pos':'neg'],['Total',fmt(L.wallet+L.unrealized)],['Free',fmt(L.available)]].forEach(x=>{const d=el('div',null,'tile');d.append(el('span',x[0]),el('b',x[1],x[2]||''));mini.append(d);});
   t.append(mini);
   $('acctmsg').textContent=(P?"Today's PnL since 5 AM Pakistan time, as Binance counts it: realized "+sg(P.real)+', fees '+sg(P.fee)+', funding '+sg(P.fund)+(P.other?', rebates '+sg(P.other):'')+'. '+(P.skipped?P.skipped+' small entries in coins I could not price are left out. ':''):'')+'Read at '+L.t.slice(11,16)+' Pakistan time.';
   try{renderChart();}catch(e){}
