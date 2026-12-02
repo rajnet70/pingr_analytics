@@ -94,10 +94,10 @@ button.primary{box-shadow:0 0 0 1px var(--accent),0 6px 18px -8px var(--accent)}
 .fb .good,.fb .bad,.fb .warn{border-radius:10px}
 h1{background:linear-gradient(90deg,var(--fg),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
 
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:6px;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.tabbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:6px;padding:6px;border-radius:14px;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line)}
 .tabbar button{flex:1;border:0;background:none;color:var(--mute);font-size:13px;padding:10px 4px;border-radius:10px}
 .tabbar button.on{color:var(--accent-fg);background:var(--accent);font-weight:600}
-body{padding-bottom:96px}
+body{padding-bottom:40px}
 body[data-tab="home"] [data-t]:not([data-t~="home"]),body[data-tab="trades"] [data-t]:not([data-t~="trades"]),body[data-tab="insights"] [data-t]:not([data-t~="insights"]),body[data-tab="settings"] [data-t]:not([data-t~="settings"]){display:none}
 .live{border-radius:12px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--line);border-left:4px solid var(--mute)}
 .live.up{background:var(--goodbg);border-left-color:var(--good)}.live.down{background:var(--badbg);border-left-color:var(--bad)}
@@ -110,15 +110,32 @@ body[data-tab="home"] [data-t]:not([data-t~="home"]),body[data-tab="trades"] [da
 .trd>summary{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:9px 12px;cursor:pointer;list-style:none}
 .trd>summary::-webkit-details-marker{display:none}.trd .tm{font:12px var(--mono);color:var(--mute)}.trd .pn{margin-left:auto;font-family:var(--mono)}
 .trd .tbody{padding:0 12px 10px}.trd .tbody p{margin:3px 0;font-size:13px}.rok{color:var(--good)}.rbad{color:var(--bad)}
+html,body{overflow-x:hidden;max-width:100%}
+.wrap{overflow-x:clip}.wrap>*{min-width:0}
+.tiles,.mini,.hero,.dayblk summary,.trd summary{min-width:0;max-width:100%}
+.dayblk summary,.trd summary{flex-wrap:wrap}
+.alertbar{border-radius:12px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--warnbg)}
+#alertbar:empty{display:none}
+.alertbar.red{border-left-color:var(--bad);background:var(--badbg)}
+.alertbar b{display:block}
+.coach{border-radius:12px;padding:12px 14px;background:var(--infobg);border-left:4px solid var(--accent);margin-bottom:10px;font-size:15px}
+.hb h3{margin:12px 0 6px;font-size:15px}
+.hb .it{border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.hb .it.bad{background:var(--badbg);border-left:4px solid var(--bad)}
+.hb .it.good{background:var(--goodbg);border-left:4px solid var(--good)}
+.hb .it strong{display:block;font-size:14px}.hb .it p{margin:2px 0 0;font-size:14px}.hb .it .try{color:var(--accent)}
+.tcoach{font-size:13px;margin:4px 0 6px;color:var(--fg)}
 </style>
 <div class="wrap">
  <div class="top">
   <div><h1>Trade Journal</h1><div class="sub" id="status">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
   <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
+ <nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="trades">Trades</button><button data-go="insights">Insights</button><button data-go="settings">Settings</button></nav>
+ <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
  <section class="panel" id="acct" data-t="home"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div id="livecard"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div><h2 style="margin-top:16px">Your trades by day</h2><div id="acchist"></div></section>
- <section class="panel" id="tipsbox" data-t="home"><h2>Tips from your own trades</h2><div class="fb" id="tips"></div></section>
+ <section class="panel" id="tipsbox" data-t="home"><h2>Your coach</h2><div class="hb" id="tips"></div></section>
  <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
 
  <section class="panel" id="rings" data-t="home"></section>
@@ -169,7 +186,6 @@ body[data-tab="home"] [data-t]:not([data-t~="home"]),body[data-tab="trades"] [da
  </details>
  <div class="msg" data-t="settings">Times are Pakistan time as in the Binance file. A trading day runs from 5 AM to 5 AM, the same as Binance's daily PnL. Net is realized profit minus fees. Funding fees are not in the export. Your data is private to you.</div>
 </div>
-<nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="trades">Trades</button><button data-go="insights">Insights</button><button data-go="settings">Settings</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 // ---- pure logic: parsing, grouping, stats, feedback ----
@@ -304,21 +320,70 @@ function moreFeedback(ts,S){
 function renderTips(ts,S){
   const box=$('tips');if(!box)return;box.textContent='';
   const c=ts.filter(t=>!t.openPos);
-  if(c.length<5){box.append(el('p','Tips appear after about 5 closed trades. You have '+c.length+' so far.','msg'));window.FIXEDTXT=[];return;}
-  const HS=habitState(allTrades());const today=pkDay();META.fixedSince=META.fixedSince||{};let dirty=false;
+  if(c.length<5){box.append(el('p','Your coach starts talking after about 5 closed trades. You have '+c.length+' so far. Keep going!','msg'));window.FIXEDTXT=[];return;}
+  const f=(x,d=2)=>(x<0?'−':'')+Math.abs(x).toFixed(d);
+  const everyone=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
+  const HS=habitState(everyone);const today=pkDay();META.fixedSince=META.fixedSince||{};let dirty=false;
   const fixed=HABITS.filter(h=>HS[h.key]&&HS[h.key].state==='fixed');
   window.FIXEDTXT=fixed.map(h=>h.txt);
   HABITS.forEach(h=>{const st=HS[h.key]&&HS[h.key].state;if(st==='fixed'&&!META.fixedSince[h.key]){META.fixedSince[h.key]=today;dirty=true;}else if(st!=='fixed'&&META.fixedSince[h.key]){delete META.fixedSince[h.key];dirty=true;}});
   if(dirty)saveMetaSoon();
-  let all=feedback(ts,S).concat(moreFeedback(ts,S));
-  all=all.filter(x=>!HABITS.some(h=>h.fb&&HS[h.key]&&HS[h.key].state==='fixed'&&String(x.h).indexOf(h.fb)===0));
-  const pick=all.filter(x=>x.lvl==='bad').concat(all.filter(x=>x.lvl==='warn')).slice(0,4);
-  const dd=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
-  fixed.forEach(h=>{if(dd(today,META.fixedSince[h.key]||today)<=3){const d=el('div',null,'good');d.append(el('strong','Fixed: '+h.name),el('p','None of your last 10 trades was one of these, against '+HS[h.key].eb+' of your '+HS[h.key].en+' earlier ones. Well done. This tip is retired and will return only if the habit does.'));box.append(d);}});
-  HABITS.forEach(h=>{const x=HS[h.key];if(x&&x.state==='improving'){const d=el('div',null,'info');d.append(el('strong','Improving: '+h.name),el('p',x.rb+' of your last 10 trades, against '+x.eb+' of your '+x.en+' earlier ones. Keep going.'));box.append(d);}});
-  if(!pick.length){const d=el('div',null,'good');d.append(el('strong','No red flags right now'),el('p','Nothing in your trades stands out as costing you money. Keep following your rules.'));box.append(d);}
-  pick.forEach(x=>{const d=el('div',null,x.lvl);d.append(el('strong',x.h),el('p',x.b));box.append(d);});
-  box.append(el('p','Based on '+c.length+' closed trades in the range you selected. Updates every time you sync.','msg'));
+  // coach summary
+  const S0=stats(c),pct=Math.round(S0.wr*10),need=Math.round(S0.be*10);
+  const sum=el('div',null,'coach');
+  sum.textContent=S0.net>=0
+    ?'Nice work! You are up '+f(S0.net)+' USDT over '+S0.n+' trades. You win about '+pct+' in 10. Keep going!'
+    :'You are down '+f(-S0.net)+' USDT over '+S0.n+' trades. You win about '+pct+' in 10 and need about '+need+' in 10 to break even. Small steps will get you there.';
+  box.append(sum);
+  // bad habits: last 20 trades
+  const L=everyone.slice(-20),bad=[];
+  const tryTxt={scalp:'Try holding a trade at least 5 minutes. Give it room to work.',reentry:'Take a breath after a loss. Wait 15 minutes before the next one.',big:'Try keeping your size at 80 USDT or less.',small:'Skip the tiny ones. Fees eat trades under 40 USDT.'};
+  const label={scalp:'Very quick trades',reentry:'Jumping in right after a loss',big:'Trades that were too big',small:'Trades that were too small'};
+  HABITS.forEach(h=>{if(fixed.includes(h))return;const hit=L.filter((t,i)=>h.broke(t,L[i-1]));const cost=hit.reduce((x,t)=>x+t.net,0);
+    if(hit.length>=2&&cost<0){const imp=HS[h.key]&&HS[h.key].state==='improving';bad.push({cost,h:label[h.key],b:hit.length+' of your last '+L.length+' trades. They cost '+f(-cost)+' USDT.'+(imp?' You are getting better at this. Keep going!':''),t:tryTxt[h.key]});}});
+  {const dd={};L.forEach(t=>(dd[t.day]=dd[t.day]||[]).push(t));const bd=Object.keys(dd).filter(d=>dd[d].length>8);
+   const cost=bd.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0);
+   if(bd.length&&cost<0)bad.push({cost,h:'Too many trades in a day',b:bd.length+' day'+(bd.length>1?'s':'')+' with more than 8 trades. Those days cost '+f(-cost)+' USDT.',t:'Try stopping after 8 trades. Fewer, better trades.'});}
+  bad.sort((x,y)=>x.cost-y.cost);
+  const bh=el('div',null,'');bh.append(el('h3','Bad habits to work on'));
+  if(!bad.length)bh.append(el('p','Nothing is costing you much right now. Nice!','msg'));
+  bad.slice(0,3).forEach(x=>{const d=el('div',null,'it bad');d.append(el('strong',x.h),el('p',x.b),el('p','Try this: '+x.t,'try'));bh.append(d);});
+  box.append(bh);
+  // good habits
+  const good=[];
+  fixed.forEach(h=>good.push({h:'You stopped '+h.name,b:'None of your last 10 trades was one of these. Well done!'}));
+  HABITS.forEach(h=>{const x=HS[h.key];if(x&&x.state==='open'&&x.n>=14&&x.rb===0&&x.eb<3)good.push({h:'No '+h.name,b:'None in your last 10 trades. Keep it up!'});});
+  const w=c.filter(t=>t.net>0),l=c.filter(t=>t.net<=0),av=a=>a.length?a.reduce((x,t)=>x+t.holdMin,0)/a.length:0;
+  if(w.length>=2&&l.length>=2&&av(w)>=av(l))good.push({h:'You let winners run',b:'Winners were held '+av(w).toFixed(0)+' min, losers '+av(l).toFixed(0)+' min. That is a pro habit.'});
+  {const ok=L.filter(t=>t.entryAmt>=40&&t.entryAmt<=80).length;if(L.length>=10&&ok/L.length>=0.6)good.push({h:'Steady size',b:ok+' of your last '+L.length+' trades were a calm size. Steady wins.'});}
+  if(everyone.length>=20){const r=everyone.slice(-10),e=everyone.slice(0,-10),wr=a=>a.filter(t=>t.net>0).length/a.length;if(wr(r)-wr(e)>=0.1)good.push({h:'Your win rate is going up',b:'Last 10 trades: '+Math.round(wr(r)*10)+' wins in 10. Before that: '+Math.round(wr(e)*10)+' in 10. Great progress!'});}
+  const gh=el('div',null,'');gh.append(el('h3','Good habits to keep'));
+  if(!good.length)gh.append(el('p','Every trade is practice. Your good habits will show up here.','msg'));
+  good.slice(0,4).forEach(x=>{const d=el('div',null,'it good');d.append(el('strong',x.h),el('p',x.b));gh.append(d);});
+  box.append(gh);
+  box.append(el('p','Based on your trades. Updates every time you sync.','msg'));
+}
+function renderAlert(){
+  const box=$('alertbar');if(!box)return;box.textContent='';
+  const now=ms(pkNow()),day=new Date(now-5*3600e3).toISOString().slice(0,10);
+  const all=allTrades();
+  const today=all.filter(t=>t.open&&new Date(ms(t.open)-5*3600e3).toISOString().slice(0,10)===day).length;
+  const fast=all.filter(t=>t.open&&ms(t.open)>=now-30*60000&&ms(t.open)<=now+60000).length;
+  let lvl=null,h='',b='';
+  if(today>=11){lvl='red';h=today+' trades today';b='That is a lot. Maybe take a break, a walk, some water. Tomorrow is a fresh start.';}
+  else if(today>=8){lvl='amber';h=today+' trades today';b='Quality beats quantity. Think about slowing down.';}
+  else if(fast>=3){lvl='amber';h=fast+' trades in the last 30 minutes';b='Take a breath before the next one.';}
+  if(!lvl)return;
+  const d=el('div',null,'alertbar '+(lvl==='red'?'red':''));d.append(el('b',h),el('span',b));box.append(d);
+}
+function coachLine(t,R){
+  const w=t.net>0,br=R.rules.map((r,i)=>r.ok?-1:i).filter(i=>i>=0);
+  if(w&&!br.length)return 'Great trade! You waited, kept your size, and held with patience.';
+  if(w)return 'Nice win! '+({0:'It was very quick, so',1:'It came right after a loss, so',2:'The size was off, so'}[br[0]])+' try to win the calm way next time.';
+  if(!br.length)return 'A loss, but you followed your rules. That is how pros trade. Keep going.';
+  if(br[0]===0)return 'That was a quick one. Next time give the trade 5 minutes to breathe.';
+  if(br[0]===1)return 'This one came fast after a loss. Next time take a breath first.';
+  return t.entryAmt>80?'This size was big for you. Next time try 80 USDT or less.':'This size was small, and fees eat it. Next time try 40 USDT or more.';
 }
 function focusLine(ts){
   const c=ts.filter(t=>!t.openPos).sort((a,b)=>ms(a.open)-ms(b.open));
@@ -701,7 +766,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -720,7 +785,7 @@ function render(){
   if(Math.abs(adjV)>=0.005){const n=el('div','Includes '+(adjV>=0?'+':'−')+Math.abs(adjV).toFixed(2)+' from your balance entries that is not in an uploaded file yet. Upload a fresh file and it reconciles.','msg');n.style.gridColumn='1/-1';tiles.append(n);}
   const fb=$('fb');fb.textContent='';
   try{renderTips(ts,S2);}catch(e){}
-  feedback(ts,S2).concat(moreFeedback(ts,S2)).forEach(f=>{const d=el('div',null,f.lvl);d.append(el('strong',f.h),el('p',f.b));fb.append(d);});
+  feedback(ts,S2).concat(moreFeedback(ts,S2)).filter(x=>String(x.h).indexOf('Daily loss limit')!==0).forEach(f=>{const d=el('div',null,f.lvl);d.append(el('strong',f.h),el('p',f.b));fb.append(d);});
   $('cheer').textContent='';
   const bh=$('bhist');bh.textContent='';
   (META.checks||[]).forEach((c,i)=>{const r=el('div',null,'row');r.style.marginBottom='6px';
@@ -945,7 +1010,7 @@ function renderDayList(){
       const row=el('details',null,'trd '+(t.net>0?'win':'loss'));
       const roi=t.entryAmt>0?t.net/t.entryAmt*100:0;
       const s=el('summary');s.append(el('span',t.close.slice(11,16),'tm'),el('b',t.sym.replace('USDT','')+' '+t.side),el('span',Math.round(t.holdMin)+'m','msg'),el('b',(t.net>=0?'+':'−')+fmt(Math.abs(t.net)),(t.net>0?'pos':'neg')+' pn'),el('span',(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'%','msg'));
-      row.append(s);const body=el('div',null,'tbody');body.append(el('p',R.verdict,R.bad?'rbad':'rok'));
+      row.append(s);const body=el('div',null,'tbody');body.append(el('p',coachLine(t,R),'tcoach'));body.append(el('p',R.verdict,R.bad?'rbad':'rok'));
       R.rules.forEach(r=>body.append(el('p',(r.ok?'✓ ':'✗ ')+r.txt,r.ok?'rok':'rbad')));
       body.append(el('p','Opened '+t.open.slice(5,16)+' · size '+fmt(t.entryAmt)+' USDT · fees '+fmt(t.fee)+' · return on size '+(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'%','msg'));
       row.append(body);det.append(row);});
