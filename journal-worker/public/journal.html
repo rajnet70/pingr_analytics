@@ -1245,7 +1245,7 @@ function renderThenNow(){
   box.append(bt);
 }
 function renderChart(){
-  const box=$('balchart');if(!box)return;box.textContent='';const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
+  const box=$('balchart');if(!box)return;box.textContent='';return; /* hidden for now: redo with labels and 5 AM days */const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
   const pts=ks.map(k=>H[k].last);if(META.live&&META.live.wallet>0&&ks[ks.length-1]===pkDay())pts[pts.length-1]=META.live.wallet;
   if(pts.length<2||Math.max(...pts)-Math.min(...pts)<0.005)return;
   const W=300,Hh=70,mn=Math.min(...pts),mx=Math.max(...pts),sp=(mx-mn)||1;
