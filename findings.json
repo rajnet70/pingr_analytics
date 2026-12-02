@@ -1,5 +1,25 @@
 [
  {
+  "id": "2026-12-02-scoring-check",
+  "date": "2026-12-02T08:25:00Z",
+  "title": "Scoring check: does a higher score mean a better alert?",
+  "status": "Done",
+  "tags": [
+   "scoring",
+   "win rate"
+  ],
+  "summary": "No. Signal score and heat do not predict winners in a reliable way, and the 'Strong / Moderate / Weak' labels are not in order. High scores do find bigger moves, but they still fall back like the rest.",
+  "points": [
+   "196 Momentum alerts have a score (Pullback alerts have none). Correlation of score with final result is 0.10, heat 0.04: close to nothing.",
+   "Win rate by score band: 5-6: 32%, 7-8: 33%, 9-10: 18%, 11-12: 28%, 13-14: 40%, 15+: 50% (the top two bands have only 19 alerts). Score 10 alone won 13%, score 12 won 15%.",
+   "Labels: Strong 33%, Weak 31%, Moderate 24%. Not a ladder.",
+   "High scores (13+) do reach bigger peaks (median +2.3% to +4.5% vs about +0.9% for the rest) but the median alert still ends negative, so they find movers, not direction.",
+   "The 29 Nov lead 'scores above 12 are mostly losers' does not hold on the larger sample, so no cap on score is recommended.",
+   "The minimum score is 5, which almost every alert passes, so scoring is not filtering much today."
+  ],
+  "next": "Leave score thresholds alone. Do not present Strong/Moderate/Weak as a quality claim to subscribers. Build the runner radar (winner study model) as a score that is tested to predict, then compare it with this one."
+ },
+ {
   "id": "2026-12-02-alert-autopsy",
   "date": "2026-12-02T08:00:00Z",
   "title": "Alert autopsy: what separates winners from losers",
