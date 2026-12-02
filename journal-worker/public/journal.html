@@ -338,7 +338,7 @@ function moreFeedback(ts,S){
   if(late.length>=3){const sl=stats(late),se=stats(early);out.push({lvl:sl.net<0?'bad':'info',h:'Trades after the 5th of the day',b:late.length+' trades, net '+f(sl.net)+' ('+Math.round(sl.wr*100)+'% wins), against '+f(se.net)+' for the first five each day ('+Math.round(se.wr*100)+'% wins).'+(sl.net<0?' More trades are not helping.':'')});}
   if(w.length>=2&&l.length>=2){const aw2=w.reduce((x,t)=>x+t.net,0)/w.length,al2=Math.abs(l.reduce((x,t)=>x+t.net,0)/l.length);
     const wr=w.length/c.length,need=al2/(aw2+al2)*100;
-    out.push({lvl:al2>aw2?(wr*100<need?'bad':'warn'):'info',h:'Size of wins against losses',b:'Your average win is '+f(aw2)+' and your average loss is '+f(al2)+'. '+(al2>aw2?'Losses are bigger than wins, so you need about '+Math.round(need)+'% wins just to break even. You are at '+Math.round(wr*100)+'%.':'Wins are bigger than losses, so you can break even at about '+Math.round(need)+'% wins. You are at '+Math.round(wr*100)+'%.')});}
+    out.push({lvl:al2>aw2?(wr*100<need?'bad':'warn'):'info',h:'Are your wins bigger than your losses?',b:'When you win, you win about '+f(aw2)+' USDT. When you lose, you lose about '+f(al2)+' USDT. '+(al2>aw2?'Your losses are bigger than your wins, so you must win about '+Math.round(need)+' of every 100 trades just to stay even. Right now you win '+Math.round(wr*100)+'.':'Your wins are bigger than your losses, so winning about '+Math.round(need)+' of every 100 trades keeps you even. Right now you win '+Math.round(wr*100)+'.')});}
   {const dd={};c.forEach(t=>(dd[t.day]=dd[t.day]||[]).push(t));const dk=Object.keys(dd);
    const busy=dk.filter(d=>dd[d].length>8),calm=dk.filter(d=>dd[d].length<=8);
    if(busy.length>=2&&calm.length>=2){const bn=busy.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0)/busy.length,cn=calm.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0)/calm.length;
@@ -368,7 +368,7 @@ function renderTips(ts,S){
   const sum=el('div',null,'coach');
   sum.textContent=S0.net>=0
     ?'Nice work! You are up '+f(S0.net)+' USDT over '+S0.n+' trades. You win about '+pct+' in 10. Keep going!'
-    :'You are down '+f(-S0.net)+' USDT over '+S0.n+' trades. You win about '+pct+' in 10 and need about '+need+' in 10 to break even. Small steps will get you there.';
+    :'You are down '+f(-S0.net)+' USDT over '+S0.n+' trades. You win about '+pct+' of every 10 trades. To stop losing money you need about '+need+' of every 10. Small steps will get you there.';
   box.append(sum);
   // bad habits: last 20 trades
   const L=everyone.slice(-20),bad=[];
@@ -1089,7 +1089,7 @@ function renderScore(){
   row.append(wrap,bars);box.append(row);
   const d=prev?cur.score-prev.score:null;
   const worst=cur.parts.slice().sort((a,b)=>a[1]-b[1])[0];
-  box.append(el('div','Last 7 days, '+cur.n+' trades'+(d==null?'':' · '+(d>=0?'+':'−')+Math.abs(d)+' vs the week before')+'. Weakest: '+worst[0].toLowerCase()+'. It scores habits, not profit.','msg'));
+  box.append(el('div','Your last 7 days, '+cur.n+' trades.'+(d==null?'':d>0?' That is '+d+' points better than the week before.':d<0?' That is '+Math.abs(d)+' points lower than the week before.':' Same as the week before.')+' Your weakest habit: '+({Patience:'you trade again too soon after a loss.',Pacing:'you do too many trades in a day.',Size:'your trades are often too big or too small.',Calm:'many trades are closed too fast.'}[worst[0]])+' The score is about good habits, not about profit.','msg'));
 }
 function renderCharts(){
   const box=$('charts');if(!box)return;box.textContent='';
@@ -1115,8 +1115,8 @@ function renderCharts(){
    pts.forEach((p,i)=>{g.append(sx('circle',{cx:X(i),cy:Y(p.cum),r:3.5,fill:p.bad?'var(--bad)':'var(--accent)'}));g.append(tx(X(i),H-8,p.d.slice(8)));});
    g.setAttribute('aria-label','Result over the last 8 days; shaded days broke a rule');
    const nb=pts.filter(p=>p.bad).length;
-   sec('Your result, with the mistake days','Running total over 8 days (USDT). Shaded days broke a rule: more than 8 trades or a quick re-entry.',g,
-     nb?nb+' of the last 8 days broke a rule. Fix those and the line climbs.':'No rule-breaking days in the last 8. That is the habit paying off.');}
+   sec('Your money, with the bad days','How much you won or lost, adding up day by day (USDT). Red days = too many trades, or you traded again too soon after a loss.',g,
+     nb?nb+(nb===1?' of the last 8 days was a red day.':' of the last 8 days were red days.')+' Fewer red days means your line goes up.':'No red days in the last 8. Great job!');}
   // generic bar chart
   const bars=(rows,title,subt,line)=>{const H=130,W=326,mx=Math.max(...rows.map(r=>Math.abs(r.v)),0.01),zero=62;const g=sv(H),bw=Math.min(40,(W-16)/rows.length-8);
     g.append(sx('line',{x1:0,x2:W,y1:zero,y2:zero,stroke:'var(--line)'}));
@@ -1127,17 +1127,17 @@ function renderCharts(){
   // 2 hours (PKT open hour, 3h blocks starting 5am)
   {const lab=['5a','8a','11a','2p','5p','8p','11p','2a'];const rows=lab.map((k,i)=>{const c=all.filter(t=>{const h=+t.open.slice(11,13);const b=Math.floor((((h-5)+24)%24)/3);return b===i;});return{k,v:c.reduce((x,t)=>x+t.net,0),n:c.length,w:['5 to 8 AM','8 to 11 AM','11 AM to 2 PM','2 to 5 PM','5 to 8 PM','8 to 11 PM','11 PM to 2 AM','2 to 5 AM'][i]};});
    const ok=rows.filter(r=>r.n>=3);const best=ok.slice().sort((a,b)=>b.v-a.v)[0],worst=ok.slice().sort((a,b)=>a.v-b.v)[0];
-   bars(rows,'Your best and worst hours','Net result by 3-hour block, Pakistan time (USDT). Faded = no trades.',best&&worst&&best!==worst?(best.v>=0?'Your best time is '+best.w+'. You made '+fmt(best.v)+' USDT then. ':'No time of day is making money yet. ')+(worst.v<0?'Your hardest time is '+worst.w+'. You lost '+fmt(Math.abs(worst.v))+' USDT then. Go easy in that window.':'No time of day is losing money. Nice.'):'Not enough trades in each block yet to pick a pattern.');}
+   bars(rows,'Your best and worst hours','Money won or lost at each time of day, Pakistan time (USDT). Faded bars = no trades.',best&&worst&&best!==worst?(best.v>=0?'Your best time is '+best.w+'. You made '+fmt(best.v)+' USDT then. ':'No time of day is making money yet. ')+(worst.v<0?'Your hardest time is '+worst.w+'. You lost '+fmt(Math.abs(worst.v))+' USDT then. Go easy in that window.':'No time of day is losing money. Nice.'):'Not enough trades in each block yet to pick a pattern.');}
   // 3 hold time
   {const B=[['<2m',0,2],['2-5m',2,5],['5-15m',5,15],['15-30m',15,30],['30m+',30,1e9]];
    const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.holdMin!=null&&t.holdMin>=lo&&t.holdMin<hi);return{k,v:avg(c),n:c.length};});
    const quick=all.filter(t=>t.holdMin!=null&&t.holdMin<5);
-   bars(rows,'How long you hold','Average result per trade by hold time (USDT).',quick.length>=3?(avg(quick)<0?'Trades under 5 minutes lose '+fmt(Math.abs(avg(quick)))+' on average. Give a trade 5 minutes to breathe.':'Your quick trades are holding up so far. Keep an eye on them.'):'Hold times fill in as you trade more.');}
+   bars(rows,'How long you hold','How much you win or lose on average, by how long you keep a trade open (USDT).',quick.length>=3?(avg(quick)<0?'Trades you close in under 5 minutes lose '+fmt(Math.abs(avg(quick)))+' USDT each, on average. Wait at least 5 minutes.':'Your quick trades are doing fine so far. Keep watching them.'):'Hold times fill in as you trade more.');}
   // 4 size
   {const B=[['<40',0,40],['40-80',40,80.0001],['>80',80.0001,1e9]];
-   const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.entryAmt>=lo&&t.entryAmt<hi);return{k,v:avg(c),n:c.length};});
+   const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.entryAmt>=lo&&t.entryAmt<hi);return{k,v:avg(c),n:c.length,w:{'<40':'under 40','40-80':'40 to 80','>80':'over 80'}[k]};});
    const ok=rows.filter(r=>r.n>=3),best=ok.slice().sort((a,b)=>b.v-a.v)[0];
-   bars(rows,'Your best trade size','Average result per trade by size (USDT).',best?(best.v>=0?'Your best band is '+best.k+' USDT (+'+fmt(best.v)+' per trade). Stay close to it.':'No size is profitable yet. '+best.k+' USDT loses the least ('+fmt(best.v)+' per trade), so start there.'):'Size patterns appear after a few more trades.');}
+   bars(rows,'Your best trade size','How much you win or lose on average, by how much money you put in (USDT).',best?(best.v>=0?'Your best trade size is '+best.w+' USDT. You make '+fmt(best.v)+' USDT on each trade. Try to stay there.':'No size makes money yet. '+best.w+' USDT loses the least ('+fmt(Math.abs(best.v))+' USDT each trade), so start there.'):'We need a few more trades to see your best size.');}
 }
 function recapData(){
   const S=window.SC;if(!S||!S.cur)return null;const {cur,prev,all,dk}=S;
