@@ -72,10 +72,10 @@ td input[type=text]{width:190px}
 <div class="wrap">
  <div class="top">
   <div><h1>Trade Journal</h1><div class="sub" id="status">Loading your saved trades…</div></div>
-  <div class="row"><input type="file" id="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden><button class="primary" id="up">Upload trade history</button><button id="sync">Sync from Binance</button></div>
+  <div class="row"><input type="file" id="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden><button id="up" hidden>Upload trade history</button><button id="sync">Sync from Binance</button></div>
  </div>
  <div class="msg" id="msg"></div>
- <details class="panel" id="apid"><summary style="cursor:pointer;font-weight:600">Binance sync (read-only)</summary>
+ <details class="panel" id="apid"><summary style="cursor:pointer;font-weight:600">Binance connection (read-only key)</summary>
   <div class="sub" style="margin:8px 0" id="apihelp"></div>
   <div class="row"><label for="apimode">Connect</label><select id="apimode"><option value="direct">Directly to Binance (this browser)</option></select></div>
   <div id="apidirect">
@@ -103,6 +103,8 @@ td input[type=text]{width:190px}
   <textarea id="bktxt" readonly rows="6" style="width:100%;margin-top:8px;font-size:12px" aria-label="Your data as text"></textarea>
   <div class="msg" id="bkmsg" style="margin-top:6px"></div>
  </details>
+ <section class="panel" id="acct"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div><div id="acchist" style="margin-top:6px"></div></section>
+ <section class="panel" id="tipsbox"><h2>Tips from your own trades</h2><div class="fb" id="tips"></div></section>
  <section class="panel"><h2>Summary</h2><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
   <label for="tagf">Trades</label><select id="tagf"><option value="all">All</option><option value="real">Real only</option><option value="test">Test only</option><option value="none">Untagged</option></select>
   <label for="lim">Daily loss limit (USDT)</label><input type="number" id="lim" step="0.01" min="0" style="width:90px"><label><input type="checkbox" id="autolim"> auto: 6% of balance</label><label for="goal">Win rate goal (%)</label><input type="number" id="goal" step="1" min="0" max="100" style="width:80px"></div>
@@ -110,9 +112,10 @@ td input[type=text]{width:190px}
  <section class="panel" id="rings"></section>
  <section class="panel" id="plan"><h2>Plan: reach your goal</h2><div id="signal"></div><div id="coach"></div><div id="ladder"></div><div class="row" id="badges"></div><div id="cheer"></div>
   <div class="row" style="margin-top:12px"><label for="sb">Starting balance</label><input type="number" id="sb" step="0.01" min="0" style="width:90px"><label for="gl">My goal (USDT)</label><input type="number" id="gl" step="0.01" min="0" style="width:90px" placeholder="double"><label for="sd">Counting from</label><input type="text" id="sd" placeholder="YYYY-MM-DD" style="width:110px"></div>
+  <details style="margin-top:12px"><summary class="msg" style="cursor:pointer">Manual balance entry (not needed now, Binance sync does this)</summary>
   <div class="row" style="margin-top:12px"><label for="bb"><b>Balance after this trade</b></label><input type="text" id="bb" inputmode="decimal" placeholder="10.80" style="width:100px"><button id="bbtn" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Add</button></div>
   <div class="row" style="margin-top:12px"><label for="br"><b>Or trade result</b></label><input type="text" id="br" inputmode="decimal" placeholder="0.80" style="width:100px"><button id="bwin" type="button" style="background:var(--accent);color:var(--accent-fg);font-weight:600">Win</button><button id="bloss" type="button" style="background:#c0392b;color:#fff;font-weight:600">Loss</button></div>
-  <div class="msg" id="bmsg" style="margin-top:8px"></div><div class="msg" id="bhist"></div></section>
+  <div class="msg" id="bmsg" style="margin-top:8px"></div><div class="msg" id="bhist"></div></details></section>
  <section class="panel"><h2>Fix this first</h2><div id="focusb"></div></section>
  <section class="panel"><h2>Feedback</h2><div class="fb" id="fb"></div></section>
  <section class="panel"><h2>Day by day</h2><div class="scroll"><table id="days"></table></div></section>
@@ -235,6 +238,13 @@ function moreFeedback(ts,S){
   const byDay={};c.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));
   const late=[],early=[];Object.values(byDay).forEach(a=>a.forEach((t,i)=>(i>=5?late:early).push(t)));
   if(late.length>=3){const sl=stats(late),se=stats(early);out.push({lvl:sl.net<0?'bad':'info',h:'Trades after the 5th of the day',b:late.length+' trades, net '+f(sl.net)+' ('+Math.round(sl.wr*100)+'% wins), against '+f(se.net)+' for the first five each day ('+Math.round(se.wr*100)+'% wins).'+(sl.net<0?' More trades are not helping.':'')});}
+  if(w.length>=2&&l.length>=2){const aw2=w.reduce((x,t)=>x+t.net,0)/w.length,al2=Math.abs(l.reduce((x,t)=>x+t.net,0)/l.length);
+    const wr=w.length/c.length,need=al2/(aw2+al2)*100;
+    out.push({lvl:al2>aw2?(wr*100<need?'bad':'warn'):'info',h:'Size of wins against losses',b:'Your average win is '+f(aw2)+' and your average loss is '+f(al2)+'. '+(al2>aw2?'Losses are bigger than wins, so you need about '+Math.round(need)+'% wins just to break even. You are at '+Math.round(wr*100)+'%.':'Wins are bigger than losses, so you can break even at about '+Math.round(need)+'% wins. You are at '+Math.round(wr*100)+'%.')});}
+  {const dd={};c.forEach(t=>(dd[t.day]=dd[t.day]||[]).push(t));const dk=Object.keys(dd);
+   const busy=dk.filter(d=>dd[d].length>8),calm=dk.filter(d=>dd[d].length<=8);
+   if(busy.length>=2&&calm.length>=2){const bn=busy.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0)/busy.length,cn=calm.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0)/calm.length;
+    out.push({lvl:bn<cn?'warn':'info',h:'Busy days against calm days',b:'On days with more than 8 trades you averaged '+f(bn)+' a day ('+busy.length+' days). On calmer days you averaged '+f(cn)+' ('+calm.length+' days).'+(bn<cn?' Doing more trades is not paying you more.':'')});}}
   const days=[...new Set(c.map(t=>t.day))].sort().slice(-7);const L7=stats(c.filter(t=>days.includes(t.day)));
   const g=(S.goalWr==null?40:S.goalWr)/100;const short=Math.max(0,Math.ceil(g*L7.n)-L7.w);
   out.push({lvl:L7.wr>=g?'good':'warn',h:'Goal: '+Math.round(g*100)+'% win rate',b:'Last '+days.length+' trading day'+(days.length>1?'s':'')+': '+Math.round(L7.wr*100)+'% wins over '+L7.n+' trades, net '+f(L7.net)+'. '+(L7.wr>=g?'You are at or above your goal.':'You are '+short+' win'+(short===1?'':'s')+' short of it.')});
@@ -243,6 +253,16 @@ function moreFeedback(ts,S){
     if(w&&w.net<0)out.push({lvl:'warn',h:'Mood: '+w.k+' trades cost you most',b:w.n+' '+w.k+' trades, net '+f(w.net)+' ('+Math.round(w.wr*100)+'% wins). Notice the feeling before you click.'});
     if(g&&g.net>0&&(!w||g.k!==w.k))out.push({lvl:'good',h:'Mood: '+g.k+' trades work for you',b:g.n+' '+g.k+' trades, net '+f(g.net)+' ('+Math.round(g.wr*100)+'% wins).'});}
   return out;
+}
+function renderTips(ts,S){
+  const box=$('tips');if(!box)return;box.textContent='';
+  const c=ts.filter(t=>!t.openPos);
+  if(c.length<5){box.append(el('p','Tips appear after about 5 closed trades. You have '+c.length+' so far.','msg'));return;}
+  const all=feedback(ts,S).concat(moreFeedback(ts,S));
+  const pick=all.filter(x=>x.lvl==='bad').concat(all.filter(x=>x.lvl==='warn')).slice(0,4);
+  if(!pick.length){const d=el('div',null,'good');d.append(el('strong','No red flags right now'),el('p','Nothing in your trades stands out as costing you money. Keep following your rules.'));box.append(d);}
+  pick.forEach(x=>{const d=el('div',null,x.lvl);d.append(el('strong',x.h),el('p',x.b));box.append(d);});
+  box.append(el('p','Based on '+c.length+' closed trades in the range you selected. Updates every time you sync.','msg'));
 }
 function focusLine(ts){
   const c=ts.filter(t=>!t.openPos).sort((a,b)=>ms(a.open)-ms(b.open));
@@ -624,6 +644,7 @@ function render(){
   const adjV=tgOn?ADJ.filter(a=>rg==='all'||a.day===rg).reduce((x,a)=>x+a.diff,0):0;S2.adj=adjV;
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
+  try{renderAccount();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -641,6 +662,7 @@ function render(){
     const t=el('div',null,'tile');t.append(el('span',a),el('b',b,c));tiles.append(t);});
   if(Math.abs(adjV)>=0.005){const n=el('div','Includes '+(adjV>=0?'+':'−')+Math.abs(adjV).toFixed(2)+' from your balance entries that is not in an uploaded file yet. Upload a fresh file and it reconciles.','msg');n.style.gridColumn='1/-1';tiles.append(n);}
   const fb=$('fb');fb.textContent='';
+  try{renderTips(ts,S2);}catch(e){}
   feedback(ts,S2).concat(moreFeedback(ts,S2)).forEach(f=>{const d=el('div',null,f.lvl);d.append(el('strong',f.h),el('p',f.b));fb.append(d);});
   $('cheer').textContent='';
   const bh=$('bhist');bh.textContent='';
@@ -743,6 +765,12 @@ async function directGet(path){
     catch(e){throw new Error('This page could not reach Binance. Either the page is not allowed to call outside addresses, or Binance does not accept calls from web pages.');}
     return{ok:res.ok,binance_status:res.status,ms:Date.now()-t0};
   }
+  if(path==='/balance'){
+    const rows=await bnCall('/fapi/v2/balance');
+    const st=['USDT','USDC','BUSD','FDUSD'];let w=0,u=0,a=0;
+    rows.filter(r=>st.indexOf(r.asset)>=0).forEach(r=>{w+=parseFloat(r.balance)||0;u+=parseFloat(r.crossUnPnl)||0;a+=parseFloat(r.availableBalance)||0;});
+    return{ok:true,wallet:w,unrealized:u,available:a};
+  }
   if(path==='/positions'){
     const rows=await bnCall('/fapi/v2/positionRisk');
     return{ok:true,positions:rows.filter(p=>Math.abs(parseFloat(p.positionAmt))>0).map(p=>({
@@ -804,6 +832,44 @@ async function apiPositions(){
       box.appendChild(d);});
   }catch(e){}
 }
+function pkDay(){return new Date(Date.now()+5*3600e3).toISOString().slice(0,10);}
+async function apiBalance(){
+  if(apiMode()!=='direct')return;
+  try{
+    const j=await apiGet('/balance');if(!j||!j.ok)return;
+    const w=Math.round(j.wallet*10000)/10000,day=pkDay();
+    META.live={wallet:w,unrealized:j.unrealized,available:j.available,t:pkNow()};
+    META.balHist=META.balHist||{};const h=META.balHist[day]||{first:w};h.last=w;h.t=pkNow();META.balHist[day]=h;
+    // keep the plan balance in step with the real balance (replaces the manual entry)
+    if(w>0){
+      const ex=planState(allTrades(),META).bal;
+      if(Math.abs(w-ex)>=0.005){
+        const ck=(META.checks||[]).slice();const lc=ck[ck.length-1];
+        const entry={t:pkNow(),bal:w,exp:Math.round(ex*100)/100,auto:true,d:day};
+        if(lc&&lc.auto&&lc.d===day)ck[ck.length-1]=entry;else ck.push(entry);
+        META.checks=ck;META.balBase=w;
+      }
+    }
+    saveMetaSoon();render();
+  }catch(e){const m=$('acctmsg');if(m)m.textContent='Could not read your balance: '+(e.message||'unknown error')+'. Check that Enable Reading is on.';}
+}
+function renderAccount(){
+  const t=$('acctiles');if(!t)return;t.textContent='';const L=META.live;
+  if(!L){$('acctmsg').textContent=apiReady()?'Reading your balance from Binance… tap Sync if it does not appear.':'Add your Binance key in "Binance connection" to see your balance here.';$('acchist').textContent='';return;}
+  const tile=(a,b,c)=>{const d=el('div',null,'tile');d.append(el('span',a),el('b',b,c||''));t.append(d);};
+  const day=pkDay(),H=META.balHist||{},keys=Object.keys(H).sort(),prev=keys.filter(k=>k<day).pop();
+  const total=L.wallet+L.unrealized;
+  tile('Wallet balance',fmt(L.wallet)+' USDT');
+  tile('Open trades now',(L.unrealized>=0?'+':'')+fmt(L.unrealized),L.unrealized>=0?'pos':'neg');
+  tile('Total with open trades',fmt(total)+' USDT');
+  tile('Free to trade',fmt(L.available)+' USDT');
+  let start=null,lab='';
+  if(prev){start=H[prev].last;lab='since the end of '+prev;}else if(H[day]){start=H[day].first;lab='since the first reading today';}
+  if(start!=null){const dlt=L.wallet-start;tile('Change '+(prev?'today':'so far'),(dlt>=0?'+':'')+fmt(dlt)+' ('+(start>0?(dlt/start*100).toFixed(1):'0.0')+'%)',dlt>=0?'pos':'neg');}
+  $('acctmsg').textContent='Read from Binance at '+L.t.slice(11,16)+' Pakistan time'+(lab?'. Change is '+lab:'')+'. Wallet balance includes closed trades, fees and funding.';
+  const hh=$('acchist');hh.textContent='';
+  keys.slice(-7).reverse().forEach(k=>{const r=el('div',null,'bwrow');r.append(el('b',k),el('span',' closed at '+fmt(H[k].last)+' USDT'));hh.append(r);});
+}
 async function apiSync(quiet){
   const c=apiCfg();
   if(!apiReady(c)){if(!quiet){$('apid').open=true;am(apiNeed(),1);}return;}
@@ -814,7 +880,7 @@ async function apiSync(quiet){
     (j.fills||[]).forEach(f=>{seen++;const r=apiFillToRow(f);const e=r.est;delete r.est;if(!next[r.id]){next[r.id]=r;added++;if(e)est++;}});
     if(added){FILLS=next;await store.saveFills(FILLS);fillRange();render();}
     am('Synced the last '+j.days+' days across '+(j.coins||0)+' coins: '+added+' new fills added, '+(seen-added)+' were already saved'+(est?'. '+est+' fills paid fees in another coin, so their fees are estimated':'')+'.');
-    await apiPositions();
+    await apiPositions();await apiBalance();
   }catch(e){am(e.message||'Sync failed.',1);if(!quiet)$('apid').open=true;}
 }
 async function apiTest(){
