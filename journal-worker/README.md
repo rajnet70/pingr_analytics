@@ -6,3 +6,4 @@ Endpoints: /ping, /positions, /trades?days=3 (all need the access token).
 Test: `node test_worker.mjs`
 
 Deployed from GitHub via Cloudflare Workers Builds.
+
