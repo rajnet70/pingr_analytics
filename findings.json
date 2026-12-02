@@ -3,7 +3,7 @@
   "id": "2026-12-02-scoring-check",
   "date": "2026-12-02T08:25:00Z",
   "title": "Scoring check: does a higher score mean a better alert?",
-  "status": "Done",
+  "status": "Decided",
   "tags": [
    "scoring",
    "win rate"
@@ -15,9 +15,11 @@
    "Labels: Strong 33%, Weak 31%, Moderate 24%. Not a ladder.",
    "High scores (13+) do reach bigger peaks (median +2.3% to +4.5% vs about +0.9% for the rest) but the median alert still ends negative, so they find movers, not direction.",
    "The 29 Nov lead 'scores above 12 are mostly losers' does not hold on the larger sample, so no cap on score is recommended.",
-   "The minimum score is 5, which almost every alert passes, so scoring is not filtering much today."
+   "The minimum score is 5, which almost every alert passes, so scoring is not filtering much today.",
+   "Inside the score: heat, volume, RSI and trend points show no link with results (RSI points slightly negative). Best parts are buyer pressure (5m taker buy ratio: 33% wins vs 24%) and directional participation (35% vs 26%), both weak.",
+   "The minimum score of 5 still blocks about 165 of 665 scanned candidates (25%); their outcomes were never tracked, so removing the floor blind could add alerts of unknown quality."
   ],
-  "next": "Leave score thresholds alone. Do not present Strong/Moderate/Weak as a quality claim to subscribers. Build the runner radar (winner study model) as a score that is tested to predict, then compare it with this one."
+  "next": "Decided with Ali on 2 Dec (1:12 PM PKT): retire and replace. 1) Freeze the old score, no more tuning and no Strong/Moderate/Weak claims. 2) Log-only tracking of candidates the floor of 5 blocks. 3) Build a new score from tested signals (fast RSI, buyer pressure, Bitcoin trend, runner radar), run it beside the old one for about a week, retire the old one if the new one wins. Planned as the 3 Dec log-only build, after Ali's go-ahead."
  },
  {
   "id": "2026-12-02-alert-autopsy",
