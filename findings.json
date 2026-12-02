@@ -9,16 +9,16 @@
    "filters",
    "config"
   ],
-  "summary": "One filter holds up in both halves of the data: alerts with a weak short-term (5-minute) RSI almost never win. Removing them lifts win rate from 29% to 35% and average result from -0.2% to +0.3%.",
+  "summary": "One filter holds up in both halves of the data: alerts with a weak fast RSI (6-period RSI on 15-minute candles) almost never win. Removing them lifts win rate from 29% to 35% and average result from -0.2% to +0.3%.",
   "points": [
    "259 alerts since 26 Nov (216 decisive): 62 wins, 154 losses, 29% win rate. Average win +6.4%, average loss -2.9%; 21 big wins (5%+) make up 74% of all win total.",
-   "Short-term RSI (rsi_6) under 54.5: 62 alerts, only 6 wins and 48 losses (11% win rate). Same in the first and second half of the data (12.5% and 10%). The 6 lost winners were small (+1.8% to +5.8%).",
+   "Fast RSI (rsi_6, 6-period on 15m candles) under 54.5: 62 alerts, only 6 wins and 48 losses (11% win rate). Same in the first and second half of the data (12.5% and 10%). The 6 lost winners were small (+1.8% to +5.8%).",
    "Keeping only rsi_6 at 54.5 or higher: 197 alerts, 35% win rate (34.5% and 34.6% in each half), average result +0.3%.",
    "Adding 'Bitcoin 1h above -0.06': 142 alerts, 39.5% win rate, average +0.79% - but the gate already live blocks part of this, so it is not a new effect.",
-   "Nothing else was consistent in both halves (heat, score, volume, MACD, Momentum vs Pullback all noisy). Caveat: 1 pattern found among about 30 tested, but 5m RSI under 50 was already a lead on 29 Nov.",
+   "Nothing else was consistent in both halves (heat, score, volume, MACD, Momentum vs Pullback all noisy). Caveat: 1 pattern found among about 30 tested, but a related lead appeared on 29 Nov (5-minute RSI under 50 also did poorly).",
    "Today (2 Dec) so far: 1 win and 17 losses."
   ],
-  "next": "Proposal for Ali: add a config-driven floor on short-term RSI (about 54.5) to Momentum and Pullback alerts. Needs a small code change because no config key exists for rsi_6. Awaiting go-ahead."
+  "next": "Ali approved building it on 2 Dec (1:03 PM PKT), config driven (rsi6_floor_min 54.5, on/off, detectors, optional ceiling). Build 4.4.7, deploy 6:13 PM PKT after the 6:10 PM archive. Blocked alerts are tracked log-only so we can see what the floor removed."
  },
  {
   "id": "2026-12-02-exit-test",
