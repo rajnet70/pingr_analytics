@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pingr Trades</title>
+<style>
+:root{--bg:#f6f7f5;--card:#ffffff;--fg:#1b2420;--mute:#66726b;--line:#dfe4e0;--acc:#1f7a57;--accfg:#ffffff;--good:#1c7c4d;--bad:#b3392f;--warn:#9a6a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1512;--card:#17201b;--fg:#e6ece8;--mute:#93a29a;--line:#27332c;--acc:#4cc38a;--accfg:#06150d;--good:#4cc38a;--bad:#ef7b70;--warn:#e0b252;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1512;--card:#17201b;--fg:#e6ece8;--mute:#93a29a;--line:#27332c;--acc:#4cc38a;--accfg:#06150d;--good:#4cc38a;--bad:#ef7b70;--warn:#e0b252;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+main{max-width:760px;margin:0 auto;display:grid;gap:16px}
+h1{font-size:22px;margin:0 0 2px}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.sub{color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{display:grid;gap:6px}.chk div{display:flex;gap:8px;align-items:baseline}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none;margin-top:5px}.ok .dot{background:var(--good)}.no .dot{background:var(--bad)}
+.msg{font-size:13px;margin-top:8px;color:var(--mute)}.err{color:var(--bad)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mute);font-weight:500}.pos{color:var(--good)}.neg{color:var(--bad)}
+</style></head><body><main>
+<div><h1>Pingr Trades</h1><div class="sub">Your Binance Futures trades, read straight from your own device with a read-only key.</div></div>
+
+<section class="card"><h2>Your read-only key</h2>
+<div class="sub">Create it on Binance with only "Enable Reading" ticked. It is kept in this browser only and sent only to Binance.</div>
+<label for="k">API key</label><input id="k" type="password" autocomplete="off">
+<label for="s">Secret</label><input id="s" type="password" autocomplete="off">
+<div class="row"><button class="p" id="save">Save</button><button id="clear">Remove saved key</button></div>
+<div class="msg" id="m1"></div></section>
+
+<section class="card"><h2>Check the connection</h2>
+<div class="chk" id="chk"><div id="c1"><span class="dot"></span><span>Binance answers this device</span></div><div id="c2"><span class="dot"></span><span>Binance allows this page to call it</span></div><div id="c3"><span class="dot"></span><span>Your key and secret are accepted</span></div></div>
+<div class="row"><button class="p" id="test">Run check</button></div>
+<div class="msg" id="m2"></div></section>
+
+<section class="card"><h2>Open positions</h2><div class="wrap" id="pos"><div class="sub">Tap "Load trades" to fill this in.</div></div></section>
+<section class="card"><h2>Last 7 days</h2><div class="row" style="margin:0 0 10px"><button class="p" id="load">Load trades</button></div>
+<div class="msg" id="m3"></div><div class="wrap" id="tot"></div><div class="wrap" id="fills" style="margin-top:12px"></div></section>
+</main>
+<script>
+const BN='https://fapi.binance.com',KEY='pingr_trades_key';
+const $=id=>document.getElementById(id);
+const cfg=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}};
+const put=c=>{try{localStorage.setItem(KEY,JSON.stringify(c));return true}catch(e){return false}};
+const msg=(id,t,e)=>{$(id).textContent=t||'';$(id).className='msg'+(e?' err':'')};
+const mark=(id,ok)=>{$(id).className=ok===null?'':ok?'ok':'no'};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function sign(secret,q){const e=new TextEncoder();const k=await crypto.subtle.importKey('raw',e.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',k,e.encode(q)))}
+async function call(path,params){
+  const c=cfg();if(!c.key||!c.secret)throw new Error('Save your key and secret first.');
+  const q=new URLSearchParams({...(params||{}),recvWindow:'10000',timestamp:String(Date.now())}).toString();
+  let r;try{r=await fetch(BN+path+'?'+q+'&signature='+await sign(c.secret,q),{headers:{'X-MBX-APIKEY':c.key}})}
+  catch(e){const err=new Error('blocked');err.kind='cors';throw err}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const err=new Error((j&&j.msg)||('HTTP '+r.status));err.kind='api';err.code=j&&j.code;err.status=r.status;throw err}
+  return j}
+function nice(e){
+  if(e.kind==='cors')return'Binance did not allow this page to call it. Try another browser, or tell Claude and we use the other route.';
+  if(e.status===451)return'Binance blocks this location (451).';
+  if(e.code===-2014||e.code===-2015)return'Binance did not accept the key. Check it, that "Enable Reading" is on, and that no IP limit is set. ('+e.message+')';
+  if(e.code===-1022)return'The secret does not match the key. Re-enter both.';
+  if(e.code===-1021)return'This device clock is off. Fix the time and try again.';
+  return e.message||'Something went wrong.'}
+$('save').onclick=()=>{const ok=put({key:$('k').value.trim(),secret:$('s').value.trim()});msg('m1',ok?'Saved in this browser.':'Could not save here. Private mode may block it.',!ok)};
+$('clear').onclick=()=>{put({});$('k').value='';$('s').value='';msg('m1','Removed from this browser.')};
+$('test').onclick=async()=>{
+  ['c1','c2','c3'].forEach(i=>mark(i,null));msg('m2','Checking…');
+  try{const r=await fetch(BN+'/fapi/v1/ping');mark('c1',r.ok);mark('c2',true);if(!r.ok){msg('m2','Binance answered with status '+r.status+'.',1);return}}
+  catch(e){mark('c1',null);mark('c2',false);msg('m2','Binance did not allow this page to call it (browser block). Tell Claude and we use the other route.',1);return}
+  try{await call('/fapi/v2/positionRisk');mark('c3',true);msg('m2','All good. Tap "Load trades" below.')}
+  catch(e){mark('c3',false);msg('m2',nice(e),1)}};
+const num=(v,d)=>Number(v).toLocaleString(undefined,{maximumFractionDigits:d==null?4:d});
+const cls=v=>v>=0?'pos':'neg';
+function table(head,rows){const t=document.createElement('table');const h=t.createTHead().insertRow();head.forEach(x=>{const th=document.createElement('th');th.textContent=x;h.appendChild(th)});
+  const b=t.createTBody();rows.forEach(r=>{const tr=b.insertRow();r.forEach(c=>{const td=tr.insertCell();if(c&&typeof c==='object'){td.textContent=c.t;td.className=c.c||''}else td.textContent=c})});return t}
+$('load').onclick=async()=>{
+  msg('m3','Loading…');$('tot').textContent='';$('fills').textContent='';
+  try{
+    const pr=(await call('/fapi/v2/positionRisk')).filter(p=>Math.abs(+p.positionAmt)>0);
+    $('pos').textContent='';
+    if(!pr.length)$('pos').innerHTML='<div class="sub">No open positions right now.</div>';
+    else $('pos').appendChild(table(['Coin','Side','Size','Entry','Now','Unrealized'],pr.map(p=>[p.symbol,+p.positionAmt>0?'LONG':'SHORT',num(Math.abs(+p.positionAmt)),num(p.entryPrice),num(p.markPrice),{t:(+p.unRealizedProfit>=0?'+':'')+num(p.unRealizedProfit,2),c:cls(+p.unRealizedProfit)}])));
+    const end=Date.now(),start=end-7*864e5;
+    const inc=await call('/fapi/v1/income',{startTime:String(start),endTime:String(end),limit:'1000'});
+    const syms=[...new Set(inc.map(r=>r.symbol).filter(Boolean))].slice(0,15);
+    const tot={};inc.forEach(r=>{if(!r.symbol)return;const t=tot[r.symbol]||(tot[r.symbol]={pnl:0,fee:0,fund:0});const v=+r.income;
+      if(r.incomeType==='REALIZED_PNL')t.pnl+=v;else if(r.incomeType==='COMMISSION')t.fee+=v;else if(r.incomeType==='FUNDING_FEE')t.fund+=v});
+    const per=await Promise.all(syms.map(s=>call('/fapi/v1/userTrades',{symbol:s,startTime:String(start),endTime:String(end),limit:'1000'})));
+    const fills=per.flat().sort((a,b)=>b.time-a.time);
+    let sum=0;const trows=Object.keys(tot).map(s=>{const t=tot[s],n=t.pnl+t.fee+t.fund;sum+=n;return[s,{t:num(t.pnl,2),c:cls(t.pnl)},num(t.fee,3),num(t.fund,3),{t:(n>=0?'+':'')+num(n,2),c:cls(n)}]});
+    trows.push(['Total','','','',{t:(sum>=0?'+':'')+num(sum,2),c:cls(sum)}]);
+    $('tot').appendChild(table(['Coin','Realized','Fees','Funding','Net (USDT)'],trows));
+    $('fills').appendChild(table(['Time','Coin','Side','Price','Qty','Realized'],fills.slice(0,80).map(f=>[new Date(f.time).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),f.symbol,f.side,num(f.price),num(f.qty),{t:num(f.realizedPnl,2),c:+f.realizedPnl?cls(+f.realizedPnl):''}])));
+    msg('m3',fills.length+' fills in the last 7 days'+(fills.length>80?' (newest 80 shown)':'')+'.');
+  }catch(e){msg('m3',nice(e),1)}};
+(()=>{const c=cfg();$('k').value=c.key||'';$('s').value=c.secret||''})();
+</script></body></html>
