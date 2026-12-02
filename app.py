@@ -1952,6 +1952,29 @@ elif active_page == "Missed Movers":
             st.warning(f"Only {len(sc_s)} signals so far. Treat this as a sketch, not a verdict.")
         with st.expander("Every steady-climber signal"):
             st.dataframe(sc_s, use_container_width=True, hide_index=True)
+    st.markdown("### 4 · Short test: pumped, then rolled over (shadow, no alerts sent)")
+    st.caption("A coin that rose 8%+ and has now fallen 2-6% from its peak. Followed 5, 15, 30 and 60 minutes later as a SHORT, so a win means the price fell. Started with Build 4.4.7. The 1 Dec check on logged prices found about half of such shorts made 1%+ within an hour, with 8-20% pumps working best and 20%+ pumps squeezing shorts.")
+    sr_h = pdata.shadow_by_horizon(generic_rec, "short_rollover")
+    sr_s = pdata.shadow_by_signal(generic_rec, "short_rollover")
+    if sr_h.empty:
+        st.info("No short-test results yet. They start with Build 4.4.7 and arrive 5 to 60 minutes after each signal.")
+    else:
+        show = sr_h.copy()
+        show["Win rate · decisive"] = show["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        show["Average move %"] = show["Average move %"].map(lambda v: f"{v:+.2f}")
+        st.dataframe(show, use_container_width=True, hide_index=True)
+        sr_p = pdata.short_by_pump(generic_rec)
+        if not sr_p.empty:
+            st.markdown("**By size of the pump before the rollover**")
+            sp = sr_p.copy()
+            sp["Win rate · decisive"] = sp["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+            sp["Average move %"] = sp["Average move %"].map(lambda v: f"{v:+.2f}")
+            sp["Best point %"] = sp["Best point %"].map(lambda v: f"{v:+.2f}" if pd.notna(v) else "—")
+            st.dataframe(sp, use_container_width=True, hide_index=True)
+        if len(sr_s) < 40:
+            st.warning(f"Only {len(sr_s)} short signals so far. Treat this as a sketch, not a verdict.")
+        with st.expander("Every short-test signal"):
+            st.dataframe(sr_s, use_container_width=True, hide_index=True)
 
 elif active_page == "Scanner":
     page_head("05 / SCANNER", "Why were coins rejected?", f"{scope_label} · what the scanner skipped or blocked.")

@@ -1082,6 +1082,31 @@ def _shadow_rows(generic_rec: pd.DataFrame, source: str = "btc_gate") -> pd.Data
     return s.dropna(subset=["pnl_percent"])
 
 
+def short_by_pump(generic_rec: pd.DataFrame) -> pd.DataFrame:
+    """Build 4.4.7 short test: win / loss of shorts by how big the pump was before the rollover,
+    judged at 30 and 60 minutes. Outcomes are already reported from the short side."""
+    s = _shadow_rows(generic_rec, "short_rollover")
+    if s.empty or "pump_pct" not in s.columns:
+        return pd.DataFrame()
+    s = s.copy()
+    s["pump_pct"] = pd.to_numeric(s["pump_pct"], errors="coerce")
+    s = s.dropna(subset=["pump_pct"])
+    if s.empty:
+        return pd.DataFrame()
+    s["Pump before rollover"] = pd.cut(s["pump_pct"], [0, 12, 20, 1000], labels=["8-12%", "12-20%", "20%+"], right=False)
+    rows = []
+    for tf in ("30m", "60m"):
+        x = s[s["timeframe"].eq(tf)]
+        for b, g in x.groupby("Pump before rollover", observed=True):
+            w = int((g["pnl_percent"] >= WIN_PCT).sum())
+            l = int((g["pnl_percent"] <= LOSS_PCT).sum())
+            rows.append({"After": tf, "Pump before rollover": str(b), "Shorts": len(g), "Wins": w, "Losses": l,
+                         "Win rate · decisive": (w / (w + l) * 100) if w + l else float("nan"),
+                         "Average move %": float(g["pnl_percent"].mean()),
+                         "Best point %": float(pd.to_numeric(g.get("mfe_percent"), errors="coerce").mean())})
+    return pd.DataFrame(rows)
+
+
 def shadow_by_horizon(generic_rec: pd.DataFrame, source: str = "btc_gate") -> pd.DataFrame:
     """Win / loss / neutral of blocked alerts at each horizon (same thresholds as real alerts)."""
     s = _shadow_rows(generic_rec, source)
