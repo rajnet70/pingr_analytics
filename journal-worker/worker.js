@@ -125,6 +125,19 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
     const url = new URL(request.url);
+    // Public self-check: shows only yes/no and lengths, never any secret value.
+    if (url.pathname === '/health') {
+      const sent = request.headers.get('X-Access-Token') || url.searchParams.get('token') || '';
+      return json({
+        ok: true,
+        access_token_set: !!env.ACCESS_TOKEN,
+        access_token_length: env.ACCESS_TOKEN ? String(env.ACCESS_TOKEN).length : 0,
+        binance_key_set: !!env.BINANCE_KEY,
+        binance_secret_set: !!env.BINANCE_SECRET,
+        token_you_sent_length: sent.length,
+        token_matches: !!env.ACCESS_TOKEN && safeEqual(sent, env.ACCESS_TOKEN),
+      });
+    }
     const token = request.headers.get('X-Access-Token') || url.searchParams.get('token') || '';
     if (!env.ACCESS_TOKEN || !safeEqual(token, env.ACCESS_TOKEN)) return json({ ok: false, error: 'unauthorized' }, 401);
     try {
