@@ -159,7 +159,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
   <div><h1>Crypto Coach</h1><div class="sub" id="status">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
   <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
- <nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="trades">Trades</button><button data-go="insights">Insights</button><button data-go="settings">Settings</button></nav>
+ <nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="insights">Insights</button><button data-go="trades">Trades</button><button data-go="settings">Settings</button></nav>
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
  <section class="panel" id="focus2" data-t="home"></section>
@@ -1123,10 +1123,10 @@ function renderCharts(){
    sec('Your money, with the bad days','How much you won or lost, adding up day by day (USDT). Red days = too many trades, or you traded again too soon after a loss.',g,
      nb?nb+(nb===1?' of the last 8 days was a red day.':' of the last 8 days were red days.')+' Fewer red days means your line goes up.':'No red days in the last 8. Great job!');}
   // generic bar chart
-  const bars=(rows,title,subt,line)=>{const H=130,W=326,mx=Math.max(...rows.map(r=>Math.abs(r.v)),0.01),zero=62;const g=sv(H),bw=Math.min(40,(W-16)/rows.length-8);
+  const bars=(rows,title,subt,line)=>{const H=150,W=326,mx=Math.max(...rows.map(r=>Math.abs(r.v)),0.01),zero=66;const g=sv(H),bw=Math.min(40,(W-16)/rows.length-8);
     g.append(sx('line',{x1:0,x2:W,y1:zero,y2:zero,stroke:'var(--line)'}));
-    rows.forEach((r,i)=>{const cx=8+(i+.5)*(W-16)/rows.length,h=Math.max(2,Math.abs(r.v)/mx*50);
-      g.append(sx('rect',{x:cx-bw/2,y:r.v>=0?zero-h:zero,width:bw,height:h,rx:3,fill:r.v>=0?'var(--good)':'var(--bad)','fill-opacity':r.n?1:.2}));g.append(tx(cx,H-10,r.k));});
+    rows.forEach((r,i)=>{const cx=8+(i+.5)*(W-16)/rows.length,h=Math.max(2,Math.abs(r.v)/mx*44);
+      g.append(sx('rect',{x:cx-bw/2,y:r.v>=0?zero-h:zero,width:bw,height:h,rx:3,fill:r.v>=0?'var(--good)':'var(--bad)','fill-opacity':r.n?1:.2}));g.append(tx(cx,H-8,r.k));});
     g.setAttribute('aria-label',title);sec(title,subt,g,line);};
   const avg=(c)=>c.length?c.reduce((x,t)=>x+t.net,0)/c.length:0;
   // 2 hours (PKT open hour, 3h blocks starting 5am)
