@@ -141,6 +141,9 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .hero .pill{margin:0 0 0 auto;align-self:center;padding:6px 12px}
 .hb h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);font-weight:600;margin:14px 0 8px}
 .dayblk{border-radius:14px}
+.ring{display:flex;gap:16px;align-items:center}.ring svg{flex:none}.ringn{position:relative;width:104px;height:104px;flex:none}.ringn .rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ringn .rv b{font:700 30px/1 var(--mono)}.ringn .rv span{font-size:11px;color:var(--mute)}
+.sbars{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.sb{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.sb i{display:block;height:7px;border-radius:4px;background:var(--infobg);overflow:hidden}.sb i u{display:block;height:100%;background:var(--accent);border-radius:4px}.sb b{font:600 12px var(--mono);color:var(--fg);text-align:right}
+.rbar{position:relative;height:8px;border-radius:4px;background:var(--infobg);margin:8px 0 4px;border:1px solid var(--line)}.rbar i{position:absolute;top:0;bottom:0;border-radius:4px}.rbar em{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--mute)}.rcap{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
 </style>
 <div class="wrap">
  <div class="top">
@@ -151,6 +154,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
  <section class="panel" id="acct" data-t="home"><h2>Your Binance account</h2><div class="tiles" id="acctiles"></div><div id="livecard"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
+ <section class="panel" id="score" data-t="home"></section>
  <section class="panel" id="tipsbox" data-t="home"><h2>Your coach</h2><div class="hb" id="tips"></div></section>
  <section class="panel" data-t="home"><h2>Your trades by day</h2><div id="acchist"></div></section>
  <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
@@ -783,7 +787,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1040,7 +1044,38 @@ function renderLive(ps){
     const d=el('div',null,'live '+(up?'up':'down'));
     const h=el('div',null,'lh');h.append(el('b',p.symbol.replace('USDT','')+' '+p.side+' '+(p.leverage||'')+'x'),el('span','LIVE','lv'));d.append(h);
     const r=el('div',null,'lr');r.append(el('b',(up?'+':'−')+fmt(Math.abs(p.unrealizedProfit))+' USDT'),el('b',(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'% ROI'));d.append(r);
+    {const cl=Math.max(-20,Math.min(20,roi)),w=Math.abs(cl)/20*50;const rb=el('div',null,'rbar');const fi=document.createElement('i');fi.style.background=up?'var(--good)':'var(--bad)';fi.style.width=w+'%';fi.style[up?'left':'right']='50%';rb.append(fi,document.createElement('em'));d.append(rb);const rc=el('div',null,'rcap');rc.append(el('span','−20% ROI'),el('span','entry'),el('span','+20% ROI'));d.append(rc);}
     d.append(el('div','Entry '+p.entryPrice+' → now '+p.markPrice+' · size '+p.size+(p.liquidationPrice>0?' · liquidation '+p.liquidationPrice:''),'msg'));box.append(d);});
+}
+function renderScore(){
+  const box=$('score');if(!box)return;box.textContent='';
+  const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
+  const dk=d=>new Date(Date.now()-d*86400e3).toISOString().slice(0,10);
+  const calc=(lo,hi)=>{
+    const c=all.filter(t=>t.day>=lo&&t.day<=hi);if(c.length<5)return null;
+    const idx=new Map(all.map((t,i)=>[t,i]));
+    const ok=k=>{const h=HABITS.find(x=>x.key===k);return c.filter(t=>!h.broke(t,all[idx.get(t)-1])).length/c.length*100;};
+    const byDay={};c.forEach(t=>byDay[t.day]=(byDay[t.day]||0)+1);const ds=Object.values(byDay);
+    const pace=ds.filter(n=>n<=8).length/ds.length*100;
+    const size=c.filter(t=>t.entryAmt>=40&&t.entryAmt<=80).length/c.length*100;
+    const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',size],['Calm',ok('scalp')]];
+    return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
+  };
+  const cur=calc(dk(6),dk(0)),prev=calc(dk(13),dk(7));
+  box.append(el('h2','Your discipline score'));
+  if(!cur){box.append(el('div','Score appears after 5 trades in the last 7 days.','msg'));return;}
+  const row=el('div',null,'ring');
+  const wrap=el('div',null,'ringn');const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('width','104');svg.setAttribute('height','104');svg.setAttribute('viewBox','0 0 104 104');svg.setAttribute('role','img');svg.setAttribute('aria-label','Discipline score '+cur.score+' out of 100');
+  const mk=(col,dash)=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx','52');c.setAttribute('cy','52');c.setAttribute('r','44');c.setAttribute('fill','none');c.setAttribute('stroke',col);c.setAttribute('stroke-width','9');if(dash){c.setAttribute('stroke-linecap','round');c.setAttribute('stroke-dasharray',dash);c.setAttribute('transform','rotate(-90 52 52)');}return c;};
+  svg.append(mk('var(--infobg)'),mk('var(--accent)',(cur.score/100*276.5).toFixed(1)+' 276.5'));
+  const rv=el('div',null,'rv');rv.append(el('b',String(cur.score)),el('span','out of 100'));wrap.append(svg,rv);
+  const bars=el('div',null,'sbars');
+  cur.parts.forEach(([n,v])=>{const r=el('div',null,'sb');r.append(el('span',n));const t=document.createElement('i'),u=document.createElement('u');u.style.width=Math.round(v)+'%';t.append(u);r.append(t,el('b',Math.round(v)+''));bars.append(r);});
+  row.append(wrap,bars);box.append(row);
+  const d=prev?cur.score-prev.score:null;
+  const worst=cur.parts.slice().sort((a,b)=>a[1]-b[1])[0];
+  box.append(el('div','Last 7 days, '+cur.n+' trades'+(d==null?'':' · '+(d>=0?'+':'−')+Math.abs(d)+' vs the week before')+'. Weakest: '+worst[0].toLowerCase()+'. It scores habits, not profit.','msg'));
 }
 function renderChart(){
   const box=$('balchart');if(!box)return;box.textContent='';const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
