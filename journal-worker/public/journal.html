@@ -1125,9 +1125,9 @@ function renderCharts(){
     g.setAttribute('aria-label',title);sec(title,subt,g,line);};
   const avg=(c)=>c.length?c.reduce((x,t)=>x+t.net,0)/c.length:0;
   // 2 hours (PKT open hour, 3h blocks starting 5am)
-  {const lab=['5a','8a','11a','2p','5p','8p','11p','2a'];const rows=lab.map((k,i)=>{const c=all.filter(t=>{const h=+t.open.slice(11,13);const b=Math.floor((((h-5)+24)%24)/3);return b===i;});return{k,v:c.reduce((x,t)=>x+t.net,0),n:c.length};});
+  {const lab=['5a','8a','11a','2p','5p','8p','11p','2a'];const rows=lab.map((k,i)=>{const c=all.filter(t=>{const h=+t.open.slice(11,13);const b=Math.floor((((h-5)+24)%24)/3);return b===i;});return{k,v:c.reduce((x,t)=>x+t.net,0),n:c.length,w:['5 to 8 AM','8 to 11 AM','11 AM to 2 PM','2 to 5 PM','5 to 8 PM','8 to 11 PM','11 PM to 2 AM','2 to 5 AM'][i]};});
    const ok=rows.filter(r=>r.n>=3);const best=ok.slice().sort((a,b)=>b.v-a.v)[0],worst=ok.slice().sort((a,b)=>a.v-b.v)[0];
-   bars(rows,'Your best and worst hours','Net result by 3-hour block, Pakistan time (USDT). Faded = no trades.',best&&worst&&best!==worst?(best.v>=0?'Best: the block from '+best.k+' (+'+fmt(best.v)+'). ':'No block is green yet. ')+'Hardest: from '+worst.k+' ('+fmt(worst.v)+'). Take it easy there.':'Not enough trades in each block yet to pick a pattern.');}
+   bars(rows,'Your best and worst hours','Net result by 3-hour block, Pakistan time (USDT). Faded = no trades.',best&&worst&&best!==worst?(best.v>=0?'Your best time is '+best.w+'. You made '+fmt(best.v)+' USDT then. ':'No time of day is making money yet. ')+(worst.v<0?'Your hardest time is '+worst.w+'. You lost '+fmt(Math.abs(worst.v))+' USDT then. Go easy in that window.':'No time of day is losing money. Nice.'):'Not enough trades in each block yet to pick a pattern.');}
   // 3 hold time
   {const B=[['<2m',0,2],['2-5m',2,5],['5-15m',5,15],['15-30m',15,30],['30m+',30,1e9]];
    const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.holdMin!=null&&t.holdMin>=lo&&t.holdMin<hi);return{k,v:avg(c),n:c.length};});
