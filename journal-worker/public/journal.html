@@ -149,6 +149,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .rdyc{width:220px;height:220px;display:flex;align-items:center;justify-content:center;margin:6px 0}.rdyo{width:220px;height:220px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 6%,transparent)}.rdyi{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));color:var(--accent-fg);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:scale(.8);transition:transform 4s ease-in-out;box-shadow:0 0 50px color-mix(in srgb,var(--accent) 35%,transparent)}.rdyi b{font-size:19px}.rdyi span{font-size:13px;opacity:.8}
 .rdyl{font-size:13px;color:var(--mute)}.rdyk{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}.rdyk label{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px;min-height:44px}.rdyk input{width:22px;height:22px;accent-color:var(--accent)}#rdyok{width:100%;min-height:54px;font-size:17px;border-radius:16px}#rdyok:disabled{opacity:.45;box-shadow:none}.rdyskip{border:0;background:transparent;color:var(--mute);min-height:44px}
 @media (prefers-reduced-motion:reduce){.rdyi{transition:none}}
+.rcard{border-radius:20px;padding:18px 16px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--accent) 18%,var(--panel)),var(--panel) 70%);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));text-align:center}.rcard .rt{font:700 21px var(--mono);margin:6px 0 10px}.rcard .rs{font:700 44px/1 var(--mono)}.rcard .rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.rcard .rg div{padding:10px 4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.rcard .rg b{display:block;font:700 20px var(--mono)}.rcard .rg span{font-size:12px;color:var(--mute)}.rdots{display:flex;gap:6px;justify-content:center;margin:6px 0}.rdots i{width:28px;height:28px;border-radius:8px;background:var(--infobg)}.rdots i.g{background:var(--accent)}.rdots i.a{background:var(--warn)}
 </style>
 <div class="wrap">
  <div class="top">
@@ -166,6 +167,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <section class="panel" data-t="home"><h2>Fix this first</h2><div id="focusb"></div></section>
 
  <section class="panel" id="rings" data-t="home"></section>
+ <section class="panel" id="recap" data-t="insights"></section>
  <section class="panel" id="charts" data-t="insights"></section>
  <details class="panel sec" data-t="insights"><summary>Numbers: summary</summary><div class="row" style="margin-bottom:12px"><label for="range">Show</label><select id="range"></select>
   <label for="tagf">Trades</label><select id="tagf"><option value="all">All</option><option value="real">Real only</option><option value="test">Test only</option><option value="none">Untagged</option></select>
@@ -799,7 +801,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderCharts();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1073,7 +1075,7 @@ function renderScore(){
     const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',size],['Calm',ok('scalp')]];
     return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
   };
-  const cur=calc(dk(6),dk(0)),prev=calc(dk(13),dk(7));
+  const cur=calc(dk(6),dk(0)),prev=calc(dk(13),dk(7));window.SC={cur,prev,all,dk};
   box.append(el('h2','Your discipline score'));
   if(!cur){box.append(el('div','Score appears after 5 trades in the last 7 days.','msg'));return;}
   const row=el('div',null,'ring');
@@ -1136,6 +1138,51 @@ function renderCharts(){
    const rows=B.map(([k,lo,hi])=>{const c=all.filter(t=>t.entryAmt>=lo&&t.entryAmt<hi);return{k,v:avg(c),n:c.length};});
    const ok=rows.filter(r=>r.n>=3),best=ok.slice().sort((a,b)=>b.v-a.v)[0];
    bars(rows,'Your best trade size','Average result per trade by size (USDT).',best?(best.v>=0?'Your best band is '+best.k+' USDT (+'+fmt(best.v)+' per trade). Stay close to it.':'No size is profitable yet. '+best.k+' USDT loses the least ('+fmt(best.v)+' per trade), so start there.'):'Size patterns appear after a few more trades.');}
+}
+function recapData(){
+  const S=window.SC;if(!S||!S.cur)return null;const {cur,prev,all,dk}=S;
+  const rb=HABITS.find(h=>h.key==='reentry'),sc=HABITS.find(h=>h.key==='scalp'),idx=new Map(all.map((t,i)=>[t,i]));
+  const rush=(lo,hi)=>all.filter(t=>t.day>=lo&&t.day<=hi&&(rb.broke(t,all[idx.get(t)-1])||sc.broke(t))).length;
+  const r1=rush(dk(6),dk(0)),r0=rush(dk(13),dk(7));
+  const dots=[];for(let i=6;i>=0;i--){const d=dk(i),c=all.filter(t=>t.day===d);dots.push(!c.length?'':(c.length>8||c.some(t=>rb.broke(t,all[idx.get(t)-1])))?'a':'g');}
+  const clean=dots.filter(x=>x==='g').length,used=dots.filter(x=>x).length;
+  let streak=0;try{streak=streakInfo(allTrades(),planState(allTrades(),META).limit,META.calm||[],META).cur;}catch(e){}
+  const change=r0>0?Math.round((r1-r0)/r0*100):null;
+  const d=prev?cur.score-prev.score:null;
+  return{score:cur.score,delta:d,clean,used,r1,r0,change,streak,dots,title:d==null?'My week with Coach':d>0?'A calmer week':d<0?'Back to basics next week':'Steady as she goes'};
+}
+function renderRecap(){
+  const box=$('recap');if(!box)return;box.textContent='';box.append(el('h2','Weekly recap'));
+  const R=recapData();if(!R){box.append(el('div','Your weekly recap card appears after 5 trades in the last 7 days.','msg'));return;}
+  const c=el('div',null,'rcard');c.append(el('div','Crypto Coach · last 7 days','msg'),el('div',R.title,'rt'),el('div',String(R.score),'rs'),el('div','Discipline score'+(R.delta==null?'':' · '+(R.delta>=0?'+':'−')+Math.abs(R.delta)+' vs last week'),'msg'));
+  const g=el('div',null,'rg');
+  [[R.clean+'/'+R.used,'clean days'],[R.change==null?String(R.r1):(R.change<=0?'':'+')+R.change+'%','rushed trades'],[String(R.streak),'day streak']].forEach(x=>{const d=el('div');d.append(el('b',x[0]),el('span',x[1]));g.append(d);});
+  const dots=el('div',null,'rdots');R.dots.forEach(x=>{dots.append(el('i',null,x));});
+  c.append(g,dots,el('div','No balances, no coins. Just habits.','msg'));box.append(c);
+  const b=el('button','Share my week','primary');b.type='button';b.style.cssText='width:100%;min-height:50px;margin-top:10px;font-size:16px';b.onclick=()=>shareRecap(R);box.append(b);
+  const m=el('div',null,'msg');m.id='rcmsg';m.style.textAlign='center';box.append(m);
+}
+async function shareRecap(R){
+  const m=$('rcmsg'),W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const bg=col('--bg')||'#070b10',ac=col('--accent')||'#2de2b3',fg=col('--fg')||'#e8eef5',mu=col('--mute')||'#7f93a6',pn=col('--panel')||'#0e151d',wn=col('--warn')||'#ffc857',inf=col('--infobg')||'#121c27';
+  const F='-apple-system,Helvetica,Arial,sans-serif';
+  x.fillStyle=bg;x.fillRect(0,0,W,H);const gr=x.createRadialGradient(W/2,0,50,W/2,0,900);gr.addColorStop(0,ac+'55');gr.addColorStop(1,'transparent');x.fillStyle=gr;x.fillRect(0,0,W,H);
+  x.textAlign='center';x.fillStyle=mu;x.font='600 38px '+F;x.fillText('CRYPTO COACH · LAST 7 DAYS',W/2,120);
+  x.fillStyle=fg;x.font='700 78px '+F;x.fillText(R.title,W/2,250);
+  const cx=W/2,cy=560,r=190;x.lineWidth=36;x.lineCap='round';x.strokeStyle=inf;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.stroke();
+  x.strokeStyle=ac;x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*R.score/100);x.stroke();
+  x.fillStyle=fg;x.font='700 150px '+F;x.fillText(String(R.score),cx,cy+25);x.fillStyle=mu;x.font='500 30px '+F;x.fillText('Discipline score',cx,cy+85);
+  if(R.delta!=null){x.fillStyle=R.delta>=0?ac:wn;x.font='700 40px '+F;x.fillText((R.delta>=0?'+':'−')+Math.abs(R.delta)+' vs last week',cx,cy+r+90);}
+  const items=[[R.clean+'/'+R.used,'clean days'],[R.change==null?String(R.r1):(R.change<=0?'':'+')+R.change+'%','rushed trades'],[String(R.streak),'day streak']];
+  items.forEach((it,i)=>{const bx=70+i*320,by=860,bw=300,bh=200;x.fillStyle=pn;x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,28):x.rect(bx,by,bw,bh);x.fill();x.fillStyle=fg;x.font='700 70px '+F;x.fillText(it[0],bx+bw/2,by+100);x.fillStyle=mu;x.font='500 30px '+F;x.fillText(it[1],bx+bw/2,by+155);});
+  R.dots.forEach((d,i)=>{x.fillStyle=d==='g'?ac:d==='a'?wn:inf;x.beginPath();const px=W/2-3*90+i*90-32;x.roundRect?x.roundRect(px,1120,64,64,16):x.rect(px,1120,64,64);x.fill();});
+  x.fillStyle=mu;x.font='500 32px '+F;x.fillText('No balances, no coins. Just habits.',W/2,1270);
+  cv.toBlob(async blob=>{if(!blob){m.textContent='Could not make the picture.';return;}
+    const f=new File([blob],'crypto-coach-week.png',{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My Crypto Coach week'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);m.textContent='Picture saved. Share it from your downloads.';}catch(e){m.textContent='Sharing is not available here.';}
+  },'image/png');
 }
 function renderChart(){
   const box=$('balchart');if(!box)return;box.textContent='';const H=META.balHist||{},ks=Object.keys(H).sort().slice(-14);
