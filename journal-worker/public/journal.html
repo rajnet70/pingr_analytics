@@ -154,7 +154,8 @@ function cleanDay(day,limit,all){
 function planState(all,P){
   const c=all.filter(t=>!t.openPos&&t.day>=P.startDate).sort((a,b)=>ms(a.open)-ms(b.open));
   let bal,peak;const ck=(P.checks&&P.checks.length)?P.checks:null;
-  if(ck){const lc=ck[ck.length-1];bal=lc.bal;peak=Math.max(...ck.map(x=>x.bal));
+  if(P.live&&P.live.wallet>0){bal=P.live.wallet;peak=Math.max(bal,P.startBal||0,...Object.values(P.balHist||{}).map(h=>Math.max(h.first||0,h.last||0)));}
+  else if(ck){const lc=ck[ck.length-1];bal=lc.bal;peak=Math.max(...ck.map(x=>x.bal));
     all.filter(t=>!t.openPos&&t.close&&t.close>lc.t).sort((a,b)=>ms(a.close)-ms(b.close)).forEach(t=>{bal+=t.net;if(bal>peak)peak=bal;});}
   else{const base=(P.balBase!=null&&P.balBase>0)?P.balBase:P.startBal;const bd=P.balDate||P.startDate;
     bal=base;peak=bal;for(const t of c){if(t.day>=bd){bal+=t.net;if(bal>peak)peak=bal;}}}
@@ -650,7 +651,7 @@ function render(){
   $('status').textContent=n?n+' fills · '+all.length+' trades · saved '+'in your Cloudflare storage':'No trades yet. Tap Sync now to bring them in from Binance.';
   const ts=filtered(),S=stats(ts);
   const PS=planState(all,META),eff=PS.limit,S2={...META,dailyLimit:eff};try{renderRings(all,eff);}catch(e){}
-  const ADJ=adjustments(all,META.checks);const rg=$('range').value,tgOn=$('tagf').value==='all';
+  const ADJ=[];const rg=$('range').value,tgOn=$('tagf').value==='all';
   const adjV=tgOn?ADJ.filter(a=>rg==='all'||a.day===rg).reduce((x,a)=>x+a.diff,0):0;S2.adj=adjV;
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
@@ -776,6 +777,8 @@ async function directGet(path){
     return{ok:res.ok,binance_status:res.status,ms:Date.now()-t0};
   }
   if(path==='/balance'){
+    try{const ac=await bnCall('/fapi/v2/account');
+      if(ac&&ac.totalWalletBalance!=null)return{ok:true,wallet:parseFloat(ac.totalWalletBalance)||0,unrealized:parseFloat(ac.totalUnrealizedProfit)||0,available:parseFloat(ac.availableBalance)||0};}catch(e){}
     const rows=await bnCall('/fapi/v2/balance');
     const st=['USDT','USDC','BUSD','FDUSD'];let w=0,u=0,a=0;
     rows.filter(r=>st.indexOf(r.asset)>=0).forEach(r=>{w+=parseFloat(r.balance)||0;u+=parseFloat(r.crossUnPnl)||0;a+=parseFloat(r.availableBalance)||0;});
@@ -850,16 +853,6 @@ async function apiBalance(){
     const w=Math.round(j.wallet*10000)/10000,day=pkDay();
     META.live={wallet:w,unrealized:j.unrealized,available:j.available,t:pkNow()};
     META.balHist=META.balHist||{};const h=META.balHist[day]||{first:w};h.last=w;h.t=pkNow();META.balHist[day]=h;
-    // keep the plan balance in step with the real balance (replaces the manual entry)
-    if(w>0){
-      const ex=planState(allTrades(),META).bal;
-      if(Math.abs(w-ex)>=0.005){
-        const ck=(META.checks||[]).slice();const lc=ck[ck.length-1];
-        const entry={t:pkNow(),bal:w,exp:Math.round(ex*100)/100,auto:true,d:day};
-        if(lc&&lc.auto&&lc.d===day)ck[ck.length-1]=entry;else ck.push(entry);
-        META.checks=ck;META.balBase=w;
-      }
-    }
     saveMetaSoon();render();
   }catch(e){const m=$('acctmsg');if(m)m.textContent='Could not read your balance: '+(e.message||'unknown error')+'. Check that Enable Reading is on.';}
 }
