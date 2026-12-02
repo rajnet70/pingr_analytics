@@ -61,11 +61,25 @@ async function binance(env, path, params = {}) {
   return data;
 }
 
-async function handlePing() {
-  const t0 = Date.now();
-  const res = await fetch(BASE + '/fapi/v1/ping');
-  return json({ ok: res.ok, binance_status: res.status, ms: Date.now() - t0,
-    note: res.status === 451 ? 'Binance blocks requests from this location (451).' : undefined });
+async function handlePing(request) {
+  const hosts = ['fapi.binance.com', 'fapi1.binance.com', 'fapi2.binance.com', 'fapi3.binance.com', 'fapi4.binance.com'];
+  const tries = await Promise.all(hosts.map(async h => {
+    const t0 = Date.now();
+    try {
+      const res = await fetch('https://' + h + '/fapi/v1/ping');
+      const body = (await res.text()).slice(0, 120);
+      return { host: h, status: res.status, ms: Date.now() - t0, body: res.ok ? undefined : body };
+    } catch (e) {
+      return { host: h, status: 0, error: String(e && e.message || e).slice(0, 100) };
+    }
+  }));
+  const first = tries[0];
+  const working = tries.find(t => t.status === 200);
+  return json({
+    ok: !!working, binance_status: first.status, ms: first.ms, working_host: working ? working.host : null,
+    worker_location: (request.cf && request.cf.colo) || null, tries,
+    note: first.status === 451 ? 'Binance blocks requests from this location (451).' : undefined,
+  });
 }
 
 async function handlePositions(env) {
@@ -141,7 +155,7 @@ export default {
     const token = request.headers.get('X-Access-Token') || url.searchParams.get('token') || '';
     if (!env.ACCESS_TOKEN || !safeEqual(token, env.ACCESS_TOKEN)) return json({ ok: false, error: 'unauthorized' }, 401);
     try {
-      if (url.pathname === '/ping') return await handlePing();
+      if (url.pathname === '/ping') return await handlePing(request);
       if (!env.BINANCE_KEY || !env.BINANCE_SECRET) return json({ ok: false, error: 'binance_keys_not_set' }, 500);
       if (url.pathname === '/positions') return await handlePositions(env);
       if (url.pathname === '/trades') return await handleTrades(env, url);
