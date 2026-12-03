@@ -43,5 +43,10 @@
     "date": "2026-12-02T13:16:00Z",
     "title": "Build 4.4.7: fast-RSI floor on Momentum and Pullback alerts",
     "detail": "Scanner commit 5a2c61e, live 13:16 UTC. An alert is dropped when the 6-candle RSI (15m closes, the same number as rsi_6 on the alert record) is below 54.5. Why: the autopsy of 259 alerts found 62 alerts with rsi_6 under 54.5 that won only 11% (6 W / 48 L), the same in both halves of the data; keeping rsi_6 at 54.5 or higher gave about 35% wins. Blocked alerts are still tracked log-only (shadow_blocked_by rsi6_floor) so the effect can be measured. Judge: win rate of kept alerts against the 35% expectation; keep above about 33%, undo below about 25%, judge after about 30 alerts. Rollback: rsi6_floor_enabled false (config only) or return to commit 18d070f. Config: rsi6_floor_enabled true, rsi6_floor_min 54.5, rsi6_floor_max 100 (off), rsi6_floor_detectors Momentum and Pullback, rsi6_floor_shadow_tracking true."
+  },
+  {
+    "date": "2026-12-03T13:31:00Z",
+    "title": "Build 4.4.8 (log only): alerts tagged by scan source, new shadow logs",
+    "detail": "Scanner commit d1b45b8, live 13:31 UTC. No alert rule, gate or config value changed. Adds scan_source (hot_recheck or main_scan) to every alert record, and follows setups turned away by the minimum score or the room-to-run rule as shadow outcomes (shadow_blocked_by min_score / room_to_run). Rollback: commit 5a2c61e, or switch off min_score_shadow_tracking and room_to_run_shadow_tracking."
   }
 ]
