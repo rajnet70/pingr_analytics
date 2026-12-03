@@ -1,5 +1,121 @@
 [
   {
+    "id": "2026-12-03-pullback-shadow",
+    "date": "2026-12-03T10:00:00Z",
+    "title": "Pullback shadow test: blocked Pullbacks pop early, then fade by 60 minutes",
+    "status": "Watching",
+    "tags": [
+      "Pullback",
+      "Bitcoin gate",
+      "shadow test"
+    ],
+    "summary": "28 Pullback setups were blocked and followed (27 by the Bitcoin gate, 1 by the RSI floor). They did about as well as a coin flip at 15 minutes but mostly lost by 60 minutes, so the gate looks right. Real Pullback alerts have a slightly better average than Momentum.",
+    "points": [
+      "Blocked by the Bitcoin gate, win rate among clear results: 15 minutes 48% (10 wins, 11 losses, average +0.07%); 30 minutes 42% (8 wins, 11 losses, average -0.74%); 60 minutes 24% (5 wins, 16 losses, average -2.24%).",
+      "So blocked Pullbacks often bounce in the first 15-30 minutes and give it back. This points to exit timing, not the gate.",
+      "The one Pullback blocked by the RSI floor lost at every horizon.",
+      "Real Pullback alerts: 80 with a result, 29% win rate, average +0.23%. Momentum: 27%, average -0.40%.",
+      "Small samples. Shadow exits are fixed at 5, 15, 30 and 60 minutes, which differs from the scanner's own exit."
+    ],
+    "next": "Keep tracking. Test an earlier exit for Pullbacks on logged data before any change."
+  },
+  {
+    "id": "2026-12-03-winner-vs-loser",
+    "date": "2026-12-03T09:20:00Z",
+    "title": "Winner-versus-loser study on 322 alerts: a lead worth testing forward",
+    "status": "Watching",
+    "tags": [
+      "winners",
+      "filters",
+      "forward test"
+    ],
+    "summary": "Bitcoin flat or up plus a one-candle burst picked winners in a held-out test (42% win vs 24%). It is a lead, not proof, so it is being tested on new alerts only, with no change to what fires.",
+    "points": [
+      "322 alerts since 26 Nov, 266 with a clear result, 27.8% won, median final move -1.09%.",
+      "Strongest signal: Bitcoin 1-hour change. Above about -0.02% won 41%; falling won 18%. Same in both halves. The Bitcoin gate already covers the worst cases.",
+      "move_share_pct (how much of the last 5 candles' movement happened in the current candle) of 31 or more leans toward winners. Smaller average trade size and lower open interest lean the same way.",
+      "Held-out test (cutoffs learned 26-29 Nov, tested 29 Nov-3 Dec): Bitcoin flat/up plus burst share 31+ gave 47 alerts, 42% win, average +0.48%, against 24% and -0.56% for all alerts in that period. Adding small trade size or low open interest gave 45-48% but on only 22-25 alerts.",
+      "Caveats: features were chosen using all the data, about 27 features were tried, and the samples are small.",
+      "The signal score barely separates winners from losers (correlation about 0.10)."
+    ],
+    "next": "Forward test started 3 Dec 2:10 PM PKT. Rule: Bitcoin 1h above -0.02% AND burst share 31+. Judge after about 40 new alerts with a result (see Gate & Shadow, section 7)."
+  },
+  {
+    "id": "2026-12-03-missed-movers",
+    "date": "2026-12-03T08:30:00Z",
+    "title": "Missed movers: why EVAA and others were not alerted",
+    "status": "Done",
+    "tags": [
+      "missed movers",
+      "volume",
+      "scan speed"
+    ],
+    "summary": "The misses come from five causes. None points to a bug, and the volume bar is not the main fix.",
+    "points": [
+      "EVAA: volume spike 1.4x, just under the 1.5x bar, and a slow climb with no single burst. Later setups were correctly blocked by the Bitcoin gate.",
+      "TRUMP: 1.37x against the 1.5x bar.",
+      "Room-to-run rule: breakouts above resistance have negative room and are blocked.",
+      "Coins already in momentum tracking (for example AGT) only get update messages, not a new alert.",
+      "Bitcoin gate blocks when Bitcoin is falling: correct behaviour.",
+      "Missed-mover and resume-candidate logs go only to the R2 archive, not the Railway log screen."
+    ],
+    "next": "Add a catch-rate scorecard (movers caught vs missed) and log breakouts blocked by room-to-run."
+  },
+  {
+    "id": "2026-12-03-volume-bar-whatif",
+    "date": "2026-12-03T08:45:00Z",
+    "title": "What if the volume bar were lower? About break-even, keep 1.5x",
+    "status": "Decided",
+    "tags": [
+      "config",
+      "volume"
+    ],
+    "summary": "Replaying 124 shadow spike samples (raw volume 0.65x-1.4x) with take-profit +3% and stop-loss -2% gave about break-even before fees. Lowering the bar adds alerts without adding edge.",
+    "points": [
+      "Average per trade between -0.26% and +0.43% depending on which fills happen first (the order is unknown).",
+      "Only RIVER was clearly positive. EVAA and MARSCOIN were negative.",
+      "Decision: keep the 1.5x bar."
+    ],
+    "next": "Revisit only if the burst-share forward test shows a clean way to pick winners among near-misses."
+  },
+  {
+    "id": "2026-12-03-macd-shadow",
+    "date": "2026-12-03T09:50:00Z",
+    "title": "MACD shadow test: 5-minute crossover helps, higher timeframes already bullish hurt",
+    "status": "Watching",
+    "tags": [
+      "MACD",
+      "shadow test"
+    ],
+    "summary": "MACD is recorded log-only on every alert since 1 Dec afternoon (92 alerts, 76 with a clear result). A recent 5-minute bullish crossover won 31% against 8.5% without one. 15-minute and 1-hour MACD already bullish did worse, probably because the move had already run.",
+    "points": [
+      "5-minute recent bullish crossover: 31% (29 clear results) vs 8.5% (47). First half 9% vs 7%, second half 44% vs 10.5%.",
+      "15-minute bullish: 7% (28) vs 23% (48). 1-hour bullish: 8% (13) vs 19% (63). Both halves agree.",
+      "Samples are small and many combinations were looked at."
+    ],
+    "next": "Recheck at about 40 more alerts. Idea to test forward: recent 5-minute crossover is good, higher-timeframe bullish is a warning sign."
+  },
+  {
+    "id": "2026-12-03-rsi-floor-early",
+    "date": "2026-12-03T09:55:00Z",
+    "title": "RSI floor (Build 4.4.7): early read",
+    "status": "Watching",
+    "tags": [
+      "RSI",
+      "config",
+      "shadow test"
+    ],
+    "summary": "Not working yet, and below our own undo line. Alerts since the floor won 23% (7 wins, 23 losses) against 28% before. Blocked setups did lose (0 wins in 8 at 60 minutes), so the floor is not hurting, but it has not lifted the kept alerts. The market was also weak (Bitcoin falling).",
+    "points": [
+      "Blocked setups followed to 60 minutes: 8 signals, 0 wins, 5 losses, 3 flat, average -1.68%. The floor is blocking losers.",
+      "Real alerts since the floor went live (2 Dec 6:16 PM PKT): 36 with a result, 7 wins, 23 losses, 23% win rate, average -0.46%. Before the floor: 288 alerts, 28%, average -0.21%.",
+      "Small sample (30 clear results), so the true rate could be anywhere from about 10% to 40%. Bitcoin was falling for much of this period, which drags every alert.",
+      "Our rule was keep above 33%, undo below 25% after about 30 alerts. The result sits just under the undo line.",
+      "Rollback: set rsi6_floor_enabled to false (config only) or return to commit 18d070f."
+    ],
+    "next": "Decision (Ali, 3 Dec 3:00 PM PKT): extend the test, do not undo yet. Re-judge after about 20 more alerts with a result (about 50 since the floor): keep above 33%, undo below 25%. A correction: an earlier note said 32% since the floor; that was the 3 Dec day only. See Gate & Shadow, section 6."
+  },
+  {
     "id": "2026-12-02-scoring-check",
     "date": "2026-12-02T08:25:00Z",
     "title": "Scoring check: does a higher score mean a better alert?",

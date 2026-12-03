@@ -1082,6 +1082,53 @@ def _shadow_rows(generic_rec: pd.DataFrame, source: str = "btc_gate") -> pd.Data
     return s.dropna(subset=["pnl_percent"])
 
 
+# ------------------------------------------------------- tests that are running (3 Dec 2026)
+RSI_FLOOR_LIVE_UTC = pd.Timestamp("2026-12-02T13:16:00Z")   # Build 4.4.7 live
+COMBO_CUTOFF_UTC = pd.Timestamp("2026-12-03T09:10:00Z")     # combo rule fixed in advance; only later alerts count
+COMBO_BTC_MIN = -0.02                                         # Bitcoin 1h change must be above this
+COMBO_BURST_MIN = 31.0                                        # move_share_pct must be at least this
+COMBO_JUDGE_AT = 40                                           # alerts with a result before judging
+
+
+def _win_loss_row(label: str, f: pd.Series) -> dict:
+    f = pd.to_numeric(f, errors="coerce").dropna()
+    w = int((f >= WIN_PCT).sum())
+    l = int((f <= LOSS_PCT).sum())
+    return {"Group": label, "Alerts with a result": len(f), "Wins": w, "Losses": l,
+            "Win rate · decisive": (w / (w + l) * 100) if w + l else float("nan"),
+            "Average move %": float(f.mean()) if len(f) else float("nan")}
+
+
+def rsi_floor_kept_vs_before(alerts_x: pd.DataFrame) -> pd.DataFrame:
+    """Real alerts before and after the fast-RSI floor went live (Build 4.4.7)."""
+    if alerts_x is None or alerts_x.empty or "_ts" not in alerts_x.columns or "final_percent" not in alerts_x.columns:
+        return pd.DataFrame()
+    d = pd.DataFrame({"t": pd.to_datetime(alerts_x["_ts"], utc=True, errors="coerce"),
+                      "f": pd.to_numeric(alerts_x["final_percent"], errors="coerce")}).dropna()
+    if d.empty:
+        return pd.DataFrame()
+    return pd.DataFrame([_win_loss_row("Before the floor", d.loc[d["t"] < RSI_FLOOR_LIVE_UTC, "f"]),
+                         _win_loss_row("Since the floor (kept alerts)", d.loc[d["t"] >= RSI_FLOOR_LIVE_UTC, "f"])])
+
+
+def combo_forward_test(alerts_x: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Forward test of the rule 'Bitcoin 1h above -0.02% AND move_share_pct 31+'.
+    Only alerts after COMBO_CUTOFF_UTC count. Returns (table, alerts with a result)."""
+    need = {"_ts", "final_percent", "btc_1h", "move_share_pct"}
+    if alerts_x is None or alerts_x.empty or not need.issubset(alerts_x.columns):
+        return pd.DataFrame(), 0
+    d = pd.DataFrame({"t": pd.to_datetime(alerts_x["_ts"], utc=True, errors="coerce"),
+                      "f": pd.to_numeric(alerts_x["final_percent"], errors="coerce"),
+                      "b": pd.to_numeric(alerts_x["btc_1h"], errors="coerce"),
+                      "m": pd.to_numeric(alerts_x["move_share_pct"], errors="coerce")})
+    d = d[d["t"] > COMBO_CUTOFF_UTC].dropna(subset=["f", "b", "m"])
+    if d.empty:
+        return pd.DataFrame(), 0
+    ok = (d["b"] > COMBO_BTC_MIN) & (d["m"] >= COMBO_BURST_MIN)
+    rows = [_win_loss_row("Passes the rule", d.loc[ok, "f"]), _win_loss_row("Does not pass", d.loc[~ok, "f"])]
+    return pd.DataFrame(rows), int(len(d))
+
+
 def short_by_pump(generic_rec: pd.DataFrame) -> pd.DataFrame:
     """Build 4.4.7 short test: win / loss of shorts by how big the pump was before the rollover,
     judged at 30 and 60 minutes. Outcomes are already reported from the short side."""

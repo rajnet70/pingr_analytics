@@ -1782,6 +1782,45 @@ elif active_page == "Insights":
                 st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
             st.caption("Compares alerts before and after each logged change, within the data in this view. Changes made before 27 Nov have no 'before' data here. Add each new scanner change to changes.json so we can prove whether it helped.")
 
+    st.markdown("### 6 · RSI floor (Build 4.4.7): is it blocking losers?")
+    st.caption("Since 2 Dec 6:16 PM PKT, Momentum and Pullback setups with fast RSI under 54.5 are blocked. Blocked setups are followed like real ones.")
+    rf_h = pdata.shadow_by_horizon(generic_rec, "rsi6_floor")
+    if rf_h.empty:
+        st.info("No RSI-floor blocked results in this view yet. They arrive 5, 15, 30 and 60 minutes after each block.")
+    else:
+        rfs = rf_h.copy()
+        rfs["Win rate · decisive"] = rfs["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        rfs["Average move %"] = rfs["Average move %"].map(lambda v: f"{v:+.2f}")
+        st.dataframe(rfs, use_container_width=True, hide_index=True)
+        st.caption("The floor works if blocked setups mostly lose or go flat.")
+    rf_k = pdata.rsi_floor_kept_vs_before(alerts_x)
+    if not rf_k.empty:
+        rk = rf_k.copy()
+        rk["Win rate · decisive"] = rk["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        rk["Average move %"] = rk["Average move %"].map(lambda v: f"{v:+.2f}" if pd.notna(v) else "—")
+        st.dataframe(rk, use_container_width=True, hide_index=True)
+        _n_after = int(rf_k.iloc[1]["Alerts with a result"])
+        st.caption(f"Keep the floor if kept alerts win above about 33%, undo below about 25%, after about 30 alerts. Alerts since the floor so far: {_n_after}.")
+        if _n_after < 30:
+            st.warning(f"Only {_n_after} alerts since the floor. Too early to judge.")
+
+    st.markdown("### 7 · Combo rule forward test")
+    st.caption(f"Rule fixed in advance on 3 Dec 2:10 PM PKT: Bitcoin 1h change above {pdata.COMBO_BTC_MIN}% AND move_share_pct of {pdata.COMBO_BURST_MIN:.0f} or more. "
+               "Only alerts after that moment count. Nothing about what fires has changed. Backtest (not proof): 47 alerts, 42% won, against 24% for all.")
+    cf, cf_n = pdata.combo_forward_test(alerts_x)
+    if cf.empty:
+        st.info("No alerts with a result since the rule was fixed yet. They will appear here as alerts finish.")
+    else:
+        cfs = cf.copy()
+        cfs["Win rate · decisive"] = cfs["Win rate · decisive"].map(lambda v: f"{v:.0f}%" if pd.notna(v) else "—")
+        cfs["Average move %"] = cfs["Average move %"].map(lambda v: f"{v:+.2f}" if pd.notna(v) else "—")
+        st.dataframe(cfs, use_container_width=True, hide_index=True)
+        if cf_n < pdata.COMBO_JUDGE_AT:
+            st.warning(f"{cf_n} of {pdata.COMBO_JUDGE_AT} alerts needed before judging. Too early.")
+        else:
+            st.caption("Real if the passing group stays near 40% or better and the rest stay near 20%. If both look the same, drop the rule.")
+
+# =========================================================================
 # =========================================================================
 elif active_page == "Gate & Shadow":
     page_head("05 / GATE & SHADOW", "Is the Bitcoin gate blocking winners or losers?",
