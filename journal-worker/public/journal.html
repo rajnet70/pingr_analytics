@@ -214,7 +214,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .tc .big2{font-size:20px;font-weight:700;line-height:1.3;color:var(--fg)}
 .tc .tl{font-size:13.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:9px}
 .pgc{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600;margin:2px 4px 8px}
-.pgs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+.pgs{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
 .pgs>.tc{flex:0 0 86%;min-width:0;scroll-snap-align:center}
 .pgs:has(.tc:only-child)>.tc{flex-basis:100%}
 .tc .tl.tf{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -1609,7 +1609,8 @@ function renderProgress(){
   const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
   box.hidden=false;box.append(el('div','Your progress','pgc'));
   const strip=el('div',null,'pgs');
-  HH.forEach(h=>{
+  const HS=HH.map(h=>({h,has:!!habSeries(h.key,all)})).sort((a,b)=>(b.has-a.has)).map(x=>x.h);
+  HS.forEach(h=>{
     const d=habSeries(h.key,all),st=habitStats(h.key,h.since||todayKey(),all),delta=d?d.now-d.first:0,perfect=!!d&&d.now===100,strong=!!d&&!perfect&&delta>-5&&delta<5&&d.now>=80,up=perfect||delta>=5||strong;
     const cls=delta<=-5?'w':'g',day=Math.min(66,st.kept);
     const card=el('div',null,'tc '+cls),top=el('div',null,'tt'),l=el('div');
@@ -1621,7 +1622,10 @@ function renderProgress(){
     else if(d){const kk=Math.round(d.now/100*(d.day?7:20));
       const mid=el('div',null,'tm'),lf=el('div');lf.append(el('div',d.now+'%','big'),el('div',d.day?'You stayed within your limit on '+kk+' of your last 7 trading days.':'You kept this habit in '+kk+' of your last 20 trades.','ha'),el('div','was '+d.first+'% at the start','was'));
       const rt=el('div',null,'tsp');rt.append(sparkSvg(d.pts));mid.append(lf,rt);card.append(mid);}
-    else{const pr=habProof(h.key,all);const body=el('div');body.append(el('div',pr||'Not enough trades yet to measure this one.','big2'),el('div','Your progress line appears after a few more trades.','ha'));card.append(body);}
+    else{let pc=null;
+      if(h.key==='Pacing'){const byD={};all.forEach(t=>byD[t.day]=(byD[t.day]||0)+1);const ds=Object.keys(byD).sort().slice(-7);if(ds.length>=7){const k=ds.filter(x=>byD[x]<=myT().perDay).length;pc={k,p:Math.round(k/7*100)};}}
+      if(pc){const mid=el('div'),lf=el('div');lf.append(el('div',pc.p+'%','big'),el('div','You stayed within your limit on '+pc.k+' of your last 7 trading days.','ha'),el('div','Your progress line appears after 14 trading days.','was'));mid.append(lf);card.append(mid);}
+      else{const pr=habProof(h.key,all);const body=el('div');body.append(el('div',pr||'Not enough trades yet to measure this one.','big2'),el('div','Your progress line appears after a few more trades.','ha'));card.append(body);}}
     const tf=el('div',null,'tl tf'),tx=el('span',perfect?'Perfect. That is the habit, kept.':strong?'Strong and steady. That is the habit, kept.':up?'The line is climbing. That is the habit taking hold.':delta<=-5?'A dip is normal. Today is a fresh start.':!d?'Every day you check in counts.':'Steady. Showing up is the habit.');
     tf.append(tx);
     const msg=el('div',null,'pmsg');
