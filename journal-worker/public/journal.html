@@ -183,6 +183,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .fctl{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0;font-size:11px;color:var(--mute)}.fctl button,.fdone button{min-height:44px;padding:0 10px;border:0;background:none;color:var(--accent);font-weight:600;font-size:12px;box-shadow:none}
 .fdone{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px;padding:0 14px;border-radius:14px;border:1px dashed var(--line);font-size:13px;color:var(--mute)}
 .fgo{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:16px;box-shadow:none}
+.fgo:disabled{opacity:.45}
 #habs{background:none;border:0;box-shadow:none;padding:0}#habs[hidden]{display:none}
 #habs h2{font-size:14px;margin:6px 0 2px;text-transform:none;letter-spacing:0;color:var(--fg)}#habs .hsub{font-size:13px;color:var(--mute);margin-bottom:6px}
 .hcard{padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);margin-top:10px}
@@ -191,6 +192,36 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .hcard .hbar{height:10px;border-radius:99px;background:var(--infobg);margin:14px 0 6px;overflow:hidden}.hcard .hbar i{display:block;height:100%;background:var(--accent);border-radius:99px;min-width:0}
 .hcard .hmeta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
 .hcard .hrm{flex:none;min-height:44px;margin:-10px -6px -10px 0;padding:0 6px;border:0;background:none;color:var(--mute);font-size:12px;box-shadow:none}
+/* check-in Home */
+.cihero{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:linear-gradient(160deg,var(--goodbg),var(--panel) 75%);margin-bottom:10px}
+.cicap{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.cibig{font-size:20px;font-weight:700;line-height:1.25;margin:4px 0 2px}
+.cicard{border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--panel);margin-top:10px}
+.cicard.on{border-color:var(--good)}
+.cirow{display:flex;gap:12px;align-items:flex-start}
+.cir{--p:0;flex:none;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--infobg) 0);display:grid;place-items:center;position:relative;text-align:center}
+.cir::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--panel)}
+.cir b,.cir small{position:relative;z-index:1;display:block;line-height:1.05}.cir b{font-size:16px;margin-top:2px}.cir small{font-size:9px;color:var(--mute);margin-top:1px}
+.cicard.slip .cir{background:conic-gradient(var(--warn) calc(var(--p)*1%),var(--infobg) 0)}
+.citx{flex:1;min-width:0}.cih{font-weight:700;font-size:16px;line-height:1.3}
+.cipr{font-size:13px;color:var(--mute);margin-top:4px}.cipr b{color:var(--good);font-weight:600}
+.cichip{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--warnbg);color:var(--warn)}
+.cibtn{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:16px;box-shadow:none}
+.cicard.on .cibtn{background:var(--goodbg);color:var(--good);border:1px solid var(--good)}
+.cifoot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);margin-top:8px}
+.cifoot button{border:0;background:none;color:var(--mute);font-size:12px;min-height:36px;padding:0 4px;box-shadow:none}
+.pt{display:flex;width:100%;align-items:center;gap:12px;text-align:left;margin-top:10px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg);box-shadow:none;font-weight:400}
+.pt.on{border-color:var(--accent)}
+.ptx{flex:1;min-width:0}.ptx b{display:block;font-size:16px}.ptx small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.ptx em{font-style:normal;color:var(--bad);font-weight:600}
+.ptk{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:transparent;font-weight:700}
+.pt.on .ptk{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.ptadd{flex:none;border:1px solid var(--accent);background:none;color:var(--accent);border-radius:99px;padding:6px 12px;font-weight:600;font-size:13px;box-shadow:none;min-height:36px}
+.sirow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.sirow:first-of-type{border-top:0}.sirow b{font-size:14px}.sirow span{grid-column:1;color:var(--mute);font-size:12.5px}
+.sirow em{grid-row:1/3;grid-column:2;text-align:right;font-style:normal;font-weight:700;font-size:15px}.sirow em small{display:block;font-weight:500;color:var(--mute);font-size:11px}
+.sirow em.up{color:var(--good)}.sirow em.dn{color:var(--warn)}
+.sstrip{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
+.sstrip .sn{font-size:30px;font-weight:700;line-height:1}.sstrip .stx{font-size:13px;color:var(--mute)}.sstrip .stx b{color:var(--fg)}.sstrip .stx b.up{color:var(--good)}.sstrip .stx b.dn{color:var(--warn)}
 #focus2 .bdg{margin-top:4px}#focus2 .bdg span{font-size:12px;padding:4px 10px}#bdgs{background:none;border:0;box-shadow:none;padding:0}#bdgs:empty{display:none}#bdgs .bdg{margin-top:10px}#bdgs .bdg span{font-size:12px;padding:4px 10px}
 .sctop{display:flex;align-items:center;gap:12px;margin-bottom:8px}.sctop .ringn{width:64px;height:64px}.sctop .rv b{font:700 20px var(--sans);font-variant-numeric:tabular-nums}.sctx{font-size:13px;line-height:1.4;min-width:0}
 .scrows{display:flex;flex-direction:column;gap:8px}.sr{display:grid;grid-template-columns:minmax(0,1fr) 88px 24px;gap:10px;align-items:center}.sr b{display:block;font-size:13px}.sr span{display:block;font-size:11px;color:var(--mute)}
@@ -217,12 +248,16 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
  <section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
- <section class="panel" id="focus2" data-t="home"></section>
  <section class="panel" id="habs" data-t="home" hidden></section>
+ <section class="panel" id="focus2" data-t="home"></section>
+ <section class="panel" id="since" data-t="home" hidden></section>
+ <section id="scorestrip" data-t="home"></section>
+ <details class="panel sec" id="morehome" data-t="home"><summary>More: breather, checklist and badges</summary>
  <section class="panel" id="bdgs" data-t="home"></section>
- <section class="panel" id="score" data-t="home"></section>
  <section class="panel" id="readyc" data-t="home"><button class="brcard" id="readybtn" type="button"><span class="brorb" aria-hidden="true"><i></i></span><span class="brtx"><b>Take a 60-second breather</b><small>Slow your breathing. Steady your next trade. Closes today's Calm ring.</small></span><span class="brgo">Start</span></button><div class="msg" style="margin-top:6px;text-align:center">Optional. You can still trade anytime.</div></section>
  <section class="panel" id="rings" data-t="home"></section>
+ </details>
+ <section class="panel" id="score" data-t="insights"></section>
  <section class="panel" id="tipsbox" data-t="insights"><h2>Your coach · based on your history</h2><div class="hb" id="tips"></div></section>
  <section class="panel" id="weekbox" data-t="insights"></section>
  <section class="panel" id="goodh" data-t="insights"></section>
@@ -864,7 +899,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderHabits();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderHabits();}catch(e){}try{renderSince();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1178,6 +1213,7 @@ function renderLive(ps){
 }
 function renderScore(){
   const box=$('score');if(!box)return;box.textContent='';
+  const ss0=$('scorestrip');if(ss0)ss0.textContent='';
   const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
   const dk=d=>new Date(Date.now()-d*86400e3).toISOString().slice(0,10);
   const idx=new Map(all.map((t,i)=>[t,i]));
@@ -1214,8 +1250,12 @@ function renderScore(){
     bt.append(el('small','Based on '+T.n+' trades'));}
   const bw=el('div',null,'bx w');bw.append(el('span','Last 7 days'),el('b',String(cur.score)),el('small','Recent days count more'));
   g.append(bt,bw);box.append(g);
-  const say=T.none?'No rush. One calm trade at a time.':(T.score>=cur.score+5?'Better than your week so far. Your week will catch up.':T.score<=cur.score-5?'A tougher day so far. Tomorrow is a fresh start.':'About your usual so far.');
+  const say=T.none?'No rush. One calm trade at a time.':(T.score>=cur.score+5?'Better than your week so far. Your week will catch up.':T.score<=cur.score-5?'A tougher day so far. Tomorrow is a fresh start.':'Right on your usual so far.');
   box.append(el('div',say,'scsay'));
+  {const ss=$('scorestrip');if(ss){const sd=el('div',null,'sstrip');sd.append(el('div',String(T.none?cur.score:T.score),'sn'));const st=el('div',null,'stx');
+    if(T.none){st.append(el('b','Last 7 days'),document.createElement('br'),document.createTextNode('Today needs 3 trades. You have '+T.n+'.'));}
+    else{const dl=T.score-cur.score;st.append(el('b',dl>0?'▲ '+dl+' from your week ('+cur.score+')':dl<0?'▼ '+Math.abs(dl)+' from your week ('+cur.score+')':'Right on your usual ('+cur.score+')',dl>0?'up':dl<0?'dn':''),document.createElement('br'),document.createTextNode(say));}
+    sd.append(st);ss.append(sd);}}
   const rows=el('div',null,'scrows');
   cur.parts.forEach(([n,v],i)=>{const r=el('div',null,'sr'+(n===worst[0]?' weak':''));const l=el('div');
     let tt;if(T.none)tt='Today – · week '+Math.round(v);else if(n==='Pacing')tt='Today '+T.n+' of '+TT.perDay+' · week '+Math.round(v);else tt='Today '+Math.round(T.parts[i][1])+' · week '+Math.round(v);
@@ -1318,16 +1358,16 @@ async function shareRecap(R){
 }
 // ---- habits you commit to: one streak per rule, counted from your real trades ----
 const HB={
- Calm:{get n(){return 'Keep each trade open for at least '+myT().hold+' minutes';},say:'You waited when it was hard.',
+ Calm:{get n(){return 'Keep each trade open for at least '+myT().hold+' minutes';},get aff(){return 'I give every trade at least '+myT().hold+' minutes.';},say:'You waited when it was hard.',
   test:(t)=>t.holdMin==null?null:!(t.holdMin<=myT().hold),
   td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade stayed':'trades stayed')+' open '+myT().hold+'+ minutes.'},
- Patience:{get n(){return 'After a loss, wait '+myT().wait+' minutes before your next trade';},say:'Calm after a loss. That is real discipline.',
+ Patience:{get n(){return 'After a loss, wait '+myT().wait+' minutes before your next trade';},get aff(){return 'I wait at least '+myT().wait+' minutes after a loss.';},say:'Calm after a loss. That is real discipline.',
   test:(t,p)=>(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=1440)?!(gapMin(p,t)<myT().wait):null,
   td:(k,n)=>k===n?(n===1?'Today: you waited.':'Today: you waited every time.'):'Today: you waited '+k+' of '+n+' times.'},
- Size:{get n(){const r=sizeRange();return r.mine?'Keep each trade close to your usual size, about '+Math.round(r.mid)+' USDT':'Keep each trade between 40 and 80 USDT';},say:'You stayed in your range. That takes focus.',
+ Size:{get aff(){const r=sizeRange();return r.mine?'I trade close to my usual size, about '+Math.round(r.mid)+' USDT.':'I keep each trade between 40 and 80 USDT.';},get n(){const r=sizeRange();return r.mine?'Keep each trade close to your usual size, about '+Math.round(r.mid)+' USDT':'Keep each trade between 40 and 80 USDT';},say:'You stayed in your range. That takes focus.',
   test:(t)=>(t.entryAmt==null)?null:inSize(t),
   td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade was':'trades were')+' in your range.'},
- Pacing:{get n(){return 'Stop after '+myT().perDay+' trades in a day';},say:'You stopped when you planned to.',day:true,
+ Pacing:{get n(){return 'Stop after '+myT().perDay+' trades in a day';},get aff(){return 'I stop after '+myT().perDay+' trades in a day.';},say:'You stopped when you planned to.',day:true,
   td:(k,n)=>'Today: '+n+' of '+myT().perDay+' trades so far.'}};
 function habitStats(key,since,all){
   const def=HB[key],days={};
@@ -1335,37 +1375,66 @@ function habitStats(key,since,all){
     if(def.day){const d=days[t.day]=days[t.day]||{n:0,k:0,b:0};d.n++;return;}
     const r=def.test(t,all[i-1]);if(r===null)return;const d=days[t.day]=days[t.day]||{n:0,k:0,b:0};d.n++;if(r)d.k++;else d.b++;});
   if(def.day){const P=myT().perDay;Object.values(days).forEach(d=>{if(d.n<=P)d.k=d.n;else{d.k=P;d.b=d.n-P;}});}
+  try{const CI=META.checkins||{};Object.keys(CI).forEach(d=>{if(d>=since&&!days[d]&&(CI[d]||[]).includes(key))days[d]={n:0,k:0,b:0};});}catch(e){}
   const ds=Object.keys(days).sort(),ok=d=>days[d].b===0;
   const kept=ds.filter(ok).length;let streak=0;for(let i=ds.length-1;i>=0&&ok(ds[i]);i--)streak++;
   const last=ds.length?ds[ds.length-1]:null,today=todayKey();
   return {kept,streak,last,lastBroke:last?!ok(last):false,td:days[today]||{n:0,k:0,b:0},tested:ds.length};
 }
-let HAB_NEW=null,HAB_RM=null;
+let HAB_NEW=null,HAB_RM=null,FIRST_SEL=new Set();
+function habProof(key,all){
+  const T=myT();
+  if(key==='Pacing'){const byD={};all.forEach(t=>byD[t.day]=(byD[t.day]||0)+1);const ds=Object.keys(byD).sort().slice(-7);if(ds.length<3)return '';const k=ds.filter(d=>byD[d]<=T.perDay).length;return 'Kept on '+k+' of your last '+ds.length+' trading days.';}
+  const def=HB[key];if(!def||!def.test)return '';
+  const res=all.slice(-40).map(t=>def.test(t,all[all.indexOf(t)-1])).filter(x=>x!==null).slice(-20);
+  if(res.length<3)return '';const k=res.filter(Boolean).length;
+  return key==='Size'?'Steady in '+k+' of your last '+res.length+' trades.':'You kept it '+k+' of your last '+res.length+' times.';
+}
+function patterns(all){
+  const rec=all.slice(-60),idxA=new Map(all.map((t,i)=>[t,i])),T=myT(),sum=a=>a.reduce((x,t)=>x+t.net,0),out=[];
+  {const h=rec.filter(t=>HABITS[0].broke(t));
+   if(h.length>=2)out.push({k:'Calm',title:'Closing trades too fast',n:h.length,cost:Math.max(0,-sum(h)),txt:h.length+' of your last '+rec.length+' trades closed in '+T.hold+' minutes or less.'});
+   const p=rec.filter(t=>HABITS[1].broke(t,all[idxA.get(t)-1]));
+   if(p.length>=2)out.push({k:'Patience',title:'Jumping in right after a loss',n:p.length,cost:Math.max(0,-sum(p)),txt:p.length+' of your last '+rec.length+' trades came within '+T.wait+' minutes of a loss.'});
+   const z=rec.filter(t=>!inSize(t));
+   if(z.length>=2)out.push({k:'Size',title:'Trade size jumping around',n:z.length,cost:Math.max(0,-sum(z)),txt:z.length+' of your last '+rec.length+' trades were far from your usual size.'});
+   const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));
+   const ds=Object.keys(byD).sort().slice(-30),over=ds.filter(d=>byD[d].length>T.perDay),ot=over.flatMap(d=>byD[d]);
+   if(over.length>=1)out.push({k:'Pacing',title:'Too many trades in a day',n:over.length,cost:Math.max(0,-sum(ot)),txt:over.length+(over.length===1?' day':' days')+' with more than '+T.perDay+' trades.'});}
+  out.sort((x,y)=>y.cost-x.cost||y.n-x.n);return out;
+}
 function renderHabits(){
   const box=$('habs');if(!box)return;box.textContent='';
   const H=(META.habits||[]).filter(h=>HB[h.key]);
-  if(!H.length&&!HAB_NEW){box.hidden=true;return;}
+  if(!H.length){box.hidden=true;return;}
   box.hidden=false;
   const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
-  if(HAB_NEW&&HB[HAB_NEW]){const w=el('div',null,'winl');w.append(el('b','Habit started: '+HB[HAB_NEW].n),el('span','You have '+H.length+' of 3 habits. Your streak starts with your next trade.'));box.append(w);}
-  box.append(el('h2','Your habits'),el('div','Pick up to 3. One small win at a time.','hsub'));
+  const today=todayKey();if(!META.checkins)META.checkins={};
+  const isOn=k=>(META.checkins[today]||[]).includes(k),dn=H.filter(h=>isOn(h.key)).length;
+  const hero=el('div',null,'cihero');
+  hero.append(el('div','Today’s check-in · '+H.length+(H.length===1?' habit':' habits'),'cicap'),el('div',dn===H.length?'You are set for today.':'Say it, then trade it.','cibig'),el('div',dn===H.length?'One calm trade at a time.':'Tap each one to commit for today. '+dn+' of '+H.length+' done.','sub'));
+  box.append(hero);
+  if(HAB_NEW&&HB[HAB_NEW]){const w=el('div',null,'winl');w.append(el('b','Habit started: '+HB[HAB_NEW].aff),el('span','Tap “I’m in for today” each day. Your streak grows with every day you keep it.'));box.append(w);}
   H.forEach(h=>{
-    const d=HB[h.key],S=habitStats(h.key,h.since,all),today=todayKey();
-    const slip=S.lastBroke;
-    const c=el('div',null,'hcard'+(slip?' slip':''));
-    c.append(el('div',d.n,'hn'));
-    c.append(el('div',slip?'Start again':S.streak>0?S.streak+(S.streak===1?' day':' days')+' in a row':'Starts with your next trade','hst'));
-    c.append(el('div',S.td.n?d.td(S.td.k,S.td.n):'No trades tested yet today.','htd'));
-    let say;
-    if(S.last===today&&S.lastBroke)say='That one was off. It happens. The next trade is yours.';
-    else if(S.last===today&&S.streak>0)say=d.say;
-    else say=S.streak>0?'Ready for your next trade.':'One calm trade at a time.';
-    c.append(el('div',say,'hsay'));
-    const bar=el('div',null,'hbar'),fill=el('i');fill.style.width=Math.min(100,S.kept/66*100)+'%';bar.append(fill);c.append(bar);
-    const mt=el('div',null,'hmeta');mt.append(el('span',S.kept+' of 66 days'+(slip?'. Your progress is safe.':'')));
-    const rm=el('button',HAB_RM===h.key?'Tap again to remove':'Remove','hrm');rm.type='button';
+    const d=HB[h.key],S=habitStats(h.key,h.since,all);
+    const slip=S.lastBroke&&S.last===today,on=isOn(h.key);
+    const c=el('div',null,'cicard'+(on?' on':'')+(slip?' slip':''));
+    const row=el('div',null,'cirow');
+    const ring=el('div',null,'cir');ring.style.setProperty('--p',String(Math.min(100,S.kept/66*100)));ring.append(el('b',String(S.kept)),el('small','of 66'));
+    const tx=el('div',null,'citx');tx.append(el('div','“'+d.aff+'”','cih'));
+    const pr=el('div',null,'cipr');
+    if(S.streak>0)pr.append(document.createTextNode('Streak '+S.streak+(S.streak===1?' day. ':' days. ')));
+    const pf=habProof(h.key,all);if(pf)pr.append(el('b',pf));else if(!S.streak)pr.append(document.createTextNode('Your proof builds as you trade.'));
+    tx.append(pr);
+    if(slip){tx.append(el('span','Paused for now','cichip'));tx.append(el('div','That one slipped. The next trade is yours. Your progress is safe.','cipr'));}
+    row.append(ring,tx);c.append(row);
+    const bt=el('button',on?'✓ Committed for today':'I’m in for today','cibtn');bt.type='button';bt.setAttribute('aria-pressed',on?'true':'false');
+    bt.onclick=()=>{const a=(META.checkins[today]||[]).slice();const i=a.indexOf(h.key);if(i>=0)a.splice(i,1);else a.push(h.key);META.checkins[today]=a;HAB_NEW=null;saveMetaSoon();renderHabits();};
+    c.append(bt);
+    const ft=el('div',null,'cifoot');ft.append(el('span',S.streak>=7?'Past your 7-day milestone':'Next milestone: 7 days'));
+    const rm=el('button',HAB_RM===h.key?'Tap again to remove':'Remove');rm.type='button';
     rm.onclick=()=>{if(HAB_RM!==h.key){HAB_RM=h.key;renderHabits();return;}META.habits=(META.habits||[]).filter(x=>x.key!==h.key);HAB_RM=null;HAB_NEW=null;saveMetaSoon();renderHabits();renderFocus();};
-    mt.append(rm);c.append(mt);box.append(c);
+    ft.append(rm);c.append(ft);box.append(c);
   });
 }
 let FOCUS_I=0,FOCUS_DAY='';
@@ -1381,41 +1450,29 @@ function renderFocus(){
   const rb=HABITS.find(h=>h.key==='reentry'),sc=HABITS.find(h=>h.key==='scalp'),idx=new Map(all.map((t,i)=>[t,i]));
   const last=all.slice(-20),sum=a=>a.reduce((x,t)=>x+t.net,0),usd=v=>fmt(Math.abs(v));
   const lost=a=>sum(a)<0?' They cost '+usd(sum(a))+' USDT.':'';
-  const cards=[];
-  {const br=all.filter(t=>sc.broke(t));
-   const T_=myT();cards.push({k:'Calm',t:T_.holdMine?'Hold every trade at least '+T_.hold+' minutes. You usually hold about '+T_.hmed+'.':'Hold every trade at least 5 minutes. No scalps.',s:br.length?(sum(br)<0?'The '+br.length+' trades under '+T_.hold+' minutes lost '+usd(sum(br))+' USDT in total.':br.length+' of your trades were under '+T_.hold+' minutes.'):'No scalps in your history. Keep it up.',cost:Math.max(0,-sum(br))});}
-  {const bs=last.filter(t=>!inSize(t));
-   cards.push({k:'Size',t:sizeRange().mine?'Keep every trade close to your usual size, about '+Math.round(sizeRange().mid)+' USDT.':'Keep every trade between 40 and 80 USDT position size.',s:bs.length?bs.length+' of your last 20 trades were outside that range.'+lost(bs):'All of your last 20 trades were in range. Keep it up.',cost:Math.max(0,-sum(bs))});}
-  {const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));const PD=myT().perDay,over=Object.keys(byD).filter(k=>byD[k].length>PD),ot=over.flatMap(k=>byD[k]);
-   cards.push({k:'Pacing',t:myT().dayMine?'Stop after '+PD+' trades today. Your usual day is about '+myT().dmed+'.':'Stop after 8 trades today.',s:over.length?over.length+(over.length===1?' day':' days')+' with more than '+PD+' trades.'+lost(ot).replace('They cost','Those days cost'):'No day with more than '+PD+' trades. Keep it up.',cost:Math.max(0,-sum(ot))});}
-  {const bp=last.filter(t=>rb.broke(t,all[idx.get(t)-1]));
-   cards.push({k:'Patience',t:myT().waitMine?'After a loss, wait at least '+myT().wait+' minutes. You usually wait about '+myT().wmed+'.':'After a loss, wait 15 minutes before the next trade.',s:bp.length?bp.length+' of your last 20 trades came too soon after a loss.'+lost(bp):'None of your last 20 trades came too soon after a loss. Keep it up.',cost:Math.max(0,-sum(bp))});}
-  const sc_=k=>(cur.parts.find(p=>p[0]===k)||[0,100])[1];
-  cards.sort((a,b)=>b.cost-a.cost||sc_(a.k)-sc_(b.k));
-  const HH=(META.habits||[]).map(h=>h.key),canAdd=HH.length<3;
-  for(let i=cards.length-1;i>=0;i--)if(HH.includes(cards[i].k))cards.splice(i,1);
   try{const lt=all.slice().sort((a,b)=>ms(a.close)-ms(b.close)).pop();
     if(lt&&lt.net>0&&ms(pkNow())-ms(lt.close)<12*3600e3){
       const held=lt.holdMin!=null&&lt.holdMin>myT().hold,sized=inSize(lt),mins=Math.round(lt.holdMin);
       const w=el('div',null,'winl');w.append(el('b','Nice trade: +'+fmt(lt.net)+' USDT on '+lt.sym.replace('USDT','')),el('span',held&&sized?'You held it '+mins+' minutes and stayed in your size. That is the habit working.':held?'You gave it '+mins+' minutes to work. That patience paid off.':sized?'You stayed in your size. Keep that going.':'A win is a win. Keep the same plan for the next one.'));
       box.append(w);}}catch(e){}
-  const next=()=>{FOCUS_I=Math.min(FOCUS_I+1,cards.length);try{sessionStorage.setItem('cc_focus_'+today,String(FOCUS_I));}catch(e){}renderFocus();};
-  if(FOCUS_I>=cards.length){
-    const dn=el('div',null,'fdone');dn.append(el('span','All focus cards done for now.'));const b=el('button','Show again');b.type='button';b.onclick=()=>{FOCUS_I=0;try{sessionStorage.setItem('cc_focus_'+today,'0');}catch(e){}renderFocus();};dn.append(b);box.append(dn);
-  }else{
-    const c=cards[FOCUS_I];
-    const card=el('div',null,'fcard2');card.append(el('div','Today’s focus · based on your history','fk'),el('div',c.t,'fm'),el('div',c.s,'fs'));
-    if(canAdd&&HB[c.k]){const go=el('button','Make this my habit','fgo');go.type='button';
-      go.onpointerdown=e=>e.stopPropagation();
-      go.onclick=e=>{e.stopPropagation();META.habits=(META.habits||[]).concat([{key:c.k,since:todayKey()}]);HAB_NEW=c.k;HAB_RM=null;saveMetaSoon();renderFocus();renderHabits();};
-      card.append(go);}
-    let sx=0,dx=0,dr=false;
-    card.onpointerdown=e=>{dr=true;sx=e.clientX;dx=0;try{card.setPointerCapture(e.pointerId);}catch(_){}card.style.transition='none';};
-    card.onpointermove=e=>{if(!dr)return;dx=e.clientX-sx;card.style.transform='translateX('+dx+'px) rotate('+(dx/40)+'deg)';card.style.opacity=String(1-Math.min(Math.abs(dx)/260,.6));};
-    const end=()=>{if(!dr)return;dr=false;card.style.transition='transform .2s,opacity .2s';if(Math.abs(dx)>80)next();else{card.style.transform='';card.style.opacity='';}};
-    card.onpointerup=end;card.onpointercancel=end;
-    box.append(card);
-    const ct=el('div',null,'fctl');ct.append(el('span','Swipe a card away · '+(FOCUS_I+1)+' of '+cards.length));const nb=el('button','Next ›');nb.type='button';nb.setAttribute('aria-label','Next focus card');nb.onclick=next;ct.append(nb);box.append(ct);
+  box.hidden=false;
+  {const HH=(META.habits||[]).filter(h=>HB[h.key]).map(h=>h.key),pats=patterns(all),rest=pats.filter(p=>!HH.includes(p.k));
+   const startHabits=ks=>{META.habits=(META.habits||[]).concat(ks.map(k=>({key:k,since:todayKey()})));HAB_NEW=ks[0]||null;HAB_RM=null;FIRST_SEL=new Set();saveMetaSoon();renderFocus();renderHabits();try{renderSince();}catch(e){}};
+   const cost=(p,tx)=>{const sm=el('small',p.txt);if(p.cost>0){sm.append(document.createTextNode(' Cost '),el('em',fmt(p.cost)+' USDT'),document.createTextNode('.'));}return sm;};
+   if(!HH.length){
+    const hero=el('div',null,'cihero');
+    hero.append(el('div','What we found in your last '+Math.min(60,all.length)+' trades','cicap'),el('div',pats.length?(pats.length===1?'1 pattern to work on.':pats.length+' patterns, biggest first.'):'No clear pattern right now.','cibig'),el('div',pats.length?'Nothing is wrong with you. These are habits, and habits can change. Tap the ones you want to work on.':'Your recent trades look steady. Keep logging and I will tell you when a pattern shows up.','sub'));
+    box.append(hero);
+    pats.forEach(p=>{const sel=FIRST_SEL.has(p.k);const r=el('button',null,'pt'+(sel?' on':''));r.type='button';r.setAttribute('aria-pressed',sel?'true':'false');
+      const tx=el('span',null,'ptx');tx.append(el('b',p.title),cost(p));r.append(tx,el('span','✓','ptk'));
+      r.onclick=()=>{if(FIRST_SEL.has(p.k))FIRST_SEL.delete(p.k);else FIRST_SEL.add(p.k);renderFocus();};box.append(r);});
+    if(pats.length){const n=FIRST_SEL.size;
+      box.append(el('div',n>3?'You can pick as many as you like. Most people do best with 3 or fewer.':'One or many, it is your call. You can add more any time.','sub'));
+      const go=el('button',n?'Start my '+n+(n===1?' habit':' habits'):'Pick one or more to start','fgo');go.type='button';go.disabled=!n;go.onclick=()=>startHabits(pats.filter(p=>FIRST_SEL.has(p.k)).map(p=>p.k));box.append(go);}
+   }else if(rest.length){
+    box.append(el('h2','Other patterns, whenever you are ready'));
+    rest.forEach(p=>{const r=el('div',null,'pt');const tx=el('span',null,'ptx');tx.append(el('b',p.title),cost(p));const ad=el('button','+ Add','ptadd');ad.type='button';ad.onclick=()=>startHabits([p.k]);r.append(tx,ad);box.append(r);});
+   }else{box.hidden=true;}
   }
   const byDay={};all.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));
   const days=Object.keys(byDay).sort();
@@ -1424,6 +1481,21 @@ function renderFocus(){
   const B=[['First clean day',days.some(clean)],['3 clean days in a row',maxRun>=3],['Score 70 or more',(META.bestScore||0)>=70],['Score 85 or more',(META.bestScore||0)>=85]];
   const bw=el('div',null,'bdg');B.forEach(([n,on])=>bw.append(el('span',(on?'✓ ':'')+n,on?'on':'')));
   const bx=$('bdgs');if(bx){bx.textContent='';bx.append(bw);}else box.append(bw);
+}
+function renderSince(){
+  const box=$('since');if(!box)return;box.textContent='';
+  const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
+  if(all.length<40||!(META.habits||[]).some(h=>HB[h.key])){box.hidden=true;return;}
+  box.hidden=false;
+  const idx=new Map(all.map((t,i)=>[t,i])),A=all.slice(0,20),B=all.slice(-20),sum=a=>a.reduce((x,t)=>x+t.net,0);
+  const tests=[['Closing trades too fast',t=>HABITS[0].broke(t)],['Quick re-entries after a loss',t=>HABITS[1].broke(t,all[idx.get(t)-1])],['Trade size off your usual',t=>!inSize(t)]];
+  box.append(el('h2','Since you started'),el('div','Your first 20 trades against your latest 20.','sub'));
+  const row=(title,sub,a,b,unit)=>{const r=el('div',null,'sirow');const dir=b<a?'up':b>a?'dn':'';const e=el('em',a+' → '+b,dir);e.append(el('small',unit||(b<a?'fewer':b>a?'more':'same')));r.append(el('b',title),el('span',sub),e);box.append(r);};
+  let shown=0;
+  tests.forEach(([t,f])=>{const a=A.filter(f).length,b=B.filter(f).length;if(a||b){row(t,'Out of every 20 trades',a,b);shown++;}});
+  const bad=t=>tests.some(([n,f])=>f(t));const la=Math.max(0,-sum(A.filter(bad))),lb=Math.max(0,-sum(B.filter(bad)));
+  if(la||lb){row('Cost of those trades','Lost on them, per 20 trades',fmt(la),fmt(lb),'USDT');shown++;}
+  if(!shown)box.append(el('div','No slips in either group. That is steady.','msg'));
 }
 function renderThenNow(){
   const box=$('thennow');if(!box)return;box.textContent='';box.append(el('h2','Then vs now'));
