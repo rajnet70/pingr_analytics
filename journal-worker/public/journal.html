@@ -160,14 +160,21 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 /* sleek home */
 #acct{background:none;border:0;box-shadow:none;padding:0}
 #acct .tiles{display:block}
-.mini4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
-.mini4 div{min-width:0}.mini4 span{display:block;font-size:11px;color:var(--mute)}.mini4 b{display:block;font:600 14px var(--sans);font-variant-numeric:tabular-nums}.mini4 .pos{color:var(--good)}.mini4 .neg{color:var(--bad)}
-#acct .msg{font-size:11px}
+.mini4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.mini4 div{min-width:0}.mini4 div+div{border-left:1px solid var(--line);padding-left:10px}.mini4 span{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}.mini4 b{display:block;font:700 21px var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}.mini4 .pos{color:var(--good)}.mini4 .neg{color:var(--bad)}
+#acct .msg{font-size:12px;line-height:1.5}
 #livecard .live{padding:10px 12px;margin:0 0 8px;border-radius:14px;border-left-width:1px}
 .live.up{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}.live.down{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
 .live .lh{align-items:center}.live .lh>b{font-size:13px}.live .lrt{display:flex;align-items:center;gap:8px}.live .ltm{font:500 12px var(--sans);font-variant-numeric:tabular-nums;color:var(--mute)}
 .live .lroi{font:600 22px/1.1 var(--sans);font-variant-numeric:tabular-nums}.live .lroi small{font:500 11px var(--sans);margin-left:6px}.live .lusd{font:600 13px var(--sans);font-variant-numeric:tabular-nums}
 .live .rbar{margin:6px 0 6px;height:6px}.live .lgrid{margin-top:6px}.live .lgrid span{font-size:11px}.live .lgrid b{font:500 12px var(--sans);font-variant-numeric:tabular-nums}
+.live.down{background:color-mix(in srgb,var(--bad) 10%,transparent);border-color:color-mix(in srgb,var(--bad) 38%,transparent)}
+.live.up{background:color-mix(in srgb,var(--good) 10%,transparent);border-color:color-mix(in srgb,var(--good) 38%,transparent)}
+.live .lsay{font-size:13px;line-height:1.4;margin:8px 0 2px}
+.live .lroi{font-size:30px}.live .lusd{font-size:16px}
+.live .lliq{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:9px 12px;border-radius:12px;font-size:13px;background:color-mix(in srgb,var(--warn) 7%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+.live .lliq b{color:var(--warn);font-weight:700}.live .lliq span{font-variant-numeric:tabular-nums;color:var(--mute)}
+.live.down .lgrid b,.live.down .lliq span{color:color-mix(in srgb,var(--bad) 78%,var(--fg))}.live.up .lgrid b,.live.up .lliq span{color:color-mix(in srgb,var(--good) 78%,var(--fg))}
 #focus2,#score,#readyc,#rings{padding:12px 14px}
 #focus2,#readyc{background:none;border:0;box-shadow:none;padding:0}
 #focus2 h2,#score h2,#rings h2{font-size:11px;margin:0 0 8px}
@@ -175,12 +182,23 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .fcard2 .fk{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}.fcard2 .fm{font:700 15px/1.35 var(--sans);margin:4px 0 2px}.fcard2 .fs{font-size:12px;line-height:1.45;color:var(--mute)}
 .fctl{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0;font-size:11px;color:var(--mute)}.fctl button,.fdone button{min-height:44px;padding:0 10px;border:0;background:none;color:var(--accent);font-weight:600;font-size:12px;box-shadow:none}
 .fdone{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px;padding:0 14px;border-radius:14px;border:1px dashed var(--line);font-size:13px;color:var(--mute)}
-#focus2 .bdg{margin-top:4px}#focus2 .bdg span{font-size:12px;padding:4px 10px}
+.fgo{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:16px;box-shadow:none}
+#habs{background:none;border:0;box-shadow:none;padding:0}#habs[hidden]{display:none}
+#habs h2{font-size:14px;margin:6px 0 2px;text-transform:none;letter-spacing:0;color:var(--fg)}#habs .hsub{font-size:13px;color:var(--mute);margin-bottom:6px}
+.hcard{padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);margin-top:10px}
+.hcard .hn{font-weight:700;font-size:18px;line-height:1.25}.hcard .hst{font-size:14px;font-weight:700;color:var(--good);margin-top:6px}.hcard.slip .hst{color:var(--warn)}
+.hcard .htd{font-size:14px;margin-top:4px}.hcard .hsay{font-size:14px;color:var(--mute);margin-top:4px}
+.hcard .hbar{height:10px;border-radius:99px;background:var(--infobg);margin:14px 0 6px;overflow:hidden}.hcard .hbar i{display:block;height:100%;background:var(--accent);border-radius:99px;min-width:0}
+.hcard .hmeta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.hcard .hrm{flex:none;min-height:44px;margin:-10px -6px -10px 0;padding:0 6px;border:0;background:none;color:var(--mute);font-size:12px;box-shadow:none}
+#focus2 .bdg{margin-top:4px}#focus2 .bdg span{font-size:12px;padding:4px 10px}#bdgs{background:none;border:0;box-shadow:none;padding:0}#bdgs:empty{display:none}#bdgs .bdg{margin-top:10px}#bdgs .bdg span{font-size:12px;padding:4px 10px}
 .sctop{display:flex;align-items:center;gap:12px;margin-bottom:8px}.sctop .ringn{width:64px;height:64px}.sctop .rv b{font:700 20px var(--sans);font-variant-numeric:tabular-nums}.sctx{font-size:13px;line-height:1.4;min-width:0}
 .scrows{display:flex;flex-direction:column;gap:8px}.sr{display:grid;grid-template-columns:minmax(0,1fr) 88px 24px;gap:10px;align-items:center}.sr b{display:block;font-size:13px}.sr span{display:block;font-size:11px;color:var(--mute)}
 .sr i{display:block;height:6px;border-radius:99px;background:var(--infobg)}.sr u{display:block;height:100%;border-radius:99px;background:var(--accent);text-decoration:none}.sr em{font:600 12px var(--sans);font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .sr.weak b,.sr.weak em{color:var(--warn)}.sr.weak u{background:var(--warn)}
 #score .msg{margin-top:8px;font-size:12px}
+.sc2{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}.sc2 .bx{background:var(--infobg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}.sc2 .bx span{display:block;font-size:13px;color:var(--mute)}.sc2 .bx b{display:block;font:700 44px/1.1 var(--sans);font-variant-numeric:tabular-nums;margin:2px 0}.sc2 .bx.w b{font-size:34px;margin-top:8px}.sc2 .bx small{display:block;font-size:12px;color:var(--mute);margin-top:4px}.sc2 .up{font-size:14px;font-weight:700;color:var(--good)}.sc2 .dn{font-size:14px;font-weight:700;color:var(--warn)}.sc2 .sm{font-size:14px;color:var(--mute)}.sc2 .dash{font:700 44px/1.1 var(--sans);color:var(--mute);margin:2px 0}.scsay{font-size:14px;color:var(--mute);margin:12px 0}
+
 .brcard{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));background:linear-gradient(135deg,var(--heroa),var(--herob));color:var(--fg);text-align:left;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 18%,transparent)}
 .brorb{position:relative;display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex:none}.brorb:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,var(--accent) 0%,color-mix(in srgb,var(--accent) 15%,transparent) 70%);animation:breathe 4s ease-in-out infinite}.brorb i{position:relative;width:14px;height:14px;border-radius:50%;background:#fff}
 .brtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.brtx b{font-size:15px}.brtx small{font-size:12px;line-height:1.4;color:var(--mute)}
@@ -200,6 +218,8 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div class="msg" id="msg"></div>
  <section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
  <section class="panel" id="focus2" data-t="home"></section>
+ <section class="panel" id="habs" data-t="home" hidden></section>
+ <section class="panel" id="bdgs" data-t="home"></section>
  <section class="panel" id="score" data-t="home"></section>
  <section class="panel" id="readyc" data-t="home"><button class="brcard" id="readybtn" type="button"><span class="brorb" aria-hidden="true"><i></i></span><span class="brtx"><b>Take a 60-second breather</b><small>Slow your breathing. Steady your next trade. Closes today's Calm ring.</small></span><span class="brgo">Start</span></button><div class="msg" style="margin-top:6px;text-align:center">Optional. You can still trade anytime.</div></section>
  <section class="panel" id="rings" data-t="home"></section>
@@ -844,7 +864,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderHabits();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1103,56 +1123,71 @@ function renderDayList(){
     box.append(det);});
 }
 function fmtDur(ms_){const t=Math.max(0,Math.floor(ms_/1000)),p=n=>String(n).padStart(2,'0');return p(Math.floor(t/3600))+':'+p(Math.floor(t%3600/60))+':'+p(t%60);}
-function liveTick(){try{const now=ms(pkNow());document.querySelectorAll('.ltm').forEach(n=>{const st=+n.dataset.start;if(st)n.textContent='⏱︎ '+fmtDur(now-st);});}catch(e){}}
+function liveTick(){try{const now=ms(pkNow());document.querySelectorAll('.ltm').forEach(n=>{const st=+n.dataset.start;if(st)n.textContent='⏱︎ '+fmtDur(now-st);});document.querySelectorAll('.lsay').forEach(n=>{const st=+n.dataset.start;if(!st)return;const m=Math.floor((now-st)/60000);n.textContent=m<5?'Just opened. 5 minutes is your hold target.':m+' minutes in. '+(n.dataset.up?'You are letting it work.':'You are holding, as planned.');});}catch(e){}}
 function renderLive(ps){
   const box=$('livecard');if(!box)return;box.textContent='';
   if(!ps||!ps.length)return;
   let ot=[];try{ot=allTrades().filter(t=>t.openPos);}catch(e){}
-  ps.forEach(p=>{const margin=p.size*p.entryPrice/(p.leverage||1),roi=margin>0?p.unrealizedProfit/margin*100:0,up=p.unrealizedProfit>=0;
+  ps.forEach(p=>{const margin=p.size*(p.markPrice>0?p.markPrice:p.entryPrice)/(p.leverage||1),roi=margin>0?p.unrealizedProfit/margin*100:0,up=p.unrealizedProfit>=0;
     const d=el('div',null,'live '+(up?'up':'down'));
     const h=el('div',null,'lh');h.append(el('b',p.symbol.replace('USDT','')+' '+p.side+' '+(p.leverage||'')+'x'));
     const rt=el('span',null,'lrt');
     try{const tr=ot.find(t=>t.sym===p.symbol);if(tr&&tr.open){const tm=el('span','','ltm');tm.dataset.start=String(ms(tr.open));tm.setAttribute('aria-label','Time since the trade started');rt.append(tm);}}catch(e){}
     rt.append(el('span','LIVE','lv'));h.append(rt);d.append(h);
+    try{const tr2=ot.find(t=>t.sym===p.symbol);if(tr2&&tr2.open){const sy=el('div','','lsay');sy.dataset.start=String(ms(tr2.open));sy.dataset.up=up?'1':'';d.append(sy);}}catch(e){}
     const r=el('div',null,'lr');const rr=el('b',(roi>=0?'+':'−')+Math.abs(roi).toFixed(1)+'%','lroi');rr.append(el('small','ROI'));r.append(rr,el('b',(up?'+':'−')+fmt(Math.abs(p.unrealizedProfit))+' USDT','lusd'));d.append(r);
     {const rg=Math.max(20,Math.ceil(Math.abs(roi)/10)*10),cl=Math.max(-rg,Math.min(rg,roi)),w=Math.abs(cl)/rg*50;const rb=el('div',null,'rbar');const fi=document.createElement('i');fi.style.background=up?'var(--good)':'var(--bad)';fi.style.width=w+'%';fi.style[up?'left':'right']='50%';rb.append(fi,document.createElement('em'));d.append(rb);}
     {const nf=v=>String(parseFloat(Number(v).toPrecision(6)));const cells=[['Entry',nf(p.entryPrice)],['Now',nf(p.markPrice)],['Size',nf(p.size)]];
-      if(p.liquidationPrice>0){const lp=p.markPrice>0?Math.abs(p.markPrice-p.liquidationPrice)/p.markPrice*100:0;cells.push(['Liq '+(p.liquidationPrice<p.markPrice?'−':'+')+lp.toFixed(1)+'%',nf(p.liquidationPrice)]);}
-      const gd=el('div',null,'lgrid');gd.style.gridTemplateColumns='repeat('+cells.length+',minmax(0,1fr))';cells.forEach(([k,v])=>{const c=el('div');c.append(el('span',k),el('b',v));gd.append(c);});d.append(gd);}box.append(d);});
+      let liqBox=null;
+      const gd=el('div',null,'lgrid');gd.style.gridTemplateColumns='repeat('+cells.length+',minmax(0,1fr))';cells.forEach(([k,v])=>{const c=el('div');c.append(el('span',k),el('b',v));gd.append(c);});if(liqBox)d.append(liqBox);d.append(gd);}box.append(d);});
   liveTick();
 }
 function renderScore(){
   const box=$('score');if(!box)return;box.textContent='';
   const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
   const dk=d=>new Date(Date.now()-d*86400e3).toISOString().slice(0,10);
+  const idx=new Map(all.map((t,i)=>[t,i]));
+  // recent days count more: the last day of the window counts 3x, the day before 2x, older days 1x
+  const wt=(day,hi)=>{const n=Math.round((new Date(hi+'T00:00:00Z')-new Date(day+'T00:00:00Z'))/86400e3);return n<=0?3:n===1?2:1;};
   const calc=(lo,hi)=>{
     const c=all.filter(t=>t.day>=lo&&t.day<=hi);if(c.length<5)return null;
-    const idx=new Map(all.map((t,i)=>[t,i]));
+    const ok=k=>{const h=HABITS.find(x=>x.key===k);let a=0,b=0;c.forEach(t=>{const w=wt(t.day,hi);b+=w;if(!h.broke(t,all[idx.get(t)-1]))a+=w;});return a/b*100;};
+    const byDay={};c.forEach(t=>byDay[t.day]=(byDay[t.day]||0)+1);let pa=0,pb=0;Object.keys(byDay).forEach(d=>{const w=wt(d,hi);pb+=w;if(byDay[d]<=8)pa+=w;});
+    const pace=pa/pb*100;
+    let sa=0,sb=0;c.forEach(t=>{const w=wt(t.day,hi);sb+=w;if(t.entryAmt>=40&&t.entryAmt<=80)sa+=w;});
+    const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',sa/sb*100],['Calm',ok('scalp')]];
+    return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
+  };
+  const todayCalc=()=>{
+    const td=todayKey(),c=all.filter(t=>t.day===td);if(c.length<3)return {n:c.length,none:true};
     const ok=k=>{const h=HABITS.find(x=>x.key===k);return c.filter(t=>!h.broke(t,all[idx.get(t)-1])).length/c.length*100;};
-    const byDay={};c.forEach(t=>byDay[t.day]=(byDay[t.day]||0)+1);const ds=Object.values(byDay);
-    const pace=ds.filter(n=>n<=8).length/ds.length*100;
+    const pace=c.length<=8?100:8/c.length*100;
     const size=c.filter(t=>t.entryAmt>=40&&t.entryAmt<=80).length/c.length*100;
     const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',size],['Calm',ok('scalp')]];
     return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
   };
   const cur=calc(dk(6),dk(0)),prev=calc(dk(13),dk(7));window.SC={cur,prev,all,dk};
-  box.append(el('h2','Discipline score · based on your last 7 days'));
+  box.append(el('h2','Discipline score'));
   if(!cur){box.append(el('div','Score appears after 5 trades in the last 7 days.','msg'));return;}
   const NM={Patience:['Waiting after a loss','Wait 15 minutes before the next trade'],Pacing:['Trades per day','Stop after 8 trades'],Size:['Steady trade size','Stay inside your size range'],Calm:['Holding time','Keep each trade open 5+ minutes']};
   const worst=cur.parts.slice().sort((a,b)=>a[1]-b[1])[0];
-  const d=prev?cur.score-prev.score:null;
-  const top=el('div',null,'sctop');
-  const wrap=el('div',null,'ringn');const NS='http://www.w3.org/2000/svg';
-  const svg=document.createElementNS(NS,'svg');svg.setAttribute('width','64');svg.setAttribute('height','64');svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('role','img');svg.setAttribute('aria-label','Discipline score '+cur.score+' out of 100');
-  const mk=(col,dash)=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx','32');c.setAttribute('cy','32');c.setAttribute('r','27');c.setAttribute('fill','none');c.setAttribute('stroke',col);c.setAttribute('stroke-width','6');if(dash){c.setAttribute('stroke-linecap','round');c.setAttribute('stroke-dasharray',dash);c.setAttribute('transform','rotate(-90 32 32)');}return c;};
-  svg.append(mk('var(--infobg)'),mk('var(--accent)',(cur.score/100*169.6).toFixed(1)+' 169.6'));
-  const rv=el('div',null,'rv');rv.append(el('b',String(cur.score)));wrap.append(svg,rv);
-  const tx=el('div',null,'sctx');tx.append(el('div',(d==null?'':d>0?'Up '+d+' points from last week. ':d<0?'Down '+Math.abs(d)+' points from last week. ':'Same as last week. ')+cur.n+' trades in the last 7 days.'));
-  top.append(wrap,tx);box.append(top);
+  const T=todayCalc();window.SC.today=T;
+  const g=el('div',null,'sc2');
+  const bt=el('div',null,'bx');bt.append(el('span','Today'));
+  if(T.none){bt.append(el('div','–','dash'),el('small','Needs 3 trades. You have '+T.n+'.'));}
+  else{const dl=T.score-cur.score;bt.append(el('b',String(T.score)));
+    bt.append(el('div',dl>0?'▲ '+dl+' from your week':dl<0?'▼ '+Math.abs(dl)+' from your week':'Same as your week',dl>0?'up':dl<0?'dn':'sm'));
+    bt.append(el('small','Based on '+T.n+' trades'));}
+  const bw=el('div',null,'bx w');bw.append(el('span','Last 7 days'),el('b',String(cur.score)),el('small','Recent days count more'));
+  g.append(bt,bw);box.append(g);
+  const say=T.none?'No rush. One calm trade at a time.':(T.score>=cur.score+5?'Better than your week so far. Your week will catch up.':T.score<=cur.score-5?'A tougher day so far. Tomorrow is a fresh start.':'About your usual so far.');
+  box.append(el('div',say,'scsay'));
   const rows=el('div',null,'scrows');
-  cur.parts.forEach(([n,v])=>{const r=el('div',null,'sr'+(n===worst[0]?' weak':''));const l=el('div');l.append(el('b',NM[n][0]),el('span',NM[n][1]));const t=document.createElement('i'),u=document.createElement('u');u.style.width=Math.round(v)+'%';t.append(u);r.append(l,t,el('em',String(Math.round(v))));rows.append(r);});
+  cur.parts.forEach(([n,v],i)=>{const r=el('div',null,'sr'+(n===worst[0]?' weak':''));const l=el('div');
+    let tt;if(T.none)tt='Today – · week '+Math.round(v);else if(n==='Pacing')tt='Today '+T.n+' of 8 · week '+Math.round(v);else tt='Today '+Math.round(T.parts[i][1])+' · week '+Math.round(v);
+    l.append(el('b',NM[n][0]),el('span',tt));const t=document.createElement('i'),u=document.createElement('u');u.style.width=Math.round(v)+'%';t.append(u);r.append(l,t,el('em',String(Math.round(v))));rows.append(r);});
   box.append(rows);
-  box.append(el('div','Weakest habit: '+NM[worst[0]][0].toLowerCase()+'. '+({Patience:'You often trade again too soon after a loss.',Pacing:'You often do too many trades in a day.',Size:'Many trades were much bigger or smaller than your usual.',Calm:'Many trades were closed too fast.'}[worst[0]])+' The score is about habits, not profit.','msg'));
+  box.append(el('div','Weakest habit this week: '+NM[worst[0]][0].toLowerCase()+'. '+({Patience:'You often trade again too soon after a loss.',Pacing:'You often do too many trades in a day.',Size:'Many trades were much bigger or smaller than your usual.',Calm:'Many trades were closed too fast.'}[worst[0]])+' The score is about habits, not profit.','msg'));
 }
 function renderCharts(){
   const box=$('charts');if(!box)return;box.textContent='';
@@ -1247,9 +1282,62 @@ async function shareRecap(R){
     try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);m.textContent='Picture saved. Share it from your downloads.';}catch(e){m.textContent='Sharing is not available here.';}
   },'image/png');
 }
+// ---- habits you commit to: one streak per rule, counted from your real trades ----
+const HB={
+ Calm:{n:'Keep each trade open for at least 5 minutes',say:'You waited when it was hard.',
+  test:(t)=>t.holdMin==null?null:!(t.holdMin<=5),
+  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade stayed':'trades stayed')+' open 5+ minutes.'},
+ Patience:{n:'After a loss, wait 15 minutes before your next trade',say:'Calm after a loss. That is real discipline.',
+  test:(t,p)=>(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=1440)?!(gapMin(p,t)<15):null,
+  td:(k,n)=>k===n?(n===1?'Today: you waited.':'Today: you waited every time.'):'Today: you waited '+k+' of '+n+' times.'},
+ Size:{n:'Keep each trade between 40 and 80 USDT',say:'You stayed in your range. That takes focus.',
+  test:(t)=>(t.entryAmt==null)?null:!(t.entryAmt<40||t.entryAmt>80),
+  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade was':'trades were')+' in your range.'},
+ Pacing:{n:'Stop after 8 trades in a day',say:'You stopped when you planned to.',day:true,
+  td:(k,n)=>'Today: '+n+' of 8 trades so far.'}};
+function habitStats(key,since,all){
+  const def=HB[key],days={};
+  all.forEach((t,i)=>{if(t.day<since)return;
+    if(def.day){const d=days[t.day]=days[t.day]||{n:0,k:0,b:0};d.n++;return;}
+    const r=def.test(t,all[i-1]);if(r===null)return;const d=days[t.day]=days[t.day]||{n:0,k:0,b:0};d.n++;if(r)d.k++;else d.b++;});
+  if(def.day)Object.values(days).forEach(d=>{if(d.n<=8)d.k=d.n;else{d.k=8;d.b=d.n-8;}});
+  const ds=Object.keys(days).sort(),ok=d=>days[d].b===0;
+  const kept=ds.filter(ok).length;let streak=0;for(let i=ds.length-1;i>=0&&ok(ds[i]);i--)streak++;
+  const last=ds.length?ds[ds.length-1]:null,today=todayKey();
+  return {kept,streak,last,lastBroke:last?!ok(last):false,td:days[today]||{n:0,k:0,b:0},tested:ds.length};
+}
+let HAB_NEW=null,HAB_RM=null;
+function renderHabits(){
+  const box=$('habs');if(!box)return;box.textContent='';
+  const H=(META.habits||[]).filter(h=>HB[h.key]);
+  if(!H.length&&!HAB_NEW){box.hidden=true;return;}
+  box.hidden=false;
+  const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
+  if(HAB_NEW&&HB[HAB_NEW]){const w=el('div',null,'winl');w.append(el('b','Habit started: '+HB[HAB_NEW].n),el('span','You have '+H.length+' of 3 habits. Your streak starts with your next trade.'));box.append(w);}
+  box.append(el('h2','Your habits'),el('div','Pick up to 3. One small win at a time.','hsub'));
+  H.forEach(h=>{
+    const d=HB[h.key],S=habitStats(h.key,h.since,all),today=todayKey();
+    const slip=S.lastBroke;
+    const c=el('div',null,'hcard'+(slip?' slip':''));
+    c.append(el('div',d.n,'hn'));
+    c.append(el('div',slip?'Start again':S.streak>0?S.streak+(S.streak===1?' day':' days')+' in a row':'Starts with your next trade','hst'));
+    c.append(el('div',S.td.n?d.td(S.td.k,S.td.n):'No trades tested yet today.','htd'));
+    let say;
+    if(S.last===today&&S.lastBroke)say='That one was off. It happens. The next trade is yours.';
+    else if(S.last===today&&S.streak>0)say=d.say;
+    else say=S.streak>0?'Ready for your next trade.':'One calm trade at a time.';
+    c.append(el('div',say,'hsay'));
+    const bar=el('div',null,'hbar'),fill=el('i');fill.style.width=Math.min(100,S.kept/66*100)+'%';bar.append(fill);c.append(bar);
+    const mt=el('div',null,'hmeta');mt.append(el('span',S.kept+' of 66 days'+(slip?'. Your progress is safe.':'')));
+    const rm=el('button',HAB_RM===h.key?'Tap again to remove':'Remove','hrm');rm.type='button';
+    rm.onclick=()=>{if(HAB_RM!==h.key){HAB_RM=h.key;renderHabits();return;}META.habits=(META.habits||[]).filter(x=>x.key!==h.key);HAB_RM=null;HAB_NEW=null;saveMetaSoon();renderHabits();renderFocus();};
+    mt.append(rm);c.append(mt);box.append(c);
+  });
+}
 let FOCUS_I=0,FOCUS_DAY='';
 function renderFocus(){
   const box=$('focus2');if(!box)return;box.textContent='';
+  try{const bx0=$('bdgs');if(bx0)bx0.textContent='';}catch(e){}
   const S=window.SC;const R0=recapData();
   if(!S||!S.cur||!R0){box.append(el('h2','Today’s focus'),el('div','Your daily focus appears after 5 trades in the last 7 days. Until then, just trade slowly.','msg'));return;}
   const {cur,all}=S,today=todayKey();
@@ -1270,6 +1358,8 @@ function renderFocus(){
    cards.push({k:'Patience',t:'After a loss, wait 15 minutes before the next trade.',s:bp.length?bp.length+' of your last 20 trades came too soon after a loss.'+lost(bp):'None of your last 20 trades came too soon after a loss. Keep it up.',cost:Math.max(0,-sum(bp))});}
   const sc_=k=>(cur.parts.find(p=>p[0]===k)||[0,100])[1];
   cards.sort((a,b)=>b.cost-a.cost||sc_(a.k)-sc_(b.k));
+  const HH=(META.habits||[]).map(h=>h.key),canAdd=HH.length<3;
+  for(let i=cards.length-1;i>=0;i--)if(HH.includes(cards[i].k))cards.splice(i,1);
   try{const lt=all.slice().sort((a,b)=>ms(a.close)-ms(b.close)).pop();
     if(lt&&lt.net>0&&ms(pkNow())-ms(lt.close)<12*3600e3){
       const held=lt.holdMin!=null&&lt.holdMin>=5,sized=lt.entryAmt>=40&&lt.entryAmt<=80,mins=Math.round(lt.holdMin);
@@ -1281,6 +1371,10 @@ function renderFocus(){
   }else{
     const c=cards[FOCUS_I];
     const card=el('div',null,'fcard2');card.append(el('div','Today’s focus · based on your history','fk'),el('div',c.t,'fm'),el('div',c.s,'fs'));
+    if(canAdd&&HB[c.k]){const go=el('button','Make this my habit','fgo');go.type='button';
+      go.onpointerdown=e=>e.stopPropagation();
+      go.onclick=e=>{e.stopPropagation();META.habits=(META.habits||[]).concat([{key:c.k,since:todayKey()}]);HAB_NEW=c.k;HAB_RM=null;saveMetaSoon();renderFocus();renderHabits();};
+      card.append(go);}
     let sx=0,dx=0,dr=false;
     card.onpointerdown=e=>{dr=true;sx=e.clientX;dx=0;try{card.setPointerCapture(e.pointerId);}catch(_){}card.style.transition='none';};
     card.onpointermove=e=>{if(!dr)return;dx=e.clientX-sx;card.style.transform='translateX('+dx+'px) rotate('+(dx/40)+'deg)';card.style.opacity=String(1-Math.min(Math.abs(dx)/260,.6));};
@@ -1295,7 +1389,7 @@ function renderFocus(){
   let run=0,maxRun=0;days.forEach(d=>{if(clean(d)){run++;if(run>maxRun)maxRun=run;}else run=0;});
   const B=[['First clean day',days.some(clean)],['3 clean days in a row',maxRun>=3],['Score 70 or more',(META.bestScore||0)>=70],['Score 85 or more',(META.bestScore||0)>=85]];
   const bw=el('div',null,'bdg');B.forEach(([n,on])=>bw.append(el('span',(on?'✓ ':'')+n,on?'on':'')));
-  box.append(bw);
+  const bx=$('bdgs');if(bx){bx.textContent='';bx.append(bw);}else box.append(bw);
 }
 function renderThenNow(){
   const box=$('thennow');if(!box)return;box.textContent='';box.append(el('h2','Then vs now'));
