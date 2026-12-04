@@ -211,6 +211,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .tc .tt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.tc .hn{font-weight:700;font-size:18px;color:var(--fg)}.tc .ha{font-size:12.5px;color:var(--mute)}
 .tc .chip{flex:none;font-family:var(--sans);font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}.tc.g .chip{background:color-mix(in srgb,var(--good) 16%,var(--panel));color:var(--good)}.tc.w .chip{background:color-mix(in srgb,var(--warn) 18%,var(--panel));color:var(--warn)}
 .tc .tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:end}.tc .big{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em}.tc .was{font-size:12.5px;font-weight:600;margin-top:3px;color:var(--fg)}.tc .tsp{min-width:0}
+.alertbar{position:relative}.alertbar .alertx{position:absolute;top:8px;right:8px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.7;font:600 16px var(--sans);display:flex;align-items:center;justify-content:center}.alertbar:has(.alertx){padding-right:44px}
 .tc .big2{font-size:20px;font-weight:700;line-height:1.3;color:var(--fg)}
 .tc .tl{font-size:13.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:9px}
 .pgc{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600;margin:2px 4px 8px}
@@ -570,12 +571,15 @@ function renderAlert(){
   const all=allTrades();
   const today=all.filter(t=>t.open&&new Date(ms(t.open)-5*3600e3).toISOString().slice(0,10)===day).length;
   const fast=all.filter(t=>t.open&&ms(t.open)>=now-30*60000&&ms(t.open)<=now+60000).length;
-  let lvl=null,h='',b='';
-  if(today>=11){lvl='red';h=today+' trades today';b='That is a lot. Maybe take a break, a walk, some water. Tomorrow is a fresh start.';}
-  else if(today>=myT().perDay){lvl='amber';h=today+' trades today';b='Quality beats quantity. Think about slowing down.';}
-  else if(fast>=3){lvl='amber';h=fast+' trades in the last 30 minutes';b='Take a breath before the next one.';}
+  let lvl=null,h='',b='',kind='',cnt=0;
+  if(today>=11){lvl='red';kind='today';cnt=today;h=today+' trades today';b='That is a lot. Maybe take a break, a walk, some water. Tomorrow is a fresh start.';}
+  else if(today>=myT().perDay){lvl='amber';kind='today';cnt=today;h=today+' trades today';b='Quality beats quantity. Think about slowing down.';}
+  else if(fast>=3){lvl='amber';kind='fast';cnt=fast;h=fast+' trades in the last 30 minutes';b='Take a breath before the next one.';}
   if(!lvl)return;
-  const d=el('div',null,'alertbar '+(lvl==='red'?'red':''));d.append(el('b',h),el('span',b));box.append(d);
+  const ack=META.alertAck;
+  if(ack&&ack.day===day&&ack.kind===kind&&cnt<=ack.n)return;
+  const d=el('div',null,'alertbar '+(lvl==='red'?'red':''));d.append(el('b',h),el('span',b));
+  const x=el('button','✕','alertx');x.type='button';x.setAttribute('aria-label','Close this note');x.onclick=()=>{META.alertAck={day,kind,n:cnt};try{saveMetaSoon();}catch(e){}renderAlert();};d.append(x);box.append(d);
 }
 function coachLine(t,R){
   const w=t.net>0,br=R.rules.map((r,i)=>r.ok?-1:i).filter(i=>i>=0);
