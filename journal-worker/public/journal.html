@@ -184,6 +184,18 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .fdone{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px;padding:0 14px;border-radius:14px;border:1px dashed var(--line);font-size:13px;color:var(--mute)}
 .fgo{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:16px;box-shadow:none}
 .fgo:disabled{opacity:.45}
+#since{background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;gap:12px}#since[hidden]{display:none}
+.tch{border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,var(--goodbg),var(--panel) 80%)}
+.tch .cap{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600}.tch b{display:block;font-size:20px;line-height:1.25;margin:4px 0 2px}.tch p{margin:0;color:var(--mute);font-size:13.5px}
+.tc{border-radius:22px;padding:16px;border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.tc.g{background:linear-gradient(160deg,var(--goodbg),var(--panel) 75%);color:var(--good)}.tc.w{background:linear-gradient(160deg,var(--warnbg),var(--panel) 75%);color:var(--warn)}
+.tc .tt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.tc .hn{font-weight:700;font-size:18px;color:var(--fg)}.tc .ha{font-size:12.5px;color:var(--mute)}
+.tc .chip{flex:none;font-family:var(--sans);font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}.tc.g .chip{background:color-mix(in srgb,var(--good) 16%,var(--panel));color:var(--good)}.tc.w .chip{background:color-mix(in srgb,var(--warn) 18%,var(--panel));color:var(--warn)}
+.tc .tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:end}.tc .big{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em}.tc .was{font-size:12.5px;font-weight:600;margin-top:3px;color:var(--fg)}.tc .tsp{min-width:0}
+.tc .tl{font-size:13.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:9px}
+.tcw{border-radius:20px;padding:16px;background:linear-gradient(135deg,#0f6b4f,#14804a);color:#fff;display:flex;align-items:center;gap:14px}
+.tcw .n{font-size:28px;font-weight:800;white-space:nowrap}.tcw .n s{text-decoration:none;opacity:.7;font-weight:500;font-size:20px}.tcw .t{font-size:13px;opacity:.92}.tcw .t b{display:block;font-size:14.5px}
+
 #habs{background:none;border:0;box-shadow:none;padding:0}#habs[hidden]{display:none}
 #habs h2{font-size:14px;margin:6px 0 2px;text-transform:none;letter-spacing:0;color:var(--fg)}#habs .hsub{font-size:13px;color:var(--mute);margin-bottom:6px}
 .hcard{padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);margin-top:10px}
@@ -1514,20 +1526,50 @@ function renderFocus(){
   const bw=el('div',null,'bdg');B.forEach(([n,on])=>bw.append(el('span',(on?'✓ ':'')+n,on?'on':'')));
   const bx=$('bdgs');if(bx){bx.textContent='';bx.append(bw);}else box.append(bw);
 }
+function habSeries(key,all){
+  const def=HB[key];if(!def)return null;let flags=[],W=20;
+  if(def.day){const byD={};all.forEach(t=>byD[t.day]=(byD[t.day]||0)+1);const P=myT().perDay;flags=Object.keys(byD).sort().map(d=>byD[d]<=P);W=7;}
+  else all.forEach((t,i)=>{const r=def.test(t,all[i-1]);if(r!==null)flags.push(r);});
+  if(flags.length<(def.day?14:26))return null;
+  const sr=[];for(let i=W-1;i<flags.length;i++){let k=0;for(let j=i-W+1;j<=i;j++)if(flags[j])k++;sr.push(Math.round(k/W*100));}
+  let pts=sr;if(sr.length>24){pts=[];for(let i=0;i<24;i++)pts.push(sr[Math.round(i*(sr.length-1)/23)]);}
+  return{first:sr[0],now:sr[sr.length-1],pts,day:!!def.day};
+}
+function sparkSvg(v){
+  const NS='http://www.w3.org/2000/svg',w=190,h=70,n=v.length,s=document.createElementNS(NS,'svg');
+  s.setAttribute('viewBox','0 0 '+w+' '+h);s.setAttribute('width','100%');s.setAttribute('height',String(h));s.setAttribute('aria-hidden','true');
+  const xs=v.map((_,i)=>4+i*(w-8)/(n-1)),ys=v.map(p=>h-6-p/100*(h-14));
+  const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,String(a[k]));return e;};
+  const pl=xs.map((x,i)=>x.toFixed(1)+','+ys[i].toFixed(1)).join(' L');
+  s.append(mk('path',{d:'M'+xs[0].toFixed(1)+','+h+' L'+pl+' L'+xs[n-1].toFixed(1)+','+h+' Z',fill:'currentColor','fill-opacity':'.16'}));
+  s.append(mk('polyline',{points:xs.map((x,i)=>x.toFixed(1)+','+ys[i].toFixed(1)).join(' '),fill:'none',stroke:'currentColor','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  s.append(mk('circle',{cx:xs[0].toFixed(1),cy:ys[0].toFixed(1),r:4,fill:'var(--panel)',stroke:'currentColor','stroke-width':2.5}));
+  s.append(mk('circle',{cx:xs[n-1].toFixed(1),cy:ys[n-1].toFixed(1),r:5.5,fill:'currentColor'}));
+  return s;
+}
 function renderSince(){
   const box=$('since');if(!box)return;box.textContent='';
   const all=allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
-  if(all.length<40||!(META.habits||[]).some(h=>HB[h.key])){box.hidden=true;return;}
+  const HH=(META.habits||[]).filter(h=>HB[h.key]);
+  if(all.length<40||!HH.length){box.hidden=true;return;}
+  const cards=HH.map(h=>({k:h.key,d:habSeries(h.key,all)})).filter(x=>x.d);
+  if(!cards.length){box.hidden=true;return;}
   box.hidden=false;
-  const idx=new Map(all.map((t,i)=>[t,i])),A=all.slice(0,20),B=all.slice(-20),sum=a=>a.reduce((x,t)=>x+t.net,0);
-  const tests=[['Closing trades too fast',t=>HABITS[0].broke(t)],['Quick re-entries after a loss',t=>HABITS[1].broke(t,all[idx.get(t)-1])],['Trade size off your usual',t=>!inSize(t)]];
-  box.append(el('h2','Since you started'),el('div','Your first 20 trades against your latest 20.','sub'));
-  const row=(title,sub,a,b,unit)=>{const r=el('div',null,'sirow');const dir=b<a?'up':b>a?'dn':'';const e=el('em',a+' → '+b,dir);e.append(el('small',unit||(b<a?'fewer':b>a?'more':'same')));r.append(el('b',title),el('span',sub),e);box.append(r);};
-  let shown=0;
-  tests.forEach(([t,f])=>{const a=A.filter(f).length,b=B.filter(f).length;if(a||b){row(t,'Out of every 20 trades',a,b);shown++;}});
-  const bad=t=>tests.some(([n,f])=>f(t));const la=Math.max(0,-sum(A.filter(bad))),lb=Math.max(0,-sum(B.filter(bad)));
-  if(la||lb){row('Cost of those trades','Lost on them, per 20 trades',fmt(la),fmt(lb),'USDT');shown++;}
-  if(!shown)box.append(el('div','No slips in either group. That is steady.','msg'));
+  const grow=cards.filter(c=>c.d.now-c.d.first>=5).length,build=cards.filter(c=>c.d.now-c.d.first<=-5).length;
+  const head=el('div',null,'tch');head.append(el('div','Your habits, growing','cap'));
+  const hl=build===0&&grow===0?'Your habits are holding steady.':grow&&!build?(grow===1?'1 habit growing.':grow+' habits growing.'):build&&!grow?(build===1?'1 habit still building.':build+' habits still building.'):(grow===1?'1 habit growing':grow+' habits growing')+', '+build+' still building.';
+  head.append(el('b',hl),el('p','How often you kept each habit, across your recent trades.'));box.append(head);
+  cards.forEach(c=>{const d=c.d,delta=d.now-d.first,cls=delta<=-5?'w':'g';
+    const card=el('div',null,'tc '+cls),top=el('div',null,'tt'),l=el('div');l.append(el('div',c.k,'hn'),el('div',HB[c.k].aff,'ha'));
+    top.append(l,el('span',delta>=5?'Growing +'+delta:delta<=-5?'Still building':'Holding steady','chip '+cls));
+    const mid=el('div',null,'tm'),lf=el('div');lf.append(el('div',d.now+'%','big'),el('div',d.day?'kept on your latest 7 trading days':'kept in your latest 20','ha'),el('div','was '+d.first+'% at the start','was'));
+    const rt=el('div',null,'tsp');rt.append(sparkSvg(d.pts));mid.append(lf,rt);
+    card.append(top,mid,el('div',delta>=5?'The line is climbing. That is the habit taking hold.':delta<=-5?'A dip is normal. Today is a fresh start.':'Steady. Showing up is the habit.','tl'));box.append(card);});
+  const idx=new Map(all.map((t,i)=>[t,i])),A=all.slice(0,20),B=all.slice(-20),sum=x=>x.reduce((q,t)=>q+t.net,0);
+  const chosen=HH.map(h=>h.key).filter(k=>HB[k]&&HB[k].test);
+  const bad=t=>chosen.some(k=>HB[k].test(t,all[idx.get(t)-1])===false);
+  const la=Math.max(0,-sum(A.filter(bad))),lb=Math.max(0,-sum(B.filter(bad)));
+  if(la||lb){const w=el('div',null,'tcw'),n=el('div',null,'n');n.append(document.createTextNode(fmt(la)),el('s',' → '),document.createTextNode(fmt(lb)));const t=el('div',null,'t');t.append(el('b','USDT lost on slipped trades'),document.createTextNode('Per 20 trades, first against latest. Smaller is better.'));w.append(n,t);box.append(w);}
 }
 function renderThenNow(){
   const box=$('thennow');if(!box)return;box.textContent='';box.append(el('h2','Then vs now'));
