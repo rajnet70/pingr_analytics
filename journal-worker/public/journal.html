@@ -238,6 +238,30 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 @media (prefers-reduced-motion:reduce){.brorb:before{animation:none}}
 .rgs{gap:8px;justify-content:space-between;margin:2px 0 10px}.rg{flex:1;width:auto;font-size:12px}.rg i{width:44px;height:44px;border-width:3px;font-size:0;color:var(--mute)}.rg.on i{color:var(--good)}
 #rings .streak{padding-top:8px;border-top:1px solid var(--line)}#rings .streak b{font-size:14px}
+/* first run + scan gate */
+#gate{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}#gate[hidden]{display:none}
+.gw{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.gw h1{margin:0}
+.ghero{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:20px;padding:16px;background:linear-gradient(160deg,var(--goodbg),var(--panel) 75%)}
+.ghero .gcap{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.ghero b{display:block;font-size:21px;line-height:1.25;margin:6px 0 4px}.ghero p{margin:0;color:var(--mute);font-size:14px}
+.gcard{border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--panel);display:flex;flex-direction:column;gap:10px}
+.gcard.acc{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}.gcard.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.gcard h3{margin:0;font-size:16px;line-height:1.3}.gcard .gp{font-size:13px;color:var(--mute);margin:0}.gcard .gp b{color:var(--fg);font-weight:600}
+.gtop{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.gchip{flex:none;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--goodbg);color:var(--good);border:1px solid color-mix(in srgb,var(--good) 40%,var(--line))}
+.gbtn{display:block;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:16px;box-shadow:none}
+.gbtn.alt{background:var(--panel);color:var(--fg);border:1px solid var(--line)}.gbtn:disabled{opacity:.5}
+.glink{min-height:44px;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;box-shadow:none}
+.ginp{width:100%;min-height:46px;font-size:16px;box-sizing:border-box}
+.gsteps{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.gsteps .gs{display:flex;gap:10px;align-items:flex-start;font-size:14px}.gsteps .gn{flex:none;width:24px;text-align:center;font-size:12px;font-weight:700;border-radius:999px;padding:2px 0;background:var(--goodbg);color:var(--good)}
+.gnote{font-size:13px;color:var(--mute);text-align:center}
+.gstep{display:flex;gap:12px;align-items:flex-start}.gstep .gm{flex:none;width:26px;text-align:center;font-size:12px;font-weight:700;border-radius:999px;padding:3px 0;background:var(--goodbg);color:var(--good)}.gstep .gm.w{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.gstep b{display:block;font-size:15px}.gstep span{font-size:13px;color:var(--mute)}
+.gbar{height:7px;border-radius:9px;background:var(--infobg);overflow:hidden}.gbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:9px;transition:width .5s}
+.scanres{display:flex;gap:10px;align-items:flex-start;border:1px solid color-mix(in srgb,var(--good) 40%,var(--line));background:var(--goodbg);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.45;cursor:pointer}
+.scanres[hidden]{display:none}.scanres .ck{color:var(--good);font-weight:700}.scanres b.g{color:var(--good)}
 </style>
 <div class="wrap">
  <div class="top">
@@ -248,6 +272,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
  <section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
+ <div class="scanres" id="scanres" data-t="home" hidden></div>
  <section class="panel" id="habs" data-t="home" hidden></section>
  <section class="panel" id="focus2" data-t="home"></section>
  <section class="panel" id="since" data-t="home" hidden></section>
@@ -298,6 +323,12 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
   <div class="msg" id="apimsg" style="margin-top:8px"></div>
   <div id="apipos" style="margin-top:8px"></div>
  </details>
+ <details class="panel" id="upl"><summary style="cursor:pointer;font-weight:600">Upload trading history (no key needed)</summary>
+  <div class="sub" style="margin:8px 0">Download your trade history from Binance and upload it here. At least one week of trades. A CSV or a zip both work.</div>
+  <div class="row"><button class="primary" id="upbtn">Upload a file</button><input type="file" id="upfile" accept=".csv,.zip,text/csv,application/zip" multiple hidden></div>
+  <div class="msg" id="upmsg" style="margin-top:8px"></div>
+  <div id="upsteps" style="margin-top:8px"></div>
+ </details>
  <details class="panel" id="imp"><summary style="cursor:pointer;font-weight:600">Move data from the old Journal</summary>
   <div class="sub" style="margin:8px 0">In the old Journal, open "Back up my data", tap Show my data, then Copy. Paste it here and tap Move. Trades already here are kept.</div>
   <textarea id="imptxt" rows="4" style="width:100%;font-size:12px" aria-label="Backup text from the old Journal"></textarea>
@@ -313,6 +344,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  </details>
  <div class="msg" data-t="settings">Times are Pakistan time as in the Binance file. A trading day runs from 5 AM to 5 AM, the same as Binance's daily PnL. Net is realized profit minus fees. Funding fees are not in the export. Your data is private to you.</div>
 </div>
+<div id="gate" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <div id="rdy" hidden role="dialog" aria-modal="true" aria-labelledby="rdyt"><div class="rdyin"><div class="rdytop"><button type="button" id="rdyx" aria-label="Close">✕</button><span>Takes 60 seconds</span><i></i></div>
 <h2 id="rdyt">Tell me when you're ready</h2><p class="rdysub">One slow breath before your next trade. Coach will wait.</p>
@@ -1607,9 +1639,120 @@ function bkInit(){
     try{await navigator.clipboard.writeText(t);$('bkmsg').textContent='Copied. Paste it somewhere safe.';}
     catch(e){$('bktxt').focus();$('bktxt').select();$('bkmsg').textContent='Could not copy by button. The text is selected: use Copy from the menu.';}};
 }
+
+// ---- first run, scan, upload check ----
+const gsleep=ms=>new Promise(r=>setTimeout(r,ms));
+let GATE_SKIP=false,SCANRES=null;
+const BN_KEY_STEPS=['On Binance, open your profile, then <b>API Management</b>.','Tap <b>Create API</b> and choose <b>System generated</b>. Name it "Crypto Coach".','Tick <b>Enable Reading</b> only. Leave trading, transfers and withdrawals off.','Copy the key and the secret. The secret shows only once.','Paste both here and tap Connect.'];
+const BN_UP_STEPS=['On Binance, open <b>Futures</b>, then <b>Orders</b>.','Choose <b>USDⓈ-M Futures</b> and open <b>Trade History</b>.','Pick a date range of at least the last 7 days. Tap <b>Export</b>.','Wait for the file, then download it. A zip or a CSV both work.','Come back here and upload it. We open the zip for you.'];
+function gSteps(list,note){const d=el('div',null,'gsteps');
+  list.forEach((t,i)=>{const r=el('div',null,'gs');r.append(el('span',String(i+1),'gn'));const x=el('div');x.innerHTML=t;r.append(x);d.append(r);});
+  if(note)d.append(el('div',note,'sub'));return d;}
+function weekCheck(){const all=allTrades(),ds=[...new Set(all.map(t=>t.day))].sort();
+  if(!ds.length)return{trades:0,days:0,ok:false};
+  const span=Math.round((Date.parse(ds[ds.length-1])-Date.parse(ds[0]))/864e5)+1;
+  return{trades:all.length,days:span,from:ds[0],to:ds[ds.length-1],ok:span>=7};}
+function gShow(build){const g=$('gate');g.textContent='';const w=el('div',null,'gw');build(w);g.append(w);g.hidden=false;document.body.style.overflow='hidden';g.scrollTop=0;}
+function gHide(){const g=$('gate');g.hidden=true;g.textContent='';document.body.style.overflow='';}
+function gHead(w,sub){const h=el('div');h.append(el('h1','Crypto Coach'),el('div',sub,'sub'));w.append(h);}
+function gHero(cap,big,p){const h=el('div',null,'ghero');h.append(el('div',cap,'gcap'),el('b',big));if(p)h.append(el('p',p));return h;}
+function gStep(mark,title,sub,warn){const r=el('div',null,'gstep');const m=el('div',mark,'gm'+(warn?' w':''));const t=el('div');const b=el('b',title),s=el('span',sub);t.append(b,s);r.append(m,t);return{row:r,m,b,s};}
+function gScanView(first){const v={};
+  gShow(w=>{gHead(w,first?'Getting ready':'Welcome back');
+    w.append(gHero('One moment',first?'Reading your trades to find your habits.':'Scanning your latest trades for habits.',first?'This only takes a few seconds. Everything is based on your own data.':'Checking what changed since you were last here. Takes a few seconds.'));
+    const c=el('div',null,'gcard');v.s1=gStep('●',first?'Bringing in your trades':'Bringing in new trades','',true);v.s2=gStep('○','Studying your habits','Hold times, waits after a loss, trade sizes, trades per day',true);
+    const bar=el('div',null,'gbar');v.bi=el('i');bar.append(v.bi);c.append(v.s1.row,v.s2.row,bar);w.append(c);
+    w.append(el('div',first?'Next: the patterns we found, biggest first. You choose which to work on.':'Then straight to your check-in.','gnote'));});
+  v.bar=p=>{v.bi.style.width=p+'%';};return v;}
+async function runScan(first){
+  const v=gScanView(first),before=allTrades().length,t0=Date.now();
+  v.s1.s.textContent=apiReady()?'Reading from Binance':'Reading your saved trades';v.bar(15);
+  let synced=null;
+  try{if(apiReady()&&apiCfg().auto!==false){const L0=LAST_SYNC;await Promise.race([apiSync(true),gsleep(12000)]);synced=LAST_SYNC>L0;}}catch(e){}
+  const n=allTrades().length-before;
+  v.s1.m.textContent='✓';v.s1.m.classList.remove('w');
+  v.s1.b.textContent=first?allTrades().length+' trades brought in':(n>0?n+' new trade'+(n===1?'':'s')+' brought in':'No new trades');
+  v.s1.s.textContent=synced===false?'Could not reach Binance, using your saved trades':'Up to date';
+  v.s2.m.textContent='●';v.bar(60);await gsleep(800);v.bar(100);
+  const left=1600-(Date.now()-t0);if(left>0)await gsleep(left);
+  const all=allTrades(),pats=patterns(all),keys=pats.map(p=>p.k),HH=(META.habits||[]).map(h=>h.key);
+  const newp=META.seenPat?pats.filter(p=>!META.seenPat.includes(p.k)&&!HH.includes(p.k)):[];
+  META.seenPat=keys;META.lastScan=pkNow();saveMetaSoon();
+  SCANRES=first?null:{n,synced,newp:newp.length};
+  gHide();render();showScanRes();
+}
+function showScanRes(){const b=$('scanres');if(!b)return;b.textContent='';
+  if(!SCANRES){b.hidden=true;return;}
+  const r=SCANRES,t=el('div');
+  const bb=(x,c)=>{const e=el('b',x);if(c)e.className=c;return e;};
+  if(r.synced===false){t.append(bb('Scan done.','g'),document.createTextNode(' Could not reach Binance, so this is your saved trades. Your streaks are safe.'));}
+  else{t.append(bb('Scan done.','g'),document.createTextNode(' '+(r.n>0?r.n+' new trade'+(r.n===1?'':'s')+' read.':'Nothing new since last time.')+' Your streaks are safe.'));}
+  if(r.newp>0){t.append(document.createTextNode(' '),bb(r.newp+' new pattern'+(r.newp===1?'':'s')+' found'),document.createTextNode(' (see Other patterns below).'));}
+  b.append(el('span','✓','ck'),t);b.hidden=false;b.onclick=()=>{SCANRES=null;b.hidden=true;};}
+async function gUpload(files,box,after){
+  box.textContent='';box.append(el('div','Reading your file…','gnote'));
+  await onFiles(files);
+  box.textContent='';
+  const m=$('msg');
+  if(m.className.includes('err')){const c=el('div',null,'gcard warn');c.append(el('b','Could not read that file'),el('div',m.textContent+' Use the Futures Trade History export from Binance.','gp'));box.append(c);return;}
+  const wc=weekCheck();
+  if(!wc.trades){const c=el('div',null,'gcard warn');c.append(el('b','No trades found in that file'),el('div','Make sure it is the Futures Trade History export, not Order History, and that the date range has trades.','gp'));box.append(c);return;}
+  if(!wc.ok){const c=el('div',null,'gcard warn');c.append(el('b','Only '+wc.days+(wc.days===1?' day':' days')+' found in this file'),el('div','We need at least 7 days to see real habits. Export a longer range and upload again. Your file stays on your device and in your own storage.','gp'));box.append(c);return;}
+  const c=el('div',null,'gcard acc');c.append(el('b','✓ '+wc.trades+' trades found, '+wc.from+' to '+wc.to),el('div','Next we read them to find your habits. This takes a few seconds.','gp'));
+  const bt=el('button','Find my habits','gbtn');bt.onclick=()=>{runScan(true);};c.append(bt);box.append(c);}
+function gChoose(){
+  gShow(w=>{gHead(w,'Welcome');
+    w.append(gHero('Step 1 of 2','How should we bring in your trades?','We read your history to find your habits. You choose how. You can change this any time.'));
+    // connect card
+    const a=el('div',null,'gcard acc'),top=el('div',null,'gtop'),tl=el('div');tl.append(el('h3','Connect Binance'),el('div','Fastest. Stays up to date by itself.','gp'));top.append(tl,el('span','Easiest','gchip'));
+    const cp=el('div',null,'gp');cp.innerHTML='Uses a <b>read-only key</b>. It can only look. It can never trade or take money out.';
+    const cb=el('button','Connect with a read-only key','gbtn');
+    const form=el('div');form.hidden=true;form.style.cssText='display:flex;flex-direction:column;gap:10px';form.hidden=true;
+    const ik=el('input',null,'ginp');ik.type='password';ik.placeholder='API key';ik.autocomplete='off';
+    const is=el('input',null,'ginp');is.type='password';is.placeholder='Secret';is.autocomplete='off';
+    const go=el('button','Connect and read my trades','gbtn');const gm=el('div',null,'gnote');form.append(ik,is,go,gm);
+    cb.onclick=()=>{form.hidden=false;form.style.display='flex';ik.focus();};
+    go.onclick=async()=>{const k=ik.value.trim(),sc=is.value.trim();if(!k||!sc){gm.textContent='Paste both the key and the secret.';return;}
+      go.disabled=true;gm.textContent='Connecting…';
+      apiSave({mode:'direct',key:k,secret:sc,auto:true});
+      try{const L0=LAST_SYNC;await apiSync(true);
+        if(LAST_SYNC>L0&&allTrades().length>0){runScan(true);return;}
+        const msg=$('apimsg').textContent;
+        gm.textContent=LAST_SYNC>L0?'Connected, but no trades in the last 7 days. Upload a longer history instead.':(msg||'Could not connect. Check the key and secret.');
+      }catch(e){gm.textContent=e.message||'Could not connect.';}
+      go.disabled=false;};
+    const ht=el('button','Show me how','glink'),hs=gSteps(BN_KEY_STEPS,'A read-only key can only look at your trades. It cannot trade or move money.');hs.hidden=true;hs.style.display='none';
+    ht.onclick=()=>{const open=hs.style.display==='none';hs.style.display=open?'flex':'none';ht.textContent=open?'Hide the steps':'Show me how';};
+    a.append(top,cp,cb,form,ht,hs);w.append(a);
+    // upload card
+    const u=el('div',null,'gcard');const ut=el('div');ut.append(el('h3','Upload my trading history'),el('div','Not comfortable sharing a key? Download your trade history from Binance and upload it here.','gp'));
+    const up=el('div',null,'gp');up.innerHTML='Needs at least <b>one week</b> of trades. A CSV or zip file works.';
+    const fi=el('input');fi.type='file';fi.accept='.csv,.zip,text/csv,application/zip';fi.multiple=true;fi.hidden=true;
+    const ub=el('button','Upload a file','gbtn alt');ub.onclick=()=>fi.click();
+    const res=el('div');fi.onchange=()=>{if(fi.files&&fi.files.length)gUpload([...fi.files],res);};
+    const ht2=el('button','Show me how','glink'),hs2=gSteps(BN_UP_STEPS,'Use Trade History, not Order History. Only trades and fees are read from the file.');hs2.style.display='none';
+    ht2.onclick=()=>{const open=hs2.style.display==='none';hs2.style.display=open?'flex':'none';ht2.textContent=open?'Hide the steps':'Show me how';};
+    u.append(ut,up,ub,fi,res,ht2,hs2);w.append(u);
+    w.append(el('div','Either way, the app only shows your habits. It never tells you how to trade and never places orders.','gnote'));
+    const sk=el('button','Skip for now','glink');sk.onclick=()=>{GATE_SKIP=true;gHide();};w.append(sk);});}
+async function gateStart(offline){
+  const has=Object.keys(FILLS).length>0;
+  if(!has&&!apiReady()){if(offline||GATE_SKIP)return;gChoose();return;}
+  await runScan(false);}
+function upInit(){
+  const f=$('upfile'),b=$('upbtn');if(!f||!b)return;
+  b.onclick=()=>f.click();
+  f.onchange=async()=>{if(!f.files||!f.files.length)return;const m=$('upmsg');m.className='msg';m.textContent='Reading…';
+    await onFiles([...f.files]);const sm=$('msg');
+    if(sm.className.includes('err')){m.className='msg err';m.textContent=sm.textContent;f.value='';return;}
+    const wc=weekCheck();m.textContent=sm.textContent+(wc.trades&&!wc.ok?' Only '+wc.days+' day'+(wc.days===1?'':'s')+' of trades so far. At least 7 days gives you real habits.':'');f.value='';};
+  const s=$('upsteps');if(s){s.append(gSteps(BN_UP_STEPS,'Use Trade History, not Order History.'));}
+  const as=$('apid');if(as){const d=el('div');d.style.marginTop='8px';d.append(el('div','How to create a read-only key','sub'),gSteps(BN_KEY_STEPS));as.append(d);}
+}
 async function boot(){
   try{apiInit();}catch(e){}
   try{bkInit();}catch(e){}
+  try{upInit();}catch(e){}
   $('goal').onchange=()=>{const v=parseFloat($('goal').value);if(v>=0&&v<=100){META.goalWr=v;saveMetaSoon();render();}};
   $('range').onchange=render;$('tagf').onchange=render;
   $('autolim').onchange=()=>{META.autoLimit=$('autolim').checked;saveMetaSoon();render();};
@@ -1644,7 +1787,7 @@ async function boot(){
   }
   $('goal').value=META.goalWr==null?40:META.goalWr;fillRange();render();setMsg(offlineNote,!!offlineNote);
   try{impInit();}catch(e){}
-  try{const ac=apiCfg();if(apiReady(ac)&&ac.auto!==false)apiSync(true);}catch(x){}
+  gateStart(offlineNote==='Could not load saved trades.').catch(()=>{try{gHide();}catch(e){}});
   setInterval(()=>{try{if(document.visibilityState==='visible'&&apiReady()&&apiCfg().auto!==false)apiSync(true);}catch(e){}},180000);
   setInterval(lastLabel,30000);
   document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='visible'&&LAST_SYNC&&Date.now()-LAST_SYNC>120000&&apiReady())apiSync(true);}catch(e){}});
