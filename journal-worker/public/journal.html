@@ -377,7 +377,7 @@ function signal(all,limit,nowStr,adj){adj=adj||0;
   if(net>=2*limit)return {lvl:'stop',title:'LOCK THE DAY',reasons:[head,'You are up '+f(net)+', more than twice your loss limit. Bank it. A good day ends on a high.']};
   if(peak>=limit&&net<=peak*0.5)return {lvl:'stop',title:'STOP. Protect what is left',reasons:[head,'You gave back half of today’s best ('+f(peak)+'). Stop here.']};
   if(last.net<0&&-last.net>=Math.max(0.5*limit,2*al)&&since<20)return {lvl:'pause',title:'PAUSE 20 minutes',reasons:[head,'Big loss ('+f(last.net)+'). Wait '+Math.ceil(20-since)+' more min, then write a note on why you took it.'].concat(R)};
-  if(last.net<=0&&since<15)return {lvl:'pause',title:'PAUSE '+Math.ceil(15-since)+' min',reasons:[head,'Last trade lost. Your rule is 15 minutes before re-entry.'].concat(R)};
+  if(last.net<=0&&since<myT().wait)return {lvl:'pause',title:'PAUSE '+Math.ceil(myT().wait-since)+' min',reasons:[head,'Last trade lost. Your rule is '+myT().wait+' minutes before re-entry.'].concat(R)};
   if(lossRun===2)return {lvl:'slow',title:'SLOW. Smaller size',reasons:[head,'Two losses in a row. Drop to 40 USDT. One more loss ends your day.'].concat(R)};
   if(last.net>0&&last.net>=2*al&&since<10)return {lvl:'slow',title:'GOOD WIN. Take 10 minutes',reasons:[head,'Win of '+f(last.net)+'. Do not chase the next one. Wait '+Math.ceil(10-since)+' more min.'].concat(R)};
   if(winRun>=2)return {lvl:'go',title:'GO. Keep the same size',reasons:[head,winRun+' wins in a row. Stay at the same size. Do not size up because you feel hot.'].concat(R)};
@@ -402,9 +402,9 @@ function moreFeedback(ts,S){
     const wr=w.length/c.length,need=al2/(aw2+al2)*100;
     out.push({lvl:al2>aw2?(wr*100<need?'bad':'warn'):'info',h:'Are your wins bigger than your losses?',b:'When you win, you win about '+f(aw2)+' USDT. When you lose, you lose about '+f(al2)+' USDT. '+(al2>aw2?'Your losses are bigger than your wins, so you must win about '+Math.round(need)+' of every 100 trades just to stay even. Right now you win '+Math.round(wr*100)+'.':'Your wins are bigger than your losses, so winning about '+Math.round(need)+' of every 100 trades keeps you even. Right now you win '+Math.round(wr*100)+'.')});}
   {const dd={};c.forEach(t=>(dd[t.day]=dd[t.day]||[]).push(t));const dk=Object.keys(dd);
-   const busy=dk.filter(d=>dd[d].length>8),calm=dk.filter(d=>dd[d].length<=8);
+   const PD=myT().perDay,busy=dk.filter(d=>dd[d].length>PD),calm=dk.filter(d=>dd[d].length<=PD);
    if(busy.length>=2&&calm.length>=2){const bn=busy.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0)/busy.length,cn=calm.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0)/calm.length;
-    out.push({lvl:bn<cn?'warn':'info',h:'Busy days against calm days',b:'On days with more than 8 trades you averaged '+f(bn)+' a day ('+busy.length+' days). On calmer days you averaged '+f(cn)+' ('+calm.length+' days).'+(bn<cn?' Doing more trades is not paying you more.':'')});}}
+    out.push({lvl:bn<cn?'warn':'info',h:'Busy days against calm days',b:'On days with more than '+PD+' trades you averaged '+f(bn)+' a day ('+busy.length+' days). On calmer days you averaged '+f(cn)+' ('+calm.length+' days).'+(bn<cn?' Doing more trades is not paying you more.':'')});}}
   const days=[...new Set(c.map(t=>t.day))].sort().slice(-7);const L7=stats(c.filter(t=>days.includes(t.day)));
   const g=(S.goalWr==null?40:S.goalWr)/100;const short=Math.max(0,Math.ceil(g*L7.n)-L7.w);
   out.push({lvl:L7.wr>=g?'good':'warn',h:'Goal: '+Math.round(g*100)+'% win rate',b:'Last '+days.length+' trading day'+(days.length>1?'s':'')+': '+Math.round(L7.wr*100)+'% wins over '+L7.n+' trades, net '+f(L7.net)+'. '+(L7.wr>=g?'You are at or above your goal.':'You are '+short+' win'+(short===1?'':'s')+' short of it.')});
@@ -434,13 +434,13 @@ function renderTips(ts,S){
   box.append(sum);
   // bad habits: last 20 trades
   const L=everyone.slice(-20),bad=[];
-  const tryTxt={scalp:'Try holding a trade at least 5 minutes. Give it room to work.',reentry:'Take a breath after a loss. Wait 15 minutes before the next one.',big:'Try keeping your size at 80 USDT or less.',small:'Skip the tiny ones. Fees eat trades under 40 USDT.'};
+  const tryTxt={scalp:'Try holding a trade at least '+myT().hold+' minutes. Give it room to work.',reentry:'Take a breath after a loss. Wait '+myT().wait+' minutes before the next one.',big:'Try keeping your size at 80 USDT or less.',small:'Skip the tiny ones. Fees eat trades under 40 USDT.'};
   const label={scalp:'Very quick trades',reentry:'Jumping in right after a loss',big:'Trades that were too big',small:'Trades that were too small'};
   HABITS.forEach(h=>{if(fixed.includes(h))return;const hit=L.filter((t,i)=>h.broke(t,L[i-1]));const cost=hit.reduce((x,t)=>x+t.net,0);
     if(hit.length>=2&&cost<0){const imp=HS[h.key]&&HS[h.key].state==='improving';bad.push({cost,h:label[h.key],b:hit.length+' of your last '+L.length+' trades. They cost '+f(-cost)+' USDT.'+(imp?' You are getting better at this. Keep going!':''),t:tryTxt[h.key]});}});
-  {const dd={};L.forEach(t=>(dd[t.day]=dd[t.day]||[]).push(t));const bd=Object.keys(dd).filter(d=>dd[d].length>8);
+  {const dd={};L.forEach(t=>(dd[t.day]=dd[t.day]||[]).push(t));const bd=Object.keys(dd).filter(d=>dd[d].length>myT().perDay);
    const cost=bd.reduce((x,d)=>x+dd[d].reduce((y,t)=>y+t.net,0),0);
-   if(bd.length&&cost<0)bad.push({cost,h:'Too many trades in a day',b:bd.length+' day'+(bd.length>1?'s':'')+' with more than 8 trades. Those days cost '+f(-cost)+' USDT.',t:'Try stopping after 8 trades. Fewer, better trades.'});}
+   if(bd.length&&cost<0)bad.push({cost,h:'Too many trades in a day',b:bd.length+' day'+(bd.length>1?'s':'')+' with more than '+myT().perDay+' trades. Those days cost '+f(-cost)+' USDT.',t:'Try stopping after '+myT().perDay+' trades. Fewer, better trades.'});}
   bad.sort((x,y)=>x.cost-y.cost);
   const bh=el('div',null,'');bh.append(el('h3','Bad habits to work on'));
   if(!bad.length)bh.append(el('p','Nothing is costing you much right now. Nice!','msg'));
@@ -452,7 +452,7 @@ function renderTips(ts,S){
   HABITS.forEach(h=>{const x=HS[h.key];if(x&&x.state==='open'&&x.n>=14&&x.rb===0&&x.eb<3)good.push({h:'No '+h.name,b:'None in your last 10 trades. Keep it up!'});});
   const w=c.filter(t=>t.net>0),l=c.filter(t=>t.net<=0),av=a=>a.length?a.reduce((x,t)=>x+t.holdMin,0)/a.length:0;
   if(w.length>=2&&l.length>=2&&av(w)>=av(l))good.push({h:'You let winners run',b:'Winners were held '+av(w).toFixed(0)+' min, losers '+av(l).toFixed(0)+' min. That is a pro habit.'});
-  {const ok=L.filter(t=>t.entryAmt>=40&&t.entryAmt<=80).length;if(L.length>=10&&ok/L.length>=0.6)good.push({h:'Steady size',b:ok+' of your last '+L.length+' trades were a calm size. Steady wins.'});}
+  {const ok=L.filter(inSize).length;if(L.length>=10&&ok/L.length>=0.6)good.push({h:'Steady size',b:ok+' of your last '+L.length+' trades were a calm size. Steady wins.'});}
   if(everyone.length>=20){const r=everyone.slice(-10),e=everyone.slice(0,-10),wr=a=>a.filter(t=>t.net>0).length/a.length;if(wr(r)-wr(e)>=0.1)good.push({h:'Your win rate is going up',b:'Last 10 trades: '+Math.round(wr(r)*10)+' wins in 10. Before that: '+Math.round(wr(e)*10)+' in 10. Great progress!'});}
   const gh=el('div',null,'');gh.append(el('h3','Good habits to keep'));
   if(!good.length)gh.append(el('p','Every trade is practice. Your good habits will show up here.','msg'));
@@ -468,7 +468,7 @@ function renderAlert(){
   const fast=all.filter(t=>t.open&&ms(t.open)>=now-30*60000&&ms(t.open)<=now+60000).length;
   let lvl=null,h='',b='';
   if(today>=11){lvl='red';h=today+' trades today';b='That is a lot. Maybe take a break, a walk, some water. Tomorrow is a fresh start.';}
-  else if(today>=8){lvl='amber';h=today+' trades today';b='Quality beats quantity. Think about slowing down.';}
+  else if(today>=myT().perDay){lvl='amber';h=today+' trades today';b='Quality beats quantity. Think about slowing down.';}
   else if(fast>=3){lvl='amber';h=fast+' trades in the last 30 minutes';b='Take a breath before the next one.';}
   if(!lvl)return;
   const d=el('div',null,'alertbar '+(lvl==='red'?'red':''));d.append(el('b',h),el('span',b));box.append(d);
@@ -478,16 +478,16 @@ function coachLine(t,R){
   if(w&&!br.length)return 'Great trade! You waited, kept your size, and held with patience.';
   if(w)return 'Nice win! '+({0:'It was very quick, so',1:'It came right after a loss, so',2:'The size was off, so'}[br[0]])+' try to win the calm way next time.';
   if(!br.length)return 'A loss, but you followed your rules. That is how pros trade. Keep going.';
-  if(br[0]===0)return 'That was a quick one. Next time give the trade 5 minutes to breathe.';
+  if(br[0]===0)return 'That was a quick one. Next time give the trade '+(myT().holdMine?'a bit longer, closer to your usual '+myT().hmed+' minutes.':'5 minutes to breathe.');
   if(br[0]===1)return 'This one came fast after a loss. Next time take a breath first.';
-  return t.entryAmt>80?'This size was big for you. Next time try 80 USDT or less.':'This size was small, and fees eat it. Next time try 40 USDT or more.';
+  return t.entryAmt>sizeRange().hi?'This size was big for you. Next time stay close to your usual, about '+Math.round(sizeRange().mid)+' USDT.':'This size was small for you, and fees eat it. Next time stay close to your usual, about '+Math.round(sizeRange().mid)+' USDT.';
 }
 function focusLine(ts){
   const c=ts.filter(t=>!t.openPos).sort((a,b)=>ms(a.open)-ms(b.open));
   if(c.length<5)return null;
   const f=(x,d=2)=>(x<0?'−':'')+Math.abs(x).toFixed(d);
-  const rl=[];for(let i=1;i<c.length;i++){const gap=(ms(c[i].open)-ms(c[i-1].close))/60000;if(c[i-1].net<=0&&gap>=0&&gap<15)rl.push(c[i]);}
-  const cands=[[c.filter(t=>t.holdMin<=5),'Skip scalps under 5 minutes'],[rl,'Wait 15 minutes after a loss before the next trade'],[c.filter(t=>t.entryAmt>80),'Keep size at or under 80 USDT'],[c.filter(t=>t.entryAmt<40),'Do not open positions under 40 USDT'],[c.filter(t=>t.hr<18),'Only trade in your evening window, 6 PM to midnight']]
+  const rl=[];for(let i=1;i<c.length;i++){const gap=(ms(c[i].open)-ms(c[i-1].close))/60000;if(c[i-1].net<=0&&gap>=0&&gap<myT().wait)rl.push(c[i]);}
+  const cands=[[c.filter(t=>t.holdMin<=myT().hold),HABITS[0].txt],[rl,HABITS[1].txt],[c.filter(t=>t.entryAmt>sizeRange().hi),HABITS[2].txt],[c.filter(t=>t.entryAmt<sizeRange().lo),HABITS[3].txt],[c.filter(t=>t.hr<18),'Only trade in your evening window, 6 PM to midnight']]
     .map(([set,txt])=>({txt,n:set.length,net:set.reduce((x,t)=>x+t.net,0)})).filter(x=>x.n>=3&&x.net<0&&!(window.FIXEDTXT||[]).includes(x.txt)).sort((a,b)=>a.net-b.net);
   const total=c.reduce((x,t)=>x+t.net,0);
   if(!cands.length)return {txt:'No single clear leak right now',sub:'Keep following your rules and upload again tomorrow.'};
@@ -536,8 +536,8 @@ function advisor(all,nowStr){
     if(co.length)tips.push('Coin that has treated you best: '+co[0].k+' ('+f(co[0].net)+' USDT, '+co[0].n+' trades).'+(co.length>1&&co[co.length-1].net<0?' Hardest for you: '+co[co.length-1].k+' ('+f(co[co.length-1].net)+').':''));
     const hr=bucket(c,hourB,['Midnight–6 AM','6 AM–noon','Noon–6 PM','6 PM–midnight']).filter(x=>x.n>=3);
     if(hr.length>1){const b=hr.reduce((a,x)=>a.net>x.net?a:x);tips.push('Your best time window so far is '+b.k+' (Pakistan time): '+f(b.net)+' USDT over '+b.n+' trades.');}
-    let al_=[],ot=[];for(let i=1;i<c.length;i++){const gap=(ms(c[i].open)-ms(c[i-1].close))/60000;if(c[i-1].net<=0&&gap>=0&&gap<15)al_.push(c[i]);else ot.push(c[i]);}
-    if(al_.length>=3){const a=stats(al_),o=stats(ot);if(a.wr<o.wr)tips.push('Trades within 15 min of a loss win '+Math.round(a.wr*100)+'% of the time, against '+Math.round(o.wr*100)+'% otherwise. A short pause tends to help you.');}
+    let al_=[],ot=[];for(let i=1;i<c.length;i++){const gap=(ms(c[i].open)-ms(c[i-1].close))/60000;if(c[i-1].net<=0&&gap>=0&&gap<myT().wait)al_.push(c[i]);else ot.push(c[i]);}
+    if(al_.length>=3){const a=stats(al_),o=stats(ot);if(a.wr<o.wr)tips.push('Trades within '+myT().wait+' min of a loss win '+Math.round(a.wr*100)+'% of the time, against '+Math.round(o.wr*100)+'% otherwise. A short pause tends to help you.');}
   }else if(c.length)tips.push('I need about 5 logged trades before I can spot your patterns. Keep logging.');
   return {cheer,tips};
 }
@@ -773,7 +773,7 @@ function renderRings(all,limit){
   else{
     const h=[];
     if(!T.logged)h.push('add a mood or a note to today\'s trades');
-    if(!T.plan)h.push('take the next trade slowly: no scalps, wait 15 minutes after a loss');
+    if(!T.plan)h.push('take the next trade slowly: no scalps, wait '+myT().wait+' minutes after a loss');
     if(!T.calm)h.push('a 60-second breathing closes the Calm ring');
     box.append(el('div','Still open, whenever you are ready: '+h.join(' · '),'msg'));
   }
@@ -1077,11 +1077,44 @@ let LAST_SYNC=0,SYNCING=false;
 function lastLabel(){const e=$('lastsync');if(!e)return;if(!LAST_SYNC){e.textContent='';return;}const m=Math.floor((Date.now()-LAST_SYNC)/60000);e.textContent='Synced '+(m<1?'just now':m+' min ago');}
 
 function gapMin(p,t){return (ms(t.open)-ms(p.close))/60000;}
+let _SZ=null,_SZk=-1;
+// Your usual trade size, from your own history: the middle of your last 60 closed trades. Steady = within half to one and a half times it.
+function sizeRange(){
+  const k=Object.keys(FILLS).length;
+  if(_SZ&&_SZk===k)return _SZ;
+  let v={lo:40,hi:80,mid:60,mine:false};
+  try{
+    const a=allTrades().filter(t=>!t.openPos&&t.close&&t.entryAmt>0).sort((x,y)=>ms(x.open)-ms(y.open)).slice(-60).map(t=>t.entryAmt).sort((x,y)=>x-y);
+    if(a.length>=10){const m=a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;v={lo:m*0.5,hi:m*1.5,mid:m,mine:true};}
+  }catch(e){}
+  _SZ=v;_SZk=k;return v;
+}
+const inSize=t=>{const r=sizeRange();return t.entryAmt>=r.lo&&t.entryAmt<=r.hi;};
+let _TH=null,_THk=-1;
+// Your own usual pace, from your history: how long you hold, how long you wait after a loss, how many trades a day.
+// A slip is much faster or busier than your usual. With too little history the starter rules (5 min, 15 min, 8 trades) apply.
+function myT(){
+  const k=Object.keys(FILLS).length;
+  if(_TH&&_THk===k)return _TH;
+  const v={hold:5,hmed:5,holdMine:false,wait:15,wmed:15,waitMine:false,perDay:8,dmed:8,dayMine:false};
+  try{
+    const med=a=>{a=a.slice().sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;};
+    const asc=allTrades().filter(t=>!t.openPos&&t.close).sort((x,y)=>ms(x.open)-ms(y.open));
+    const holds=asc.slice(-60).map(t=>t.holdMin).filter(x=>x!=null&&x>=0);
+    if(holds.length>=10){v.hmed=Math.round(med(holds));v.hold=Math.max(1,Math.round(med(holds)*0.5));v.holdMine=true;}
+    const gaps=[];const w=asc.slice(-120);w.forEach((t,i)=>{const p=w[i-1];if(p&&p.net<=0){const g=gapMin(p,t);if(g>=0&&g<=1440)gaps.push(g);}});
+    if(gaps.length>=8){v.wmed=Math.round(med(gaps));v.wait=Math.min(30,Math.max(2,Math.round(med(gaps)*0.5)));v.waitMine=true;}
+    const byD={};asc.slice(-200).forEach(t=>byD[t.day]=(byD[t.day]||0)+1);
+    const dn=Object.keys(byD).sort().slice(-30).map(d=>byD[d]);
+    if(dn.length>=5){v.dmed=Math.round(med(dn));v.perDay=Math.max(3,Math.ceil(med(dn)*1.5));v.dayMine=true;}
+  }catch(e){}
+  _TH=v;_THk=k;return v;
+}
 const HABITS=[
- {key:'scalp',txt:'Skip scalps under 5 minutes',fb:'Scalps under 5 minutes',name:'scalps under 5 minutes',broke:(t)=>t.holdMin!=null&&t.holdMin<=5},
- {key:'reentry',txt:'Wait 15 minutes after a loss before the next trade',fb:'Re-entering within 15 min',name:'quick re-entries after a loss',broke:(t,p)=>!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<15},
- {key:'big',txt:'Keep size at or under 80 USDT',fb:null,name:'oversized trades',broke:t=>t.entryAmt>80},
- {key:'small',txt:'Do not open positions under 40 USDT',fb:null,name:'undersized trades',broke:t=>t.entryAmt<40}];
+ {key:'scalp',get txt(){const T=myT();return T.holdMine?'Hold each trade at least '+T.hold+' min. You usually hold about '+T.hmed:'Skip scalps under 5 minutes';},get fb(){return 'Scalps under '+myT().hold+' minutes';},get name(){return 'scalps under '+myT().hold+' minutes';},broke:(t)=>t.holdMin!=null&&t.holdMin<=myT().hold},
+ {key:'reentry',get txt(){const T=myT();return T.waitMine?'Wait at least '+T.wait+' min after a loss. You usually wait about '+T.wmed:'Wait 15 minutes after a loss before the next trade';},get fb(){return 'Re-entering within '+myT().wait+' min';},name:'quick re-entries after a loss',broke:(t,p)=>!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<myT().wait},
+ {key:'big',get txt(){return 'Keep size close to your usual, about '+Math.round(sizeRange().mid)+' USDT';},fb:null,name:'oversized trades',broke:t=>t.entryAmt>sizeRange().hi},
+ {key:'small',get txt(){return 'Do not open positions far below your usual, about '+Math.round(sizeRange().mid)+' USDT';},fb:null,name:'undersized trades',broke:t=>t.entryAmt<sizeRange().lo}];
 function habitState(all){
   const c=all.filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));const out={};
   HABITS.forEach(h=>{const fl=c.map((t,i)=>!!h.broke(t,c[i-1]));const n=fl.length;
@@ -1093,10 +1126,11 @@ function habitState(all){
 }
 function tradeRules(asc,i){
   const t=asc[i],p=asc[i-1];const rules=[];
-  rules.push({ok:!(t.holdMin!=null&&t.holdMin<=5),txt:'Held '+Math.round(t.holdMin||0)+' min (rule: more than 5 minutes)'});
-  const quick=!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<15;
-  rules.push({ok:!quick,txt:quick?'Entered '+Math.round(gapMin(p,t))+' min after a loss (rule: wait 15)':'Did not rush in after a loss'});
-  rules.push({ok:t.entryAmt>=40&&t.entryAmt<=80,txt:'Size '+Math.round(t.entryAmt)+' USDT (rule: 40 to 80)'});
+  const T=myT();
+  rules.push({ok:!(t.holdMin!=null&&t.holdMin<=T.hold),txt:'Held '+Math.round(t.holdMin||0)+' min (rule: more than '+T.hold+' min'+(T.holdMine?', you usually hold about '+T.hmed:'')+')'});
+  const quick=!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<T.wait;
+  rules.push({ok:!quick,txt:quick?'Entered '+Math.round(gapMin(p,t))+' min after a loss (rule: wait '+T.wait+(T.waitMine?', you usually wait about '+T.wmed:'')+')':'Did not rush in after a loss'});
+  rules.push({ok:inSize(t),txt:'Size '+Math.round(t.entryAmt)+' USDT (your usual is about '+Math.round(sizeRange().mid)+')'});
   const bad=rules.filter(r=>!r.ok).length;
   return{rules,bad,verdict:bad===0?'Followed all your rules':'Broke '+bad+' of '+rules.length+' rules'};
 }
@@ -1123,10 +1157,10 @@ function renderDayList(){
     box.append(det);});
 }
 function fmtDur(ms_){const t=Math.max(0,Math.floor(ms_/1000)),p=n=>String(n).padStart(2,'0');return p(Math.floor(t/3600))+':'+p(Math.floor(t%3600/60))+':'+p(t%60);}
-function liveTick(){try{const now=ms(pkNow());document.querySelectorAll('.ltm').forEach(n=>{const st=+n.dataset.start;if(st)n.textContent='⏱︎ '+fmtDur(now-st);});document.querySelectorAll('.lsay').forEach(n=>{const st=+n.dataset.start;if(!st)return;const m=Math.floor((now-st)/60000);n.textContent=m<5?'Just opened. 5 minutes is your hold target.':m+' minutes in. '+(n.dataset.up?'You are letting it work.':'You are holding, as planned.');});}catch(e){}}
+function liveTick(){try{const now=ms(pkNow());document.querySelectorAll('.ltm').forEach(n=>{const st=+n.dataset.start;if(st)n.textContent='⏱︎ '+fmtDur(now-st);});document.querySelectorAll('.lsay').forEach(n=>{const st=+n.dataset.start;if(!st)return;const m=Math.floor((now-st)/60000);n.textContent=m<myT().hold?'Just opened. '+myT().hold+' minutes is your hold target.':m+' minutes in. '+(n.dataset.up?'You are letting it work.':'You are holding, as planned.');});}catch(e){}}
 function renderLive(ps){
   const box=$('livecard');if(!box)return;box.textContent='';
-  if(!ps||!ps.length)return;
+  if(!ps||!ps.length){box.append(el('div','No open trade. When you enter one, it appears here as a live strip.','msg'));return;}
   let ot=[];try{ot=allTrades().filter(t=>t.openPos);}catch(e){}
   ps.forEach(p=>{const margin=p.size*(p.markPrice>0?p.markPrice:p.entryPrice)/(p.leverage||1),roi=margin>0?p.unrealizedProfit/margin*100:0,up=p.unrealizedProfit>=0;
     const d=el('div',null,'live '+(up?'up':'down'));
@@ -1152,24 +1186,24 @@ function renderScore(){
   const calc=(lo,hi)=>{
     const c=all.filter(t=>t.day>=lo&&t.day<=hi);if(c.length<5)return null;
     const ok=k=>{const h=HABITS.find(x=>x.key===k);let a=0,b=0;c.forEach(t=>{const w=wt(t.day,hi);b+=w;if(!h.broke(t,all[idx.get(t)-1]))a+=w;});return a/b*100;};
-    const byDay={};c.forEach(t=>byDay[t.day]=(byDay[t.day]||0)+1);let pa=0,pb=0;Object.keys(byDay).forEach(d=>{const w=wt(d,hi);pb+=w;if(byDay[d]<=8)pa+=w;});
+    const byDay={};c.forEach(t=>byDay[t.day]=(byDay[t.day]||0)+1);let pa=0,pb=0;Object.keys(byDay).forEach(d=>{const w=wt(d,hi);pb+=w;if(byDay[d]<=myT().perDay)pa+=w;});
     const pace=pa/pb*100;
-    let sa=0,sb=0;c.forEach(t=>{const w=wt(t.day,hi);sb+=w;if(t.entryAmt>=40&&t.entryAmt<=80)sa+=w;});
+    let sa=0,sb=0;c.forEach(t=>{const w=wt(t.day,hi);sb+=w;if(inSize(t))sa+=w;});
     const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',sa/sb*100],['Calm',ok('scalp')]];
     return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
   };
   const todayCalc=()=>{
     const td=todayKey(),c=all.filter(t=>t.day===td);if(c.length<3)return {n:c.length,none:true};
     const ok=k=>{const h=HABITS.find(x=>x.key===k);return c.filter(t=>!h.broke(t,all[idx.get(t)-1])).length/c.length*100;};
-    const pace=c.length<=8?100:8/c.length*100;
-    const size=c.filter(t=>t.entryAmt>=40&&t.entryAmt<=80).length/c.length*100;
+    const P=myT().perDay,pace=c.length<=P?100:P/c.length*100;
+    const size=c.filter(inSize).length/c.length*100;
     const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',size],['Calm',ok('scalp')]];
     return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
   };
   const cur=calc(dk(6),dk(0)),prev=calc(dk(13),dk(7));window.SC={cur,prev,all,dk};
-  box.append(el('h2','Discipline score'));
+  box.append(el('h2','Discipline score · based on your last 7 days'));
   if(!cur){box.append(el('div','Score appears after 5 trades in the last 7 days.','msg'));return;}
-  const NM={Patience:['Waiting after a loss','Wait 15 minutes before the next trade'],Pacing:['Trades per day','Stop after 8 trades'],Size:['Steady trade size','Stay inside your size range'],Calm:['Holding time','Keep each trade open 5+ minutes']};
+  const TT=myT();const NM={Patience:['Waiting after a loss','Wait '+TT.wait+' minutes before the next trade'],Pacing:['Trades per day','Stop after '+TT.perDay+' trades'],Size:['Steady trade size','Stay inside your size range'],Calm:['Holding time','Keep each trade open '+TT.hold+'+ minutes']};
   const worst=cur.parts.slice().sort((a,b)=>a[1]-b[1])[0];
   const T=todayCalc();window.SC.today=T;
   const g=el('div',null,'sc2');
@@ -1184,7 +1218,7 @@ function renderScore(){
   box.append(el('div',say,'scsay'));
   const rows=el('div',null,'scrows');
   cur.parts.forEach(([n,v],i)=>{const r=el('div',null,'sr'+(n===worst[0]?' weak':''));const l=el('div');
-    let tt;if(T.none)tt='Today – · week '+Math.round(v);else if(n==='Pacing')tt='Today '+T.n+' of 8 · week '+Math.round(v);else tt='Today '+Math.round(T.parts[i][1])+' · week '+Math.round(v);
+    let tt;if(T.none)tt='Today – · week '+Math.round(v);else if(n==='Pacing')tt='Today '+T.n+' of '+TT.perDay+' · week '+Math.round(v);else tt='Today '+Math.round(T.parts[i][1])+' · week '+Math.round(v);
     l.append(el('b',NM[n][0]),el('span',tt));const t=document.createElement('i'),u=document.createElement('u');u.style.width=Math.round(v)+'%';t.append(u);r.append(l,t,el('em',String(Math.round(v))));rows.append(r);});
   box.append(rows);
   box.append(el('div','Weakest habit this week: '+NM[worst[0]][0].toLowerCase()+'. '+({Patience:'You often trade again too soon after a loss.',Pacing:'You often do too many trades in a day.',Size:'Many trades were much bigger or smaller than your usual.',Calm:'Many trades were closed too fast.'}[worst[0]])+' The score is about habits, not profit.','msg'));
@@ -1204,7 +1238,7 @@ function renderCharts(){
   // 1 balance by day with mistake days
   const days=[];for(let i=7;i>=0;i--)days.push(new Date(Date.now()-i*86400e3).toISOString().slice(0,10));
   let cum=0;const pts=days.map(d=>{const c=all.filter(t=>t.day===d);const net=c.reduce((x,t)=>x+t.net,0);cum+=net;
-    const bad=c.length>8||c.some(t=>rb.broke(t,all[idx.get(t)-1]));return{d,cum,bad,n:c.length,net};});
+    const bad=c.length>myT().perDay||c.some(t=>rb.broke(t,all[idx.get(t)-1]));return{d,cum,bad,n:c.length,net};});
   {const W=326,H=140,mn=Math.min(...pts.map(p=>p.cum),0),mx=Math.max(...pts.map(p=>p.cum),0),sp=(mx-mn)||1;
    const X=i=>14+i*(W-28)/(pts.length-1),Y=v=>10+(mx-v)/sp*(H-40);const g=sv(H);
    pts.forEach((p,i)=>{if(p.bad)g.append(sx('rect',{x:X(i)-14,y:4,width:28,height:H-30,rx:6,fill:'var(--bad)','fill-opacity':.15}));});
@@ -1242,7 +1276,7 @@ function recapData(){
   const rb=HABITS.find(h=>h.key==='reentry'),sc=HABITS.find(h=>h.key==='scalp'),idx=new Map(all.map((t,i)=>[t,i]));
   const rush=(lo,hi)=>all.filter(t=>t.day>=lo&&t.day<=hi&&(rb.broke(t,all[idx.get(t)-1])||sc.broke(t))).length;
   const r1=rush(dk(6),dk(0)),r0=rush(dk(13),dk(7));
-  const dots=[];for(let i=6;i>=0;i--){const d=dk(i),c=all.filter(t=>t.day===d);dots.push(!c.length?'':(c.length>8||c.some(t=>rb.broke(t,all[idx.get(t)-1])))?'a':'g');}
+  const dots=[];for(let i=6;i>=0;i--){const d=dk(i),c=all.filter(t=>t.day===d);dots.push(!c.length?'':(c.length>myT().perDay||c.some(t=>rb.broke(t,all[idx.get(t)-1])))?'a':'g');}
   const clean=dots.filter(x=>x==='g').length,used=dots.filter(x=>x).length;
   let streak=0;try{streak=streakInfo(allTrades(),planState(allTrades(),META).limit,META.calm||[],META).cur;}catch(e){}
   const change=r0>0?Math.round((r1-r0)/r0*100):null;
@@ -1284,23 +1318,23 @@ async function shareRecap(R){
 }
 // ---- habits you commit to: one streak per rule, counted from your real trades ----
 const HB={
- Calm:{n:'Keep each trade open for at least 5 minutes',say:'You waited when it was hard.',
-  test:(t)=>t.holdMin==null?null:!(t.holdMin<=5),
-  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade stayed':'trades stayed')+' open 5+ minutes.'},
- Patience:{n:'After a loss, wait 15 minutes before your next trade',say:'Calm after a loss. That is real discipline.',
-  test:(t,p)=>(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=1440)?!(gapMin(p,t)<15):null,
+ Calm:{get n(){return 'Keep each trade open for at least '+myT().hold+' minutes';},say:'You waited when it was hard.',
+  test:(t)=>t.holdMin==null?null:!(t.holdMin<=myT().hold),
+  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade stayed':'trades stayed')+' open '+myT().hold+'+ minutes.'},
+ Patience:{get n(){return 'After a loss, wait '+myT().wait+' minutes before your next trade';},say:'Calm after a loss. That is real discipline.',
+  test:(t,p)=>(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=1440)?!(gapMin(p,t)<myT().wait):null,
   td:(k,n)=>k===n?(n===1?'Today: you waited.':'Today: you waited every time.'):'Today: you waited '+k+' of '+n+' times.'},
- Size:{n:'Keep each trade between 40 and 80 USDT',say:'You stayed in your range. That takes focus.',
-  test:(t)=>(t.entryAmt==null)?null:!(t.entryAmt<40||t.entryAmt>80),
+ Size:{get n(){const r=sizeRange();return r.mine?'Keep each trade close to your usual size, about '+Math.round(r.mid)+' USDT':'Keep each trade between 40 and 80 USDT';},say:'You stayed in your range. That takes focus.',
+  test:(t)=>(t.entryAmt==null)?null:inSize(t),
   td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade was':'trades were')+' in your range.'},
- Pacing:{n:'Stop after 8 trades in a day',say:'You stopped when you planned to.',day:true,
-  td:(k,n)=>'Today: '+n+' of 8 trades so far.'}};
+ Pacing:{get n(){return 'Stop after '+myT().perDay+' trades in a day';},say:'You stopped when you planned to.',day:true,
+  td:(k,n)=>'Today: '+n+' of '+myT().perDay+' trades so far.'}};
 function habitStats(key,since,all){
   const def=HB[key],days={};
   all.forEach((t,i)=>{if(t.day<since)return;
     if(def.day){const d=days[t.day]=days[t.day]||{n:0,k:0,b:0};d.n++;return;}
     const r=def.test(t,all[i-1]);if(r===null)return;const d=days[t.day]=days[t.day]||{n:0,k:0,b:0};d.n++;if(r)d.k++;else d.b++;});
-  if(def.day)Object.values(days).forEach(d=>{if(d.n<=8)d.k=d.n;else{d.k=8;d.b=d.n-8;}});
+  if(def.day){const P=myT().perDay;Object.values(days).forEach(d=>{if(d.n<=P)d.k=d.n;else{d.k=P;d.b=d.n-P;}});}
   const ds=Object.keys(days).sort(),ok=d=>days[d].b===0;
   const kept=ds.filter(ok).length;let streak=0;for(let i=ds.length-1;i>=0&&ok(ds[i]);i--)streak++;
   const last=ds.length?ds[ds.length-1]:null,today=todayKey();
@@ -1349,20 +1383,20 @@ function renderFocus(){
   const lost=a=>sum(a)<0?' They cost '+usd(sum(a))+' USDT.':'';
   const cards=[];
   {const br=all.filter(t=>sc.broke(t));
-   cards.push({k:'Calm',t:'Hold every trade at least 5 minutes. No scalps.',s:br.length?(sum(br)<0?'The '+br.length+' trades under 5 minutes lost '+usd(sum(br))+' USDT in total.':br.length+' of your trades were under 5 minutes.'):'No scalps in your history. Keep it up.',cost:Math.max(0,-sum(br))});}
-  {const bs=last.filter(t=>t.entryAmt<40||t.entryAmt>80);
-   cards.push({k:'Size',t:'Keep every trade between 40 and 80 USDT position size.',s:bs.length?bs.length+' of your last 20 trades were outside that range.'+lost(bs):'All of your last 20 trades were in range. Keep it up.',cost:Math.max(0,-sum(bs))});}
-  {const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));const over=Object.keys(byD).filter(k=>byD[k].length>8),ot=over.flatMap(k=>byD[k]);
-   cards.push({k:'Pacing',t:'Stop after 8 trades today.',s:over.length?over.length+(over.length===1?' day':' days')+' with more than 8 trades.'+lost(ot).replace('They cost','Those days cost'):'No day with more than 8 trades. Keep it up.',cost:Math.max(0,-sum(ot))});}
+   const T_=myT();cards.push({k:'Calm',t:T_.holdMine?'Hold every trade at least '+T_.hold+' minutes. You usually hold about '+T_.hmed+'.':'Hold every trade at least 5 minutes. No scalps.',s:br.length?(sum(br)<0?'The '+br.length+' trades under '+T_.hold+' minutes lost '+usd(sum(br))+' USDT in total.':br.length+' of your trades were under '+T_.hold+' minutes.'):'No scalps in your history. Keep it up.',cost:Math.max(0,-sum(br))});}
+  {const bs=last.filter(t=>!inSize(t));
+   cards.push({k:'Size',t:sizeRange().mine?'Keep every trade close to your usual size, about '+Math.round(sizeRange().mid)+' USDT.':'Keep every trade between 40 and 80 USDT position size.',s:bs.length?bs.length+' of your last 20 trades were outside that range.'+lost(bs):'All of your last 20 trades were in range. Keep it up.',cost:Math.max(0,-sum(bs))});}
+  {const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));const PD=myT().perDay,over=Object.keys(byD).filter(k=>byD[k].length>PD),ot=over.flatMap(k=>byD[k]);
+   cards.push({k:'Pacing',t:myT().dayMine?'Stop after '+PD+' trades today. Your usual day is about '+myT().dmed+'.':'Stop after 8 trades today.',s:over.length?over.length+(over.length===1?' day':' days')+' with more than '+PD+' trades.'+lost(ot).replace('They cost','Those days cost'):'No day with more than '+PD+' trades. Keep it up.',cost:Math.max(0,-sum(ot))});}
   {const bp=last.filter(t=>rb.broke(t,all[idx.get(t)-1]));
-   cards.push({k:'Patience',t:'After a loss, wait 15 minutes before the next trade.',s:bp.length?bp.length+' of your last 20 trades came too soon after a loss.'+lost(bp):'None of your last 20 trades came too soon after a loss. Keep it up.',cost:Math.max(0,-sum(bp))});}
+   cards.push({k:'Patience',t:myT().waitMine?'After a loss, wait at least '+myT().wait+' minutes. You usually wait about '+myT().wmed+'.':'After a loss, wait 15 minutes before the next trade.',s:bp.length?bp.length+' of your last 20 trades came too soon after a loss.'+lost(bp):'None of your last 20 trades came too soon after a loss. Keep it up.',cost:Math.max(0,-sum(bp))});}
   const sc_=k=>(cur.parts.find(p=>p[0]===k)||[0,100])[1];
   cards.sort((a,b)=>b.cost-a.cost||sc_(a.k)-sc_(b.k));
   const HH=(META.habits||[]).map(h=>h.key),canAdd=HH.length<3;
   for(let i=cards.length-1;i>=0;i--)if(HH.includes(cards[i].k))cards.splice(i,1);
   try{const lt=all.slice().sort((a,b)=>ms(a.close)-ms(b.close)).pop();
     if(lt&&lt.net>0&&ms(pkNow())-ms(lt.close)<12*3600e3){
-      const held=lt.holdMin!=null&&lt.holdMin>=5,sized=lt.entryAmt>=40&&lt.entryAmt<=80,mins=Math.round(lt.holdMin);
+      const held=lt.holdMin!=null&&lt.holdMin>myT().hold,sized=inSize(lt),mins=Math.round(lt.holdMin);
       const w=el('div',null,'winl');w.append(el('b','Nice trade: +'+fmt(lt.net)+' USDT on '+lt.sym.replace('USDT','')),el('span',held&&sized?'You held it '+mins+' minutes and stayed in your size. That is the habit working.':held?'You gave it '+mins+' minutes to work. That patience paid off.':sized?'You stayed in your size. Keep that going.':'A win is a win. Keep the same plan for the next one.'));
       box.append(w);}}catch(e){}
   const next=()=>{FOCUS_I=Math.min(FOCUS_I+1,cards.length);try{sessionStorage.setItem('cc_focus_'+today,String(FOCUS_I));}catch(e){}renderFocus();};
@@ -1385,7 +1419,7 @@ function renderFocus(){
   }
   const byDay={};all.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));
   const days=Object.keys(byDay).sort();
-  const clean=d=>byDay[d].length<=8&&!byDay[d].some(t=>rb.broke(t,all[idx.get(t)-1]));
+  const clean=d=>byDay[d].length<=myT().perDay&&!byDay[d].some(t=>rb.broke(t,all[idx.get(t)-1]));
   let run=0,maxRun=0;days.forEach(d=>{if(clean(d)){run++;if(run>maxRun)maxRun=run;}else run=0;});
   const B=[['First clean day',days.some(clean)],['3 clean days in a row',maxRun>=3],['Score 70 or more',(META.bestScore||0)>=70],['Score 85 or more',(META.bestScore||0)>=85]];
   const bw=el('div',null,'bdg');B.forEach(([n,on])=>bw.append(el('span',(on?'✓ ':'')+n,on?'on':'')));
