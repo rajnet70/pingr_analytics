@@ -301,6 +301,15 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .gstep b{display:block;font-size:15px}.gstep span{font-size:13px;color:var(--mute)}
 .gbar{height:7px;border-radius:9px;background:var(--infobg);overflow:hidden}.gbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:9px;transition:width .5s}
 .scanres{display:flex;gap:10px;align-items:flex-start;border:1px solid color-mix(in srgb,var(--good) 40%,var(--line));background:var(--goodbg);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.45;cursor:pointer}
+.wrr{display:flex;gap:10px}.wrc1{flex:1;min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:12px 14px}
+.wrc1 .wlab{display:block;color:var(--mute);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.wrc1 b{display:block;font-size:26px;font-weight:600;margin-top:2px}.wrc1 i{font-style:normal;color:var(--mute);font-size:12px}
+.wbar{height:6px;border-radius:3px;background:var(--infobg);margin-top:8px;overflow:hidden}.wbar u{display:block;height:100%;background:var(--accent);border-radius:3px}
+.wdots{display:flex;gap:2px;margin-top:8px}.wdots u{flex:1;max-width:8px;height:6px;border-radius:2px;background:var(--accent)}.wdots u.l{background:color-mix(in srgb,var(--bad) 45%,var(--panel))}
+.csay{position:relative;border-radius:18px;padding:13px 44px 13px 14px;border:1px solid color-mix(in srgb,var(--good) 40%,var(--line));border-left:4px solid var(--accent);background:var(--goodbg)}
+.csay small{display:block;font-size:11px;letter-spacing:.1em;color:var(--accent);font-weight:600}.csay p{margin:4px 0;font-size:16px;font-weight:500;line-height:1.35}.csay em{font-style:normal;color:var(--mute);font-size:12px}
+.csay.w{border-color:color-mix(in srgb,var(--warn) 40%,var(--line));border-left-color:var(--warn);background:var(--warnbg)}.csay.w small{color:var(--warn)}
+.csay.l{border-color:color-mix(in srgb,#4d8fe6 40%,var(--line));border-left-color:#4d8fe6;background:color-mix(in srgb,#4d8fe6 14%,var(--panel))}.csay.l small{color:#4d8fe6}
+.csay .csx{position:absolute;top:8px;right:8px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mute);font:600 16px var(--sans);display:flex;align-items:center;justify-content:center}
 .scanres[hidden]{display:none}.scanres .ck{color:var(--good);font-weight:700}.scanres b.g{color:var(--good)}
 </style>
 <div class="wrap">
@@ -312,6 +321,8 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
  <section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
+ <section id="wrc" data-t="home" hidden></section>
+ <div id="coachsays" data-t="home" hidden></div>
  <div class="scanres" id="scanres" data-t="home" hidden></div>
  <section class="panel" id="habs" data-t="home" hidden></section>
  <section id="prog" data-t="home" hidden></section>
@@ -564,6 +575,59 @@ function renderTips(ts,S){
   good.slice(0,4).forEach(x=>{const d=el('div',null,'it good');d.append(el('strong',x.h),el('p',x.b));gh.append(d);});
   box.append(gh);
   box.append(el('p','Based on your trades. Updates every time you sync.','msg'));
+}
+function renderWinRate(){
+  const box=$('wrc');if(!box)return;box.textContent='';
+  const c=allTrades().filter(t=>!t.openPos);
+  if(!c.length){box.hidden=true;return;}
+  box.hidden=false;
+  const day=pkDay(),td=c.filter(t=>t.day===day),w=td.filter(t=>t.net>0).length;
+  const l20=c.slice(-20),w20=l20.filter(t=>t.net>0).length;
+  const row=el('div',null,'wrr');
+  const a=el('div',null,'wrc1');a.append(el('span','Won today','wlab'));
+  if(td.length){const pc=Math.round(w/td.length*100);a.append(el('b',w+' of '+td.length),el('i',pc+'% win rate'));const bar=el('div',null,'wbar'),u=el('u');u.style.width=pc+'%';bar.append(u);a.append(bar);}
+  else{a.append(el('b','\u2014'),el('i','No trades yet today'));}
+  const b=el('div',null,'wrc1');b.append(el('span','Last '+l20.length+' trades','wlab'),el('b',Math.round(w20/l20.length*100)+'%'),el('i','won'));
+  const dots=el('div',null,'wdots');l20.forEach(t=>{const u=el('u');if(t.net<=0)u.className='l';dots.append(u);});b.append(dots);
+  row.append(a,b);box.append(row);
+}
+function coachSays(all){
+  const c=all.filter(t=>!t.openPos&&t.close);if(!c.length)return null;
+  const t=c[c.length-1],p=all[all.indexOf(t)-1];
+  const age=(ms(pkNow())-ms(t.close))/60000;if(age>240||age<-5)return null;
+  if(Math.abs(t.net)<0.03)return null;
+  const day=pkDay(),win=t.net>0;
+  const tests={Calm:HB.Calm.test(t),Patience:HB.Patience.test(t,p),Size:HB.Size.test(t,p)};
+  const broke=['Calm','Patience','Size'].filter(k=>tests[k]===false);
+  const last3=c.slice(-3),last2=c.slice(-2);
+  const three=last3.length===3&&last3.every(x=>x.net>0&&x.day===day),twoL=last2.length===2&&last2.every(x=>x.net<=0&&x.day===day);
+  const hold=t.holdMin==null?null:Math.round(t.holdMin);
+  let kind='',msg='';
+  if(win){
+    if(broke.length){kind='w';msg={Calm:'Good result, but it closed very fast. Fast wins can be luck. Holding is the habit.',Patience:'Good result, but it came right after a loss. Winning that way is risky. Waiting is the habit.',Size:'Good result, but that size was different from your usual. The win is nice. Steady size is the habit.'}[broke[0]];}
+    else if(three){kind='w';msg='Three wins in a row. This is when people get careless. Same size, same patience.';}
+    else{const ps=[];
+      if(tests.Calm===true&&hold!=null)ps.push('held it '+hold+' minute'+(hold===1?'':'s'));
+      if(tests.Size===true)ps.push('stayed in your usual size');
+      if(tests.Patience===true)ps.push('waited after your last loss');
+      msg=ps.length?'Nice one. You '+(ps.length>1?ps.slice(0,-1).join(', ')+' and '+ps[ps.length-1]:ps[0])+'. That is the habit working.':'Nice one. That is a win in the books.';}
+  }else{
+    kind='l';
+    if(broke.length)msg={Calm:'That one closed fast. Next time give it more time.',Patience:'It came fast after a loss. Take a breath before the next one.',Size:'That size was off your usual. Next time stay in your range.'}[broke[0]];
+    else if(twoL)msg='Two losses in a row. Take a short break before the next one.';
+    else msg='A loss happens to everyone. '+(tests.Patience===true?'You did not chase it, and that is the pro move.':'You followed your habits, and that is the pro move.');
+  }
+  const when=age<2?'just now':age<60?Math.round(age)+' min ago':Math.round(age/60)+' h ago';
+  return {key:t.key,kind,msg,when:'Your last trade \u00b7 '+when};
+}
+function renderCoachSays(){
+  const box=$('coachsays');if(!box)return;box.textContent='';
+  const r=coachSays(allTrades());
+  if(!r||META.coachAck===r.key){box.hidden=true;return;}
+  box.hidden=false;
+  const d=el('div',null,'csay'+(r.kind?' '+r.kind:''));d.append(el('small','COACH SAYS'),el('p',r.msg),el('em',r.when));
+  const x=el('button','\u2715','csx');x.type='button';x.setAttribute('aria-label','Close this note');x.onclick=()=>{META.coachAck=r.key;try{saveMetaSoon();}catch(e){}renderCoachSays();};
+  d.append(x);box.append(d);
 }
 function renderAlert(){
   const box=$('alertbar');if(!box)return;box.textContent='';
@@ -972,7 +1036,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderHabits();}catch(e){}try{renderSince();}catch(e){}try{renderProgress();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderWinRate();}catch(e){}try{renderCoachSays();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderHabits();}catch(e){}try{renderSince();}catch(e){}try{renderProgress();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1796,11 +1860,12 @@ function gScanView(first){const v={};
     w.append(el('div',first?'Next: the patterns we found, biggest first. You choose which to work on.':'Then straight to your check-in.','gnote'));});
   v.bar=p=>{v.bi.style.width=p+'%';};return v;}
 async function runScan(first){
-  const v=gScanView(first),before=allTrades().length,t0=Date.now();
+  const v=gScanView(first),before=allTrades().length,t0=Date.now(),prevScan=META.lastScan||null;
   v.s1.s.textContent=apiReady()?'Reading from Binance':'Reading your saved trades';v.bar(15);
   let synced=null;
   try{if(apiReady()&&apiCfg().auto!==false){const L0=LAST_SYNC;await Promise.race([apiSync(true),gsleep(12000)]);synced=LAST_SYNC>L0;}}catch(e){}
-  const n=allTrades().length-before;
+  const nowAll=allTrades(),fresh=prevScan?nowAll.filter(t=>!t.openPos&&t.close&&ms(t.close)>ms(prevScan)):null;
+  const n=fresh?fresh.length:nowAll.length-before,nW=fresh?fresh.filter(t=>t.net>0).length:0,nL=fresh?fresh.length-nW:0;
   v.s1.m.textContent='✓';v.s1.m.classList.remove('w');
   v.s1.b.textContent=first?allTrades().length+' trades brought in':(n>0?n+' new trade'+(n===1?'':'s')+' brought in':'No new trades');
   v.s1.s.textContent=synced===false?'Could not reach Binance, using your saved trades':'Up to date';
@@ -1809,7 +1874,7 @@ async function runScan(first){
   const all=allTrades(),pats=patterns(all),keys=pats.map(p=>p.k),HH=(META.habits||[]).map(h=>h.key);
   const newp=META.seenPat?pats.filter(p=>!META.seenPat.includes(p.k)&&!HH.includes(p.k)):[];
   META.seenPat=keys;META.lastScan=pkNow();saveMetaSoon();
-  SCANRES=first?null:{n,synced,newp:newp.length};
+  SCANRES=first?null:{n,w:nW,l:nL,synced,newp:newp.length};
   gHide();render();showScanRes();
 }
 function showScanRes(){const b=$('scanres');if(!b)return;b.textContent='';
@@ -1817,7 +1882,7 @@ function showScanRes(){const b=$('scanres');if(!b)return;b.textContent='';
   const r=SCANRES,t=el('div');
   const bb=(x,c)=>{const e=el('b',x);if(c)e.className=c;return e;};
   if(r.synced===false){t.append(bb('Scan done.','g'),document.createTextNode(' Could not reach Binance, so this is your saved trades. Your streaks are safe.'));}
-  else{t.append(bb('Scan done.','g'),document.createTextNode(' '+(r.n>0?r.n+' new trade'+(r.n===1?'':'s')+' read.':'Nothing new since last time.')+' Your streaks are safe.'));}
+  else{t.append(bb('Scan done.','g'),document.createTextNode(' '+(r.n>0?r.n+' new trade'+(r.n===1?'':'s')+' read'+((r.w+r.l)>0?': '+r.w+' win'+(r.w===1?'':'s')+', '+r.l+' loss'+(r.l===1?'':'es'):'')+'.':'No new trades since your last visit.')+' Your streaks are safe.'));}
   if(r.newp>0){t.append(document.createTextNode(' '),bb(r.newp+' new pattern'+(r.newp===1?'':'s')+' found'),document.createTextNode(' (see Other patterns below).'));}
   b.append(el('span','✓','ck'),t);b.hidden=false;b.onclick=()=>{SCANRES=null;b.hidden=true;};}
 async function gUpload(files,box,after){
