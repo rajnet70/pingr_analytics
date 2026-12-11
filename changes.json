@@ -48,5 +48,25 @@
     "date": "2026-12-03T13:31:00Z",
     "title": "Build 4.4.8 (log only): alerts tagged by scan source, new shadow logs",
     "detail": "Scanner commit d1b45b8, live 13:31 UTC. No alert rule, gate or config value changed. Adds scan_source (hot_recheck or main_scan) to every alert record, and follows setups turned away by the minimum score or the room-to-run rule as shadow outcomes (shadow_blocked_by min_score / room_to_run). Rollback: commit 5a2c61e, or switch off min_score_shadow_tracking and room_to_run_shadow_tracking."
+  },
+  {
+    "date": "2026-12-05T13:55:00Z",
+    "title": "Bitcoin gate turned off (config only)",
+    "detail": "Scanner commit 9d46efa, live about 18:55 PKT after the 6:32 PM PKT backup. btc_gate_enabled set to false after the full BTC-gate history analysis. Rollback: btc_gate_enabled true."
+  },
+  {
+    "date": "2026-12-09T13:36:00Z",
+    "title": "Pullback needs the coin up 40%+ in 24h (config only)",
+    "detail": "Scanner commit d35e8d6, live about 18:36 PKT. pullback_min_24h_run 12 -> 40. Rollback: set it back to 12."
+  },
+  {
+    "date": "2026-12-10T12:15:00Z",
+    "title": "Build 4.4.9: Pullback 100% ceiling, Momentum 5m RSI cap 75, one alert per coin per day",
+    "detail": "Scanner commit dcfad68, live 12:15 UTC. pullback_max_24h_run 100; momentum_rsi_5m_max 75; per_symbol_cooldown_minutes 5 -> 1440; numpy added to the validation workflow. Result by next morning: 21 alerts, 2 winners, -1.47% average; the 24h cooldown was found to remove 58% of the big winners (peak +6% or more). Rollback: pullback_max_24h_run 0, momentum_rsi_5m_max 0, per_symbol_cooldown_minutes 5."
+  },
+  {
+    "date": "2026-12-11T12:21:05Z",
+    "title": "Loosened scanner + Build 4.5.0 support-bounce assist",
+    "detail": "Went live 5:21 PM PKT (12:21 UTC) as one combined deploy after the 5:16 PM backup; scanner commits fc8a39a (config) and 1bb21f7 (Build 4.5.0), Railway deployment bc011178 SUCCESS. Config: per_symbol_cooldown_minutes 1440 -> 60; min_room_to_run 0.015 -> -0.1 (check off); auto_universe_max_coins 75 -> 150; min_24h_quote_volume_usdt 25,000,000 -> 10,000,000; min_score_alert stays 5; RSI cap 75 and Pullback 40-100% stay. Build 4.5.0 (commit 1bb21f7 on the live branch): on support-bounce Momentum alerts only, adds a grade (A = 5m RSI 50-65 and volume 3x+), stop idea under the bounce low, exit idea (trail 1% once +2%), the 24h high, and a 'BOUNCE CONFIRMED' follow-up about 4 minutes later when support held and price is still +0.3% above the alert. Nothing is blocked. Logs: bounce_grade on the alert record and bounce_confirmation events. Rollback: config values 1440 / 0.015 / 75 / 25000000; bounce_assist_enabled and bounce_confirm_enabled false. Note: the grade (5m RSI 50-65 and volume 3x+) is informational only; a later candle scan did not confirm it as an edge, so it is being logged to be judged on live results."
   }
 ]
