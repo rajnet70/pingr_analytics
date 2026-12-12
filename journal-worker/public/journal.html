@@ -113,6 +113,10 @@
 .grnum{display:block!important;margin-bottom:10px}.grnum div{background:none!important;border-radius:0!important;padding:14px 0!important;border-bottom:1px solid #ffffff14}
 .grnum b{font-size:42px!important;font-weight:600!important;letter-spacing:-.03em;margin:0 0 3px!important}.grnum span{font-size:13.5px!important;color:#9aa7b3}
 .grrow{align-items:flex-start!important;opacity:.85}.grrow.on{opacity:1}.grpc{margin-top:8px}.grrow svg{margin-top:2px}
+.grnum em{display:block;font-style:normal;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.grchip{margin-top:10px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--ac,#32e08c);background:transparent;color:var(--ac,#32e08c);font-weight:700;font-size:13px}.grchip.on{background:#32e08c;border-color:#32e08c;color:#00130a}
+.grrow{opacity:1!important}
+.grgood{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 4px}.grgl{color:#8e9aa6;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-right:2px}.grgi{background:#32e08c1f;color:#32e08c;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -2168,16 +2172,16 @@ function gNumbers(all,FX,list){
   const tests=k=>{const rows=[];all.forEach((t,i)=>{const x=HB[k]&&!HB[k].day?HB[k].test(t,all[i-1]):null;if(x!==null)rows.push({t,ok:x});});return rows;};
   const w=list.find(k=>!HB[k].day&&FX[k]&&FX[k].b>=4);
   if(w){const R=tests(w),B=R.filter(r=>!r.ok).map(r=>r.t.net),K=R.filter(r=>r.ok).map(r=>r.t.net);
-    if(B.length>=4&&K.length>=4){const b=pc(B),k=pc(K);if(k>=b+8)out.push({big:k+'%',cap:'won when you kept "'+(HS_[w])+'", against '+b+'% when you slipped',c:'#32e08c',pr:1});}
-    const sum=B.reduce((a,x)=>a+x,0);if(B.length>=3&&sum<0)out.push({big:usd(sum),cap:'from the '+B.length+' trades where "'+HS_[w]+'" slipped',c:'#ff4d5e',pr:2});}
+    if(B.length>=4&&K.length>=4){const b=pc(B),k=pc(K);if(k>=b+8)out.push({big:k+'%',lab:'Win rate',cap:'when you kept "'+HS_[w]+'". It was '+b+'% when you slipped',c:'#32e08c',pr:1});}
+    const sum=B.reduce((a,x)=>a+x,0);if(B.length>=3&&sum<0)out.push({big:usd(sum),lab:'What slipping cost',cap:'You lost $'+Math.abs(sum).toFixed(2)+' on the '+B.length+' trades where you slipped on "'+HS_[w]+'"',c:'#ff4d5e',pr:2});}
   let run=0,best=0;all.forEach((t,i)=>{const p=all[i-1];if(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=T.wait){run++;if(run>best)best=run;}else run=0;});
-  if(best>=3)out.push({big:(best+1)+' in a row',cap:'your longest run of trades, each started within '+T.wait+' minutes of a loss',c:'#ffc233',pr:3});
-  const fee=all.reduce((a,t)=>a+(+t.fee||0),0);if(fee>=1)out.push({big:'$'+fee.toFixed(2),cap:'paid in fees across '+all.length+' trades',c:'#ffc233',pr:4});
+  if(best>=3)out.push({big:(best+1)+' in a row',lab:'Rushing after losses',cap:'Your longest rush: '+(best+1)+' trades in a row, each opened within '+T.wait+' minutes of a loss',c:'#ffc233',pr:3});
+  const fee=all.reduce((a,t)=>a+(+t.fee||0),0);if(fee>=1)out.push({big:'$'+fee.toFixed(2),lab:'Fees',cap:'paid to Binance over '+all.length+' trades',c:'#ffc233',pr:4});
   const H={};all.forEach(t=>{const m=String(t.open).match(/[ T](\d+):/);if(!m)return;const h=+m[1];(H[h]=H[h]||[]).push(t.net);});
   const hs=Object.keys(H).filter(h=>H[h].length>=5).map(h=>({h:+h,s:H[h].reduce((a,x)=>a+x,0),n:H[h].length})).sort((a,b)=>a.s-b.s)[0];
-  if(hs&&hs.s<0){const f=h=>((h%12)||12)+(h<12?' AM':' PM');out.push({big:f(hs.h),cap:'is your costliest hour: '+usd(hs.s)+' over '+hs.n+' trades',c:'#ff4d5e',pr:5});}
+  if(hs&&hs.s<0){const f=h=>((h%12)||12)+(h<12?' AM':' PM');out.push({big:f(hs.h),lab:'Hardest hour',cap:'You lost $'+Math.abs(hs.s).toFixed(2)+' across '+hs.n+' trades at this hour',c:'#ff4d5e',pr:5});}
   const nd=all.filter(t=>HB.Stop&&HB.Stop.test(t)!==null),WS=nd.filter(t=>HB.Stop.test(t)===true&&t.net<0),NS=nd.filter(t=>HB.Stop.test(t)===false&&t.net<0);
-  if(WS.length>=4&&NS.length>=4){const a=WS.reduce((x,t)=>x+t.net,0)/WS.length,b=NS.reduce((x,t)=>x+t.net,0)/NS.length;if(b<a*1.15)out.push({big:usd(b).replace('+',''),cap:'average loss with no stop, against '+usd(a).replace('+','')+' with one',c:'#ff4d5e',pr:6});}
+  if(WS.length>=4&&NS.length>=4){const a=WS.reduce((x,t)=>x+t.net,0)/WS.length,b=NS.reduce((x,t)=>x+t.net,0)/NS.length;if(b<a*1.15)out.push({big:usd(b).replace('+',''),lab:'Stop loss proof',cap:'Your average loss with no stop. With a stop it was '+usd(a).replace('+',''),c:'#ff4d5e',pr:6});}
   return out.sort((a,b)=>a.pr-b.pr).slice(0,4);}
 function gResults(){
   const all=closedAll(),pats=patterns(all),have=(META.habits||[]).map(h=>h.key),sel=new Set();
@@ -2196,31 +2200,23 @@ function gResults(){
       const top=list.slice(0,3),R=[92,70,48];let sv='<svg width="210" height="210" viewBox="0 0 210 210">';
       top.forEach((k,i)=>{sv+=arc(105,105,R[i],kept(k),col(FX[k].b/FX[k].n),17,true);});sv+='</svg>';
       const hero=el('div',null,'grhero');hero.innerHTML=sv;w.append(hero);
-      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);{let NN=[];try{NN=gNumbers(all,FX,list);}catch(e){NN=[];}if(NN.length){w.append(el('div','Your numbers','grcap'));const g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),b=el('b',n.big);b.style.color=n.c;d.append(b,el('span',n.cap));g.append(d);});w.append(g);}}
-      const lst=el('div',null,'grlist'),det=el('div',null,'grdet');
-      const rows={};
-      const draw=()=>{
-        list.forEach(k=>rows[k].classList.toggle('on',k===act));
-        const F=FX[k0()],c=col(F.b/F.n),k=k0(),has=have.includes(k);det.textContent='';det.style.setProperty('--ac',c);
-        det.append(el('h3',(k===list[0]&&!has?'Start here · ':'')+(HNAME[k]||k)),el('div',F.head,'grbig'));
-        const R2=habRes(k,all).slice(-40),dv=el('div',null,'gdots');R2.forEach(x=>dv.append(el('i',null,x?'k':'x')));det.append(dv,el('div',F.sub,'gsub'));
-        if(F.cost!=null&&F.b>1){const ct=el('div','Together these '+F.b+' trades: '+(F.cost<0?'−':'+')+'$'+Math.abs(F.cost).toFixed(2),'gcost');if(F.cost>=0)ct.style.color='#32e08c';det.append(ct);}
-        det.append(el('div','Tip: '+HTIPS[k],'gtip'));
-        const pk=el('button',null,'grpick');pk.type='button';
-        const on=has||sel.has(k);pk.classList.toggle('on',on);pk.textContent=has?'✓ Already on your Home':on?'✓ Working on this':'+ Work on this';
-        if(!has)pk.onclick=()=>{if(sel.has(k))sel.delete(k);else{if(sel.size+have.length>=3)return;sel.add(k);}upd();draw();};
-        det.append(pk);};
-      const k0=()=>act;
-      list.forEach(k=>{const F=FX[k],c=col(F.b/F.n),r=el('button',null,'grrow');r.type='button';
+      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);{let NN=[];try{NN=gNumbers(all,FX,list);}catch(e){NN=[];}if(NN.length){w.append(el('div','Your numbers','grcap'));const g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),lb=el('em',n.lab||''),b=el('b',n.big);b.style.color=n.c;lb.style.color=n.c;d.append(lb,b,el('span',n.cap));g.append(d);});w.append(g);}}
+      const lst=el('div',null,'grlist');
+      const chips={};
+      const paint=()=>{list.forEach(k=>{const c=chips[k],has=have.includes(k),on=has||sel.has(k);c.classList.toggle('on',on);c.textContent=has?'\u2713 On your Home':on?'\u2713 Working on this':'+ Work on this';});};
+      list.forEach(k=>{const F=FX[k],c=col(F.b/F.n),r=el('div',null,'grrow');
         const ic=el('span');ic.innerHTML='<svg width="54" height="54" viewBox="0 0 54 54">'+arc(27,27,21,kept(k),c,7,false)+'</svg>';
         const t=el('div',null,'grt');t.append(el('b',HNAME[k]),el('span','Slipped on '+F.b+' of '+F.n));t.lastChild.style.color=c;t.append(el('div',F.ex,'grex'));
-        const pc=el('span',kept(k)+'%','grpc');pc.style.color=c;r.append(ic,t,pc);r.onclick=()=>{act=k;draw();};rows[k]=r;lst.append(r);});
-      w.append(lst,det);
+        const ch=el('button',null,'grchip');ch.type='button';chips[k]=ch;ch.style.setProperty('--ac',c);
+        if(!have.includes(k))ch.onclick=()=>{if(sel.has(k))sel.delete(k);else{if(sel.size+have.length>=3)return;sel.add(k);}upd();paint();};
+        t.append(ch);
+        const pc=el('span',kept(k)+'%','grpc');pc.style.color=c;r.append(ic,t,pc);lst.append(r);});
+      w.append(lst);
       if(pats.length&&!have.includes(list[0])&&have.length<3)sel.add(list[0]);
-      draw();
+      paint();
     }
     const good=HKEYS.map(k=>({k,p:habPct(k,all,20)})).filter(r=>r.p&&r.p.pct===100&&r.p.n>=5&&!list.includes(r.k));
-    if(good.length){w.append(el('div','You are already good at this','gcapl'));const g=el('div',null,'ggood');good.forEach(r=>{const d=el('div');d.append(el('span',HNAME[r.k]),el('span',r.p.k+' of '+r.p.n+' ⭐'));d.firstChild.style.color='#f2f6fa';g.append(d);});w.append(g);}
+    if(good.length){const g=el('div',null,'grgood');g.append(el('span','Already solid','grgl'));good.forEach(r=>g.append(el('span',(HS[r.k]||HNAME[r.k])+' \u2b50','grgi')));w.append(g);}
     upd();btn.onclick=()=>{const add=[...sel].filter(k=>!have.includes(k));if(add.length){META.habits=(META.habits||[]).concat(add.map(k=>({key:k,since:todayKey()})));HAB_NEW=add[0];saveMetaSoon();}gHide();render();};
     w.append(btn,el('div','You can change your habits any time. This is about habits, not profit.','gnote'));});
 }
