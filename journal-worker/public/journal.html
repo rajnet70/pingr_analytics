@@ -306,6 +306,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 .ltdtop{display:flex;justify-content:space-between;align-items:baseline}.ltdd{font-size:12px;color:var(--mute)}
 .ltdbig{font-size:42px;font-weight:600;line-height:1.05;margin-top:6px;color:var(--accent)}.ltdbig small{font-size:16px;font-weight:400;color:var(--mute)}
 .ltdsub{margin-top:2px;font-size:13px;color:var(--mute)}.ltdsub b{font-family:var(--mono);font-weight:500}
+.ltdsay{margin:8px 0 2px;font-size:13px;line-height:1.4;color:var(--good)}
 .ltddots{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 14px}.ltddots u{width:14px;height:14px;border-radius:50%;background:var(--accent)}.ltddots u.l{background:color-mix(in srgb,var(--bad) 45%,var(--panel))}
 .ltdrow{padding:12px 0;border-top:1px solid var(--line)}
 .ltdh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -603,19 +604,19 @@ function renderWinRate(){
   const big=el('div',null,'ltdbig');big.append(document.createTextNode(pc+'%'),el('small',' won'));
   const sub=el('div',null,'ltdsub');sub.append(document.createTextNode(w+' of '+ds.length+' trade'+(ds.length>1?'s':'')+' \u00b7 '),el('b',(net>=0?'+':'\u2212')+fmt(Math.abs(net)),net>=0?'pos':'neg'),document.createTextNode(' \u00b7 '+kept+' of '+ds.length+' kept your rules'));
   const dots=el('div',null,'ltddots');ds.forEach(t=>{const u=el('u');if(t.net<=0)u.className='l';dots.append(u);});
-  card.append(top,big,sub,dots);
+  let say=pc>=70?'Strong day. You traded like someone who knows their game.':pc>=50?'Solid day. More than half your trades worked. Be proud of that.':pc>=30?'Some good ones in there. Every win here is your skill, not luck.':'A tougher day, and that happens to everyone. You showed up and looked at it, and that is how you improve.';
+  if(kept===ds.length&&ds.length>1)say+=' You kept every rule too. That is real discipline.';
+  else if(kept>=ds.length/2&&pc>=50)say+=' Most of them followed your rules.';
+  card.append(top,big,sub,el('p',say,'ltdsay'),dots);
   const T=myT(),cap=x=>x?x.charAt(0).toUpperCase()+x.slice(1).toLowerCase():'';
   ds.slice().sort((a,b)=>ms(b.close)-ms(a.close)).slice(0,3).forEach(t=>{
     const i=asc.indexOf(t),R=tradeRules(asc,i),p=asc[i-1],r=el('div',null,'ltdrow');
     const head=el('div',null,'ltdh'),l=el('div');
     const nm=el('b',t.sym.replace('USDT',''));nm.append(el('span',' '+t.side.toLowerCase(),'ltds'));
-    l.append(nm,el('span',t.close.slice(11,16)+' \u00b7 held '+Math.round(t.holdMin||0)+' min','ltdm'));
+    l.append(nm,el('span',t.close.slice(11,16)+' \u00b7 held '+Math.round(t.holdMin||0)+' min'+(R.X?(R.X.exit==='stop'?' \u00b7 stop hit':R.X.exit==='tp'?' \u00b7 take profit':' \u00b7 closed by hand'):''),'ltdm'));
     head.append(l,el('b',(t.net>=0?'+':'\u2212')+fmt(Math.abs(t.net)),'ltdp '+(t.net>0?'pos':'neg')));
     r.append(head);
-    const why=[];
-    if(!R.rules[0].ok)why.push('Held only '+Math.round(t.holdMin||0)+' min (your rule: '+T.hold+'+)');
-    if(!R.rules[1].ok&&p)why.push('Entered '+Math.round(gapMin(p,t))+' min after a loss (your rule: wait '+T.wait+')');
-    if(!R.rules[2].ok)why.push('Trade size was outside your usual range');
+    const why=R.rules.filter(x=>!x.ok).map(x=>x.chip);
     const tags=el('div',null,'ltdt');
     if(!why.length)tags.append(el('span','\u2713 All your rules kept','ltdc'));
     else why.forEach(x=>tags.append(el('span','\u2717 '+x,'ltdc a')));
@@ -678,13 +679,16 @@ function renderAlert(){
   const x=el('button','✕','alertx');x.type='button';x.setAttribute('aria-label','Close this note');x.onclick=()=>{META.alertAck={day,kind,n:cnt};try{saveMetaSoon();}catch(e){}renderAlert();};d.append(x);box.append(d);
 }
 function coachLine(t,R){
-  const w=t.net>0,br=R.rules.map((r,i)=>r.ok?-1:i).filter(i=>i>=0);
-  if(w&&!br.length)return 'Great trade! You waited, kept your size, and held with patience.';
-  if(w)return 'Nice win! '+({0:'It was very quick, so',1:'It came right after a loss, so',2:'The size was off, so'}[br[0]])+' try to win the calm way next time.';
+  const w=t.net>0,br=R.rules.filter(r=>!r.ok).map(r=>r.key);
+  if(w&&!br.length)return 'Great trade! You followed your rules, and it paid.';
   if(!br.length)return 'A loss, but you followed your rules. That is how pros trade. Keep going.';
-  if(br[0]===0)return 'That was a quick one. Next time give the trade '+(myT().holdMine?'a bit longer, closer to your usual '+myT().hmed+' minutes.':'5 minutes to breathe.');
-  if(br[0]===1)return 'This one came fast after a loss. Next time take a breath first.';
-  return t.entryAmt>sizeRange().hi?'This size was big for you. Next time stay close to your usual, about '+Math.round(sizeRange().mid)+' USDT.':'This size was small for you, and fees eat it. Next time stay close to your usual, about '+Math.round(sizeRange().mid)+' USDT.';
+  const k=br[0];
+  const m={stop:'You had no stop loss on this one. Set it the moment you enter.',
+    wait:'This one came fast after a loss. Next time take a breath first.',
+    hand:'You closed it by hand very quickly. Next time give the trade '+(myT().holdMine?'a bit longer, closer to your usual '+myT().hmed+' minutes.':'5 minutes to breathe.'),
+    big:'You sized up right after a loss. Next time keep the same size.',
+    busy:'That was a lot of trades for one day. Quality beats quantity.'}[k];
+  return (w?'Nice win, but ':'')+(w?m.charAt(0).toLowerCase()+m.slice(1):m);
 }
 function focusLine(ts){
   const c=ts.filter(t=>!t.openPos).sort((a,b)=>ms(a.open)-ms(b.open));
@@ -1328,15 +1332,48 @@ function habitState(all){
     out[h.key]={state:st,rb,eb,en:ear.length,n};});
   return out;
 }
+// How a trade ended and whether a stop loss was set, from Binance's stop-order list (saved in META.algo as you sync).
+// Returns null for trades from before we started tracking, so they are never judged on it.
+const STOPT=/^(STOP|STOP_MARKET|TRAILING_STOP_MARKET)$/;
+function tradeExit(t){
+  try{
+    if(!META.algoSince||!t.close)return null;
+    const O=ms(t.open)-5*3600e3,C=ms(t.close)-5*3600e3;
+    if(C<META.algoSince)return null;
+    const want=t.side==='LONG'?'SELL':'BUY',ord=new Set(t.fills.map(id=>FILLS[id]&&FILLS[id].o).filter(Boolean));
+    const mine=Object.values(META.algo||{}).filter(a=>a.s===t.sym&&a.d===want&&a.c<=C+120000&&(a.u>=O-60000||a.st==='NEW'));
+    const stops=mine.filter(a=>STOPT.test(a.ty)),hit=mine.find(a=>ord.has(String(a.o))&&/TRIGGER|FINISH/.test(a.st));
+    return{hadStop:stops.length>0,exit:hit?(STOPT.test(hit.ty)?'stop':'tp'):'hand'};
+  }catch(e){return null;}
+}
 function tradeRules(asc,i){
   const t=asc[i],p=asc[i-1];const rules=[];
-  const T=myT();
-  rules.push({ok:!(t.holdMin!=null&&t.holdMin<=T.hold),txt:'Held '+Math.round(t.holdMin||0)+' min (rule: more than '+T.hold+' min'+(T.holdMine?', you usually hold about '+T.hmed:'')+')'});
+  const T=myT(),X=tradeExit(t),h=Math.round(t.holdMin||0);
+  if(X)rules.push({key:'stop',ok:X.hadStop,txt:X.hadStop?'Had a stop loss':'No stop loss set',chip:'No stop loss set'});
   const quick=!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<T.wait;
-  rules.push({ok:!quick,txt:quick?'Entered '+Math.round(gapMin(p,t))+' min after a loss (rule: wait '+T.wait+(T.waitMine?', you usually wait about '+T.wmed:'')+')':'Did not rush in after a loss'});
-  rules.push({ok:inSize(t),txt:'Size '+Math.round(t.entryAmt)+' USDT (your usual is about '+Math.round(sizeRange().mid)+')'});
+  rules.push({key:'wait',ok:!quick,txt:quick?'Entered '+Math.round(gapMin(p,t))+' min after a loss (rule: wait at least '+T.wait+')':'Did not rush in after a loss',chip:'Entered '+(p?Math.round(gapMin(p,t)):0)+' min after a loss (wait '+T.wait+')'});
+  if(X){const fast=X.exit==='hand'&&t.holdMin!=null&&t.holdMin<=T.hold;
+    rules.push({key:'hand',ok:!fast,txt:fast?'Closed by hand after only '+h+' min (rule: give it more than '+T.hold+')':X.exit==='stop'?'Closed by your stop, not by hand':X.exit==='tp'?'Closed by your take profit':'Held '+h+' min before closing',chip:'Closed by hand after only '+h+' min'});}
+  const big=!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=180&&p.entryAmt>0&&t.entryAmt>p.entryAmt*1.3;
+  rules.push({key:'big',ok:!big,txt:big?'Size '+Math.round(t.entryAmt)+' USDT after a loss at '+Math.round(p.entryAmt)+' (bigger right after a loss)':'Did not size up after a loss',chip:'Bigger size right after a loss'});
+  const same=asc.slice(0,i+1).filter(x=>x.day===t.day).length;
+  rules.push({key:'busy',ok:same<=T.perDay,txt:same<=T.perDay?'Trade '+same+' of the day':'Trade number '+same+' today (your limit is '+T.perDay+')',chip:'Trade number '+same+' today (limit '+T.perDay+')'});
   const bad=rules.filter(r=>!r.ok).length;
-  return{rules,bad,verdict:bad===0?'Followed all your rules':'Broke '+bad+' of '+rules.length+' rules'};
+  return{rules,bad,X,verdict:bad===0?'Followed all your rules':'Broke '+bad+' of '+rules.length+' rules'};
+}
+async function algoSync(){
+  const c=apiCfg();if(apiMode(c)!=='direct')return;
+  const now=Date.now(),start=now-6.9*864e5,all=allTrades();
+  const syms=[...new Set(all.filter(t=>!t.close||ms(t.close)-5*3600e3>=start).map(t=>t.sym))].slice(0,20);
+  const got={};let ok=false;
+  try{const r=await bnCall('/fapi/v1/openAlgoOrders',{});(Array.isArray(r)?r:[]).forEach(a=>got[a.algoId]=a);ok=true;}catch(e){}
+  for(const sym of syms){try{const r=await bnCall('/fapi/v1/allAlgoOrders',{symbol:sym,startTime:String(Math.floor(start)),endTime:String(now),limit:'1000'});(Array.isArray(r)?r:[]).forEach(a=>got[a.algoId]=a);ok=true;}catch(e){}}
+  if(!ok)return;
+  const A=META.algo||{};
+  Object.values(got).forEach(a=>{A[a.algoId]={s:a.symbol,d:a.side,ty:a.orderType||a.type||'',st:a.algoStatus||a.status||'',o:a.actualOrderId||'',c:+a.createTime||0,u:+a.updateTime||+a.createTime||0};});
+  Object.keys(A).forEach(k=>{if(A[k].u<now-30*864e5)delete A[k];});
+  META.algo=A;if(!META.algoSince)META.algoSince=now-3*864e5;
+  saveMetaSoon();
 }
 function renderDayList(){
   const box=$('acchist');if(!box)return;box.textContent='';
@@ -1819,7 +1856,8 @@ async function apiSync(quiet){
     (j.fills||[]).forEach(f=>{seen++;const r=apiFillToRow(f);const e=r.est;delete r.est;if(!next[r.id]){next[r.id]=r;added++;if(e)est++;}else if(next[r.id].t!==r.t){next[r.id]={...next[r.id],t:r.t};fixedT++;}});
     if(added||fixedT){FILLS=next;await store.saveFills(FILLS);fillRange();render();}
     am('Synced the last '+j.days+' days across '+(j.coins||0)+' coins: '+added+' new fills added, '+(seen-added)+' were already saved'+(fixedT?'. '+fixedT+' saved times were corrected to Pakistan time':'')+(est?'. '+est+' fills paid fees in another coin, so their fees are estimated':'')+'.');
-    await apiPositions();await apiBalance();LAST_SYNC=Date.now();lastLabel();
+    try{await algoSync();}catch(e){}
+    await apiPositions();await apiBalance();LAST_SYNC=Date.now();lastLabel();try{renderWinRate();renderDayList();}catch(e){}
   }catch(e){am(e.message||'Sync failed.',1);if(!quiet)$('apid').open=true;}finally{SYNCING=false;sb.forEach(b=>{b.textContent=b.dataset.t||'Sync now';b.disabled=false;});lastLabel();}
 }
 async function apiTest(){
