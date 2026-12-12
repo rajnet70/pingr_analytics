@@ -38,6 +38,23 @@
 .hpr b{display:block;font-size:15px}.hpr small{color:#8fa3b8;font-size:12.5px}.hpr .go{margin-left:auto;color:#5df0b4;font-size:20px}
 .hpd{padding:0 14px 14px;font-size:13.5px;line-height:1.45}.hpd .tip{background:#3ee8a614;border-radius:12px;padding:10px 12px;margin:10px 0}
 .hpcmp{display:flex;gap:8px;margin:10px 0}.hpcmp div{flex:1;background:#0c1117;border-radius:12px;padding:8px;text-align:center}.hpcmp b{display:block;font-size:20px}.hpcmp small{font-size:11px;color:#8fa3b8}
+
+/* ---- setup screens: glow look ---- */
+#gate{background:radial-gradient(130% 55% at 50% -8%,#14604a 0%,#0b1a16 42%,#0c1117 80%)!important;color:#f2f6fa;overflow-y:auto;align-items:flex-start!important}
+.gw{width:100%}.gw h1{font-size:15px;color:#8fd9b8;font-weight:600;letter-spacing:.03em}.gw .sub{display:none}
+.ghero{background:none;border:0;padding:0}.ghero .gcap{color:#7fb8a2;font-weight:700;letter-spacing:.14em;margin-top:10px}.ghero b{font-size:30px;line-height:1.12;letter-spacing:-.02em;margin:8px 0 8px;color:#f2f6fa}.ghero p{color:#a9c9bb;font-size:15px;line-height:1.45}
+.gcard{background:#ffffff0d;border-color:#ffffff17;border-radius:22px;padding:16px}.gcard.acc{background:linear-gradient(135deg,#3ee8a620,#3ee8a608);border-color:#3ee8a655}.gcard h3{font-size:18px}.gcard .gp{color:#a9c9bb;font-size:13.5px}.gcard .gp b{color:#fff}
+.gchip{background:#3ee8a62a;color:#5df0b4;border-color:transparent}
+.gbtn{background:linear-gradient(180deg,#52f0b6,#2fd59a);color:#04281b;border-radius:15px;box-shadow:0 6px 18px #2fd59a44}.gbtn.alt{background:#ffffff14;color:#f2f6fa;border:1px solid #ffffff22;box-shadow:none}
+.glink{color:#5df0b4}.gnote{color:#7fa898}.gstep .gm{width:30px;height:30px;line-height:24px;font-size:14px;background:#3ee8a6;color:#04281b}.gstep .gm.w{background:#ffb84d33;color:#ffcf7a;border:2px solid #ffb84d}.gstep b{font-size:16px;color:#f2f6fa}.gstep span{color:#a9c9bb}
+.gbar{background:#ffffff14}.gbar i{background:linear-gradient(90deg,#3ee8a6,#8af7d3)}
+.gh{border-radius:20px;padding:15px;background:#141c25;border:1px solid #243029;text-align:left;width:100%;color:#f2f6fa}.gh.sel{border-color:#3ee8a6;background:linear-gradient(135deg,#17372f,#12261f)}
+.ght{display:flex;justify-content:space-between;align-items:center;gap:8px}.ght b{font-size:16.5px}.gtag{font-size:11.5px;padding:3px 10px;border-radius:99px;background:#ff8a8022;color:#ff9d94;font-weight:600;white-space:nowrap}.gtag.y{background:#ffb84d22;color:#ffcf7a}
+.gcmp{display:flex;gap:8px;margin:12px 0 4px}.gcmp div{flex:1;background:#0c1117;border-radius:13px;padding:9px;text-align:center}.gcmp b{display:block;font-size:21px}.gcmp small{font-size:11px;color:#8fa3b8}
+.gtip{font-size:13px;color:#9db0c3;margin-top:8px;line-height:1.4}.gpick{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;font-weight:700;color:#8fa3b8}.gh.sel .gpick{color:#5df0b4}
+.gchk{width:24px;height:24px;border-radius:8px;border:2px solid #3a4a42;display:grid;place-items:center;font-size:14px;color:#04281b}.gh.sel .gchk{background:#3ee8a6;border-color:#3ee8a6}
+.ggood{background:#141c25;border-radius:18px;padding:4px 14px}.ggood div{display:flex;justify-content:space-between;padding:10px 0;font-size:14px;border-top:1px solid #243029}.ggood div:first-child{border:0}.ggood span{color:#5df0b4}
+.gcapl{font-size:11px;letter-spacing:.14em;color:#7fb8a2;font-weight:700;margin-top:6px}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -410,6 +427,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <details class="panel sec" data-t="insights"><summary>Where the money goes</summary><div class="grid2" id="wmg"></div></details>
  <details class="panel sec" data-t="trades"><summary>All trades</summary><div class="scroll"><table><thead><tr><th>Opened (PKT)</th><th>Coin</th><th>Side</th><th class="n">Size</th><th class="n">Hold</th><th class="n">Net</th><th>Tag</th><th>Mood</th><th>Note</th></tr></thead><tbody id="tb"></tbody></table></div><div class="empty" id="tbe" hidden>No trades in this view.</div></details>
  <details class="panel sec" id="setup" data-t="settings"><summary>Settings and data</summary>
+  <div style="margin:10px 0"><button id="replay" type="button" class="alt" style="width:100%;min-height:46px">Replay the setup screens</button><div class="msg" style="margin-top:6px">Walks through the welcome, reading and results screens on your own trades.</div></div>
  <details class="panel" id="apid"><summary style="cursor:pointer;font-weight:600">Binance connection (read-only key)</summary>
   <div class="sub" style="margin:8px 0" id="apihelp"></div>
   <div class="row"><label for="apimode">Connect</label><select id="apimode"><option value="direct">Directly to Binance (this browser)</option></select></div>
@@ -1517,7 +1535,7 @@ function habRes(key,all){const def=HB[key];if(!def)return[];
   const r=[];all.forEach((t,i)=>{const x=def.test(t,all[i-1]);if(x!==null)r.push(x);});return r;}
 function habPct(key,all,n){const r=habRes(key,all).slice(-(n||20));if(r.length<3)return null;const k=r.filter(Boolean).length;return{pct:Math.round(k/r.length*100),k,n:r.length};}
 function habWin(key,all){const def=HB[key];if(!def||def.day)return null;const b=[],k=[];all.forEach((t,i)=>{const x=def.test(t,all[i-1]);if(x===null)return;(x?k:b).push(t.net>0);});
-  if(b.length<4||k.length<4)return null;const w=a=>Math.round(a.filter(Boolean).length/a.length*100);return{b:w(b),k:w(k)};}
+  if(b.length<4||k.length<4)return null;const w=a=>Math.round(a.filter(Boolean).length/a.length*100),r={b:w(b),k:w(k)};return r.k>=r.b+5?r:null;}
 function renderHero(){
   const box=$('hero');if(!box)return;box.textContent='';
   const all=closedAll();if(!all.length){box.hidden=true;return;}box.hidden=false;
@@ -2059,7 +2077,31 @@ async function runScan(first){
   const newp=META.seenPat?pats.filter(p=>!META.seenPat.includes(p.k)&&!HH.includes(p.k)):[];
   META.seenPat=keys;META.lastScan=pkNow();saveMetaSoon();
   SCANRES=first?null:{n,w:nW,l:nL,synced,newp:newp.length};
+  if(first){render();gResults();return;}
   gHide();render();showScanRes();
+}
+function gResults(){
+  const all=closedAll(),pats=patterns(all),have=(META.habits||[]).map(h=>h.key),sel=new Set();
+  const info=k=>({p:habPct(k,all,20),w:habWin(k,all)});
+  gShow(w=>{gHead(w,'');
+    w.append(gHero('Step 2 of 2',pats.length?'We read '+all.length+' trades. Here is what we found.':'We read '+all.length+' trades. No habit stands out as a problem.',pats.length?'Pick one to three habits to work on. We suggest starting with one.':'Nice. Pick a habit to keep strong, or continue.'));
+    const btn=el('button','Continue','gbtn');btn.type='button';
+    const upd=()=>{btn.textContent=sel.size?'Start with '+sel.size+' habit'+(sel.size===1?'':'s'):'Continue';};
+    const list=pats.length?pats.map(p=>p.k):HKEYS.filter(k=>info(k).p);
+    list.forEach((k,ix)=>{const I=info(k),b=I.p?I.p.n-I.p.k:0,n=I.p?I.p.n:0,has=have.includes(k);
+      const c=el('button',null,'gh');c.type='button';
+      const t=el('div',null,'ght');t.append(el('b',HNAME[k]),el('span',has?'Working on it':'Slipped on '+b+' of '+n,'gtag'+(has?' y':'')));c.append(t);
+      if(I.w){const m=el('div',null,'gcmp'),a=el('div'),d=el('div');a.append(el('b',I.w.b+'%'),el('small','won when it slipped'));d.append(el('b',I.w.k+'%'),el('small','won when you kept it'));m.append(a,d);c.append(m);}
+      c.append(el('div','Tip: '+HTIPS[k],'gtip'));
+      const pk=el('div',null,'gpick'),ck=el('span','','gchk');pk.append(ck,document.createTextNode(has?'Already on your Home':ix===0?'Start with this one':'Add this too'));c.append(pk);
+      if(!has&&ix===0&&pats.length){sel.add(k);c.classList.add('sel');ck.textContent='\u2713';}
+      if(has){c.classList.add('sel');ck.textContent='\u2713';}
+      else c.onclick=()=>{if(sel.has(k)){sel.delete(k);c.classList.remove('sel');ck.textContent='';}else{if(sel.size+have.length>=3)return;sel.add(k);c.classList.add('sel');ck.textContent='\u2713';}upd();};
+      w.append(c);});
+    const good=HKEYS.map(k=>({k,p:habPct(k,all,20)})).filter(r=>r.p&&r.p.pct===100&&r.p.n>=5&&!list.includes(r.k));
+    if(good.length){w.append(el('div','You are already good at this','gcapl'));const g=el('div',null,'ggood');good.forEach(r=>{const d=el('div');d.append(el('span',HNAME[r.k]),el('span',r.p.k+' of '+r.p.n+' \u2b50'));d.firstChild.style.color='#f2f6fa';g.append(d);});w.append(g);}
+    upd();btn.onclick=()=>{const add=[...sel].filter(k=>!have.includes(k));if(add.length){META.habits=(META.habits||[]).concat(add.map(k=>({key:k,since:todayKey()})));HAB_NEW=add[0];saveMetaSoon();}gHide();render();};
+    w.append(btn,el('div','You can change your habits any time. This is about habits, not profit.','gnote'));});
 }
 function showScanRes(){const b=$('scanres');if(!b)return;b.textContent='';
   if(!SCANRES){b.hidden=true;return;}
@@ -2082,7 +2124,7 @@ async function gUpload(files,box,after){
   const bt=el('button','Find my habits','gbtn');bt.onclick=()=>{runScan(true);};c.append(bt);box.append(c);}
 function gChoose(){
   gShow(w=>{gHead(w,'Welcome');
-    w.append(gHero('Step 1 of 2','How should we bring in your trades?','We read your history to find your habits. You choose how. You can change this any time.'));
+    w.append(gHero('Step 1 of 2','How should we read your trades?','We look at your history to find your habits. You choose how, and you can change it any time.'));
     // connect card
     const a=el('div',null,'gcard acc'),top=el('div',null,'gtop'),tl=el('div');tl.append(el('h3','Connect Binance'),el('div','Fastest. Stays up to date by itself.','gp'));top.append(tl,el('span','Easiest','gchip'));
     const cp=el('div',null,'gp');cp.innerHTML='Uses a <b>read-only key</b>. It can only look. It can never trade or take money out.';
@@ -2103,7 +2145,7 @@ function gChoose(){
       go.disabled=false;};
     const ht=el('button','Show me how','glink'),hs=gSteps(BN_KEY_STEPS,'A read-only key can only look at your trades. It cannot trade or move money.');hs.hidden=true;hs.style.display='none';
     ht.onclick=()=>{const open=hs.style.display==='none';hs.style.display=open?'flex':'none';ht.textContent=open?'Hide the steps':'Show me how';};
-    a.append(top,cp,cb,form,ht,hs);w.append(a);
+    a.append(top,cp,cb,form,ht,hs,el('div','Unlocks everything: stop loss habit, live balance, daily sync','gp'));w.append(a);
     // upload card
     const u=el('div',null,'gcard');const ut=el('div');ut.append(el('h3','Upload my trading history'),el('div','Not comfortable sharing a key? Download your trade history from Binance and upload it here.','gp'));
     const up=el('div',null,'gp');up.innerHTML='Needs at least <b>one week</b> of trades. A CSV or zip file works.';
@@ -2112,7 +2154,7 @@ function gChoose(){
     const res=el('div');fi.onchange=()=>{if(fi.files&&fi.files.length)gUpload([...fi.files],res);};
     const ht2=el('button','Show me how','glink'),hs2=gSteps(BN_UP_STEPS,'Use Trade History, not Order History. Only trades and fees are read from the file.');hs2.style.display='none';
     ht2.onclick=()=>{const open=hs2.style.display==='none';hs2.style.display=open?'flex':'none';ht2.textContent=open?'Hide the steps':'Show me how';};
-    u.append(ut,up,ub,fi,res,ht2,hs2);w.append(u);
+    u.append(ut,up,ub,fi,res,ht2,hs2,el('div','Shows your habits. Stop loss and live balance need Binance connected.','gp'));w.append(u);
     w.append(el('div','Either way, the app only shows your habits. It never tells you how to trade and never places orders.','gnote'));
     const sk=el('button','Skip for now','glink');sk.onclick=()=>{GATE_SKIP=true;gHide();};w.append(sk);});}
 async function gateStart(offline){
@@ -2120,6 +2162,7 @@ async function gateStart(offline){
   if(!has&&!apiReady()){if(offline||GATE_SKIP)return;gChoose();return;}
   await runScan(false);}
 function upInit(){
+  {const rb=$('replay');if(rb)rb.onclick=()=>{runScan(true);};}
   const f=$('upfile'),b=$('upbtn');if(!f||!b)return;
   b.onclick=()=>f.click();
   f.onchange=async()=>{if(!f.files||!f.files.length)return;const m=$('upmsg');m.className='msg';m.textContent='Reading…';
