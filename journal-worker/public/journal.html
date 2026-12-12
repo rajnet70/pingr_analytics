@@ -2162,6 +2162,7 @@ function habFacts(key,all){
   else {F.head='You closed '+bad.length+' trade'+(bad.length===1?'':'s')+' by hand in a hurry.';F.sub='Each one was closed within '+T.hold+' minutes, before your plan could play out.';
     F.ex='Worst one: '+dstr(worst.t)+', '+worst.t.sym.replace('USDT','')+'. Closed by hand after '+Math.round(worst.t.holdMin)+' minutes. '+res(worst);}
   return F;}
+const HS_={Stop:'stop loss',Calm:'not closing too fast',Patience:'waiting after a loss',Size:'steady position size'};
 function gNumbers(all,FX,list){
   const T=myT(),out=[],usd=v=>(v<0?'−':'+')+'$'+Math.abs(v).toFixed(2),pc=a=>Math.round(a.filter(x=>x>0).length/a.length*100);
   const tests=k=>{const rows=[];all.forEach((t,i)=>{const x=HB[k]&&!HB[k].day?HB[k].test(t,all[i-1]):null;if(x!==null)rows.push({t,ok:x});});return rows;};
@@ -2183,7 +2184,6 @@ function gResults(){
   const list=(pats.length?pats.map(p=>p.k).concat(have.filter(h=>!pats.some(p=>p.k===h))):HKEYS.filter(k=>habPct(k,all,20))).filter(k=>habFacts(k,all));
   const FX={};list.forEach(k=>FX[k]=habFacts(k,all));list.sort((x,y)=>FX[y].b/FX[y].n-FX[x].b/FX[x].n);
   const HS={Stop:'Stop loss',Calm:'Not too fast',Patience:'Waiting',Size:'Position size',Pacing:'Trades a day'};
-  const HS_={Stop:'stop loss',Calm:'not closing too fast',Patience:'waiting after a loss',Size:'steady position size'};
   const col=v=>v>0.30?'#ff4d5e':v>0.15?'#ffc233':'#32e08c';
   const arc=(cx,cy,r,pct,c,w,glow)=>{const C=2*Math.PI*r;return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-opacity=".16" stroke-width="'+w+'"/><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-dasharray="'+(C*pct/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 '+cx+' '+cy+')"'+(glow?' style="filter:drop-shadow(0 0 6px '+c+'88)"':'')+'/>';};
   const kept=k=>Math.round(100-FX[k].b/FX[k].n*100);
@@ -2196,7 +2196,7 @@ function gResults(){
       const top=list.slice(0,3),R=[92,70,48];let sv='<svg width="210" height="210" viewBox="0 0 210 210">';
       top.forEach((k,i)=>{sv+=arc(105,105,R[i],kept(k),col(FX[k].b/FX[k].n),17,true);});sv+='</svg>';
       const hero=el('div',null,'grhero');hero.innerHTML=sv;w.append(hero);
-      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);{const NN=gNumbers(all,FX,list);if(NN.length){w.append(el('div','Your numbers','grcap'));const g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),b=el('b',n.big);b.style.color=n.c;d.append(b,el('span',n.cap));g.append(d);});w.append(g);}}
+      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);{let NN=[];try{NN=gNumbers(all,FX,list);}catch(e){NN=[];}if(NN.length){w.append(el('div','Your numbers','grcap'));const g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),b=el('b',n.big);b.style.color=n.c;d.append(b,el('span',n.cap));g.append(d);});w.append(g);}}
       const lst=el('div',null,'grlist'),det=el('div',null,'grdet');
       const rows={};
       const draw=()=>{
