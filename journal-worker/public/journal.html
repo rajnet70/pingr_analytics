@@ -105,6 +105,14 @@
 .grdet h3{margin:0;font-size:12px;color:#8e9aa6;font-weight:600;letter-spacing:.08em;text-transform:uppercase}.grbig{font-size:23px;font-weight:700;letter-spacing:-.02em;line-height:1.18;margin:8px 0 12px;color:#fff}
 .grdet .gdots i.x{background:var(--ac)}.grdet .gdots i.k{background:#32e08c44}
 .grpick{margin-top:14px;width:100%;padding:13px;border-radius:14px;border:1.5px solid var(--ac,#32e08c);background:transparent;color:var(--ac,#32e08c);font-weight:700;font-size:15px}.grpick.on{background:#32e08c;border-color:#32e08c;color:#00130a}
+.grcap{margin:4px 0 10px;color:#8e9aa6;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.grnum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.grnum div{background:#111113;border-radius:18px;padding:14px;min-width:0}
+.grnum b{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-bottom:6px}.grnum span{font-size:12.5px;line-height:1.35;color:#9aa7b3}
+/* v3: examples in rows, bare numbers */
+.grex{margin-top:5px;font-size:12.5px;line-height:1.35;color:#9aa7b3;font-weight:400}
+.grnum{display:block!important;margin-bottom:10px}.grnum div{background:none!important;border-radius:0!important;padding:14px 0!important;border-bottom:1px solid #ffffff14}
+.grnum b{font-size:42px!important;font-weight:600!important;letter-spacing:-.03em;margin:0 0 3px!important}.grnum span{font-size:13.5px!important;color:#9aa7b3}
+.grrow{align-items:flex-start!important;opacity:.85}.grrow.on{opacity:1}.grpc{margin-top:8px}.grrow svg{margin-top:2px}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -2154,12 +2162,29 @@ function habFacts(key,all){
   else {F.head='You closed '+bad.length+' trade'+(bad.length===1?'':'s')+' by hand in a hurry.';F.sub='Each one was closed within '+T.hold+' minutes, before your plan could play out.';
     F.ex='Worst one: '+dstr(worst.t)+', '+worst.t.sym.replace('USDT','')+'. Closed by hand after '+Math.round(worst.t.holdMin)+' minutes. '+res(worst);}
   return F;}
+function gNumbers(all,FX,list){
+  const T=myT(),out=[],usd=v=>(v<0?'−':'+')+'$'+Math.abs(v).toFixed(2),pc=a=>Math.round(a.filter(x=>x>0).length/a.length*100);
+  const tests=k=>{const rows=[];all.forEach((t,i)=>{const x=HB[k]&&!HB[k].day?HB[k].test(t,all[i-1]):null;if(x!==null)rows.push({t,ok:x});});return rows;};
+  const w=list.find(k=>!HB[k].day&&FX[k]&&FX[k].b>=4);
+  if(w){const R=tests(w),B=R.filter(r=>!r.ok).map(r=>r.t.net),K=R.filter(r=>r.ok).map(r=>r.t.net);
+    if(B.length>=4&&K.length>=4){const b=pc(B),k=pc(K);if(k>=b+8)out.push({big:k+'%',cap:'won when you kept "'+(HS_[w])+'", against '+b+'% when you slipped',c:'#32e08c',pr:1});}
+    const sum=B.reduce((a,x)=>a+x,0);if(B.length>=3&&sum<0)out.push({big:usd(sum),cap:'from the '+B.length+' trades where "'+HS_[w]+'" slipped',c:'#ff4d5e',pr:2});}
+  let run=0,best=0;all.forEach((t,i)=>{const p=all[i-1];if(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=T.wait){run++;if(run>best)best=run;}else run=0;});
+  if(best>=3)out.push({big:(best+1)+' in a row',cap:'your longest run of trades, each started within '+T.wait+' minutes of a loss',c:'#ffc233',pr:3});
+  const fee=all.reduce((a,t)=>a+(+t.fee||0),0);if(fee>=1)out.push({big:'$'+fee.toFixed(2),cap:'paid in fees across '+all.length+' trades',c:'#ffc233',pr:4});
+  const H={};all.forEach(t=>{const m=String(t.open).match(/[ T](\d+):/);if(!m)return;const h=+m[1];(H[h]=H[h]||[]).push(t.net);});
+  const hs=Object.keys(H).filter(h=>H[h].length>=5).map(h=>({h:+h,s:H[h].reduce((a,x)=>a+x,0),n:H[h].length})).sort((a,b)=>a.s-b.s)[0];
+  if(hs&&hs.s<0){const f=h=>((h%12)||12)+(h<12?' AM':' PM');out.push({big:f(hs.h),cap:'is your costliest hour: '+usd(hs.s)+' over '+hs.n+' trades',c:'#ff4d5e',pr:5});}
+  const nd=all.filter(t=>HB.Stop&&HB.Stop.test(t)!==null),WS=nd.filter(t=>HB.Stop.test(t)===true&&t.net<0),NS=nd.filter(t=>HB.Stop.test(t)===false&&t.net<0);
+  if(WS.length>=4&&NS.length>=4){const a=WS.reduce((x,t)=>x+t.net,0)/WS.length,b=NS.reduce((x,t)=>x+t.net,0)/NS.length;if(b<a*1.15)out.push({big:usd(b).replace('+',''),cap:'average loss with no stop, against '+usd(a).replace('+','')+' with one',c:'#ff4d5e',pr:6});}
+  return out.sort((a,b)=>a.pr-b.pr).slice(0,4);}
 function gResults(){
   const all=closedAll(),pats=patterns(all),have=(META.habits||[]).map(h=>h.key),sel=new Set();
   const list=(pats.length?pats.map(p=>p.k).concat(have.filter(h=>!pats.some(p=>p.k===h))):HKEYS.filter(k=>habPct(k,all,20))).filter(k=>habFacts(k,all));
   const FX={};list.forEach(k=>FX[k]=habFacts(k,all));list.sort((x,y)=>FX[y].b/FX[y].n-FX[x].b/FX[x].n);
   const HS={Stop:'Stop loss',Calm:'Not too fast',Patience:'Waiting',Size:'Position size',Pacing:'Trades a day'};
-  const col=v=>v>=0.4?'#ff4d5e':v>=0.15?'#ffc233':'#32e08c';
+  const HS_={Stop:'stop loss',Calm:'not closing too fast',Patience:'waiting after a loss',Size:'steady position size'};
+  const col=v=>v>0.30?'#ff4d5e':v>0.15?'#ffc233':'#32e08c';
   const arc=(cx,cy,r,pct,c,w,glow)=>{const C=2*Math.PI*r;return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-opacity=".16" stroke-width="'+w+'"/><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-dasharray="'+(C*pct/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 '+cx+' '+cy+')"'+(glow?' style="filter:drop-shadow(0 0 6px '+c+'88)"':'')+'/>';};
   const kept=k=>Math.round(100-FX[k].b/FX[k].n*100);
   let act=list[0];
@@ -2171,14 +2196,14 @@ function gResults(){
       const top=list.slice(0,3),R=[92,70,48];let sv='<svg width="210" height="210" viewBox="0 0 210 210">';
       top.forEach((k,i)=>{sv+=arc(105,105,R[i],kept(k),col(FX[k].b/FX[k].n),17,true);});sv+='</svg>';
       const hero=el('div',null,'grhero');hero.innerHTML=sv;w.append(hero);
-      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);
+      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);{const NN=gNumbers(all,FX,list);if(NN.length){w.append(el('div','Your numbers','grcap'));const g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),b=el('b',n.big);b.style.color=n.c;d.append(b,el('span',n.cap));g.append(d);});w.append(g);}}
       const lst=el('div',null,'grlist'),det=el('div',null,'grdet');
       const rows={};
       const draw=()=>{
         list.forEach(k=>rows[k].classList.toggle('on',k===act));
         const F=FX[k0()],c=col(F.b/F.n),k=k0(),has=have.includes(k);det.textContent='';det.style.setProperty('--ac',c);
         det.append(el('h3',(k===list[0]&&!has?'Start here · ':'')+(HNAME[k]||k)),el('div',F.head,'grbig'));
-        const R2=habRes(k,all).slice(-40),dv=el('div',null,'gdots');R2.forEach(x=>dv.append(el('i',null,x?'k':'x')));det.append(dv,el('div',F.sub,'gsub'),el('div',F.ex,'gex'));
+        const R2=habRes(k,all).slice(-40),dv=el('div',null,'gdots');R2.forEach(x=>dv.append(el('i',null,x?'k':'x')));det.append(dv,el('div',F.sub,'gsub'));
         if(F.cost!=null&&F.b>1){const ct=el('div','Together these '+F.b+' trades: '+(F.cost<0?'−':'+')+'$'+Math.abs(F.cost).toFixed(2),'gcost');if(F.cost>=0)ct.style.color='#32e08c';det.append(ct);}
         det.append(el('div','Tip: '+HTIPS[k],'gtip'));
         const pk=el('button',null,'grpick');pk.type='button';
@@ -2188,7 +2213,7 @@ function gResults(){
       const k0=()=>act;
       list.forEach(k=>{const F=FX[k],c=col(F.b/F.n),r=el('button',null,'grrow');r.type='button';
         const ic=el('span');ic.innerHTML='<svg width="54" height="54" viewBox="0 0 54 54">'+arc(27,27,21,kept(k),c,7,false)+'</svg>';
-        const t=el('div',null,'grt');t.append(el('b',HNAME[k]),el('span','Slipped on '+F.b+' of '+F.n));t.lastChild.style.color=c;
+        const t=el('div',null,'grt');t.append(el('b',HNAME[k]),el('span','Slipped on '+F.b+' of '+F.n));t.lastChild.style.color=c;t.append(el('div',F.ex,'grex'));
         const pc=el('span',kept(k)+'%','grpc');pc.style.color=c;r.append(ic,t,pc);r.onclick=()=>{act=k;draw();};rows[k]=r;lst.append(r);});
       w.append(lst,det);
       if(pats.length&&!have.includes(list[0])&&have.length<3)sel.add(list[0]);
