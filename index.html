@@ -63,9 +63,9 @@ details.card>div{padding:0 14px 14px}
     <button id="buyBtn" class="go">Save my bet</button>
   </div>
 
-  <details class="card"><summary>Why this signal</summary><div id="why"></div></details>
+  <details class="card" id="d0" open><summary>Why this signal</summary><div id="why"></div></details>
 
-  <details class="card"><summary><span>My record</span><span id="recSum" class="mut"></span></summary><div>
+  <details class="card" id="d1" open><summary><span>My record</span><span id="recSum" class="mut"></span></summary><div>
     <div id="stats"></div>
     <div style="height:10px"></div>
     <div class="grid">
@@ -76,7 +76,7 @@ details.card>div{padding:0 14px 14px}
     <button id="beepBtn">Sound: off</button>
   </div></details>
 
-  <details class="card"><summary>My bets</summary><div>
+  <details class="card" id="d2" open><summary>My bets</summary><div>
     <div class="small" style="margin-bottom:6px">Newest first. Tap Won or Lost to confirm what Chainlink showed.</div>
     <div id="bets"></div>
     <div style="height:10px"></div>
@@ -84,7 +84,7 @@ details.card>div{padding:0 14px 14px}
     <div class="small" id="copyNote" style="margin-top:8px"></div>
   </div></details>
 
-  <details class="card"><summary>Rules</summary><div class="small">
+  <details class="card" id="d3" open><summary>Rules</summary><div class="small">
     Only 15-minute rounds. Buy in the first minute of the round, only if the share costs 0.53 or less. One bet per round, no adding, no chasing. Stake 2% of your bankroll. Stop for the day when down 10%. After 200 bets, if your win rate is below 52%, stop and re-test.
     Prices here come from Binance. Your market settles on Chainlink, so judge a running round by the Chainlink price in the app. Fee is taken as 2% on top of the share price.
     <div id="src" style="margin-top:6px"></div>
@@ -275,6 +275,12 @@ $('copyBtn').onclick = function(){
   try { navigator.clipboard.writeText(csv).then(function(){ $('copyNote').textContent = 'Copied.'; }, function(){ $('copyNote').textContent = csv; }); } catch(e){ $('copyNote').textContent = csv; }
 };
 async function tick(){ await load(); render(); }
+/* sections start open; if you close one, it stays closed until you open it again */
+['d0','d1','d2','d3'].forEach(function(id){
+  var d = $(id), saved = store('open_' + id);
+  if (saved === false) d.open = false;
+  d.addEventListener('toggle', function(){ store('open_' + id, d.open); });
+});
 tick(); setInterval(tick, 5000); setInterval(render, 1000);
 </script>
 </body>
