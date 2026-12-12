@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Up/Down">
+<title>BTC Up/Down Signal</title>
+<style>
+:root{--bg:#0e1116;--card:#171c24;--line:#262d38;--fg:#e8edf3;--mut:#8b97a7;--up:#1fbf75;--dn:#ef4f5f;--no:#5b6675;--warn:#f0b429}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:15px;font-weight:600;color:var(--mut);margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+#signal{text-align:center;padding:22px 12px}
+#signal .big{font-size:44px;font-weight:800;letter-spacing:.5px}
+#signal .sub{margin-top:6px;color:var(--mut);font-size:15px}
+.up{border-color:var(--up);box-shadow:0 0 0 2px rgba(31,191,117,.25)}.up .big{color:var(--up)}
+.dn{border-color:var(--dn);box-shadow:0 0 0 2px rgba(239,79,95,.25)}.dn .big{color:var(--dn)}
+.no .big{color:var(--no)}
+.late .big{color:var(--warn)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:0}
+.ok{color:var(--up)}.bad{color:var(--dn)}.mut{color:var(--mut)}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input{width:100%;background:#0b0e13;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{background:#222a36;color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-weight:600;width:100%}
+button.go{background:var(--up);color:#06150d;border-color:var(--up)}
+button.goDn{background:var(--dn);color:#1a0508;border-color:var(--dn)}
+button:disabled{opacity:.4}
+.small{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:500}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+.w{color:var(--up)}.l{color:var(--dn)}
+.banner{background:#3a1319;border:1px solid var(--dn);color:#ffd9de;border-radius:12px;padding:12px;margin-bottom:12px;font-weight:600}
+.banner.warn{background:#352a0c;border-color:var(--warn);color:#ffeaa8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>BTC 15-minute Up/Down</span><span id="clock" class="mut"></span></h1>
+  <div id="banners"></div>
+  <div id="signal" class="card no"><div class="big">LOADING</div><div class="sub">Getting the latest candles…</div></div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label>Share price you see (0 to 1)</label><input id="price" inputmode="decimal" placeholder="0.50"></div>
+      <div><label>Stake (2% of bankroll)</label><input id="stake" inputmode="decimal" readonly></div>
+    </div>
+    <div style="height:10px"></div>
+    <div class="grid">
+      <button id="buyBtn" class="go" disabled>I bought</button>
+      <button id="beepBtn">Sound: off</button>
+    </div>
+    <div class="small" id="priceNote" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="small" style="margin-bottom:6px">Why this signal (last closed 15-minute candle)</div>
+    <div id="why"></div>
+  </div>
+
+  <div class="card">
+    <div class="small" style="margin-bottom:6px">Your record</div>
+    <div id="stats"></div>
+    <div style="height:10px"></div>
+    <div class="grid">
+      <div><label>Starting bankroll (USDT)</label><input id="bank0" inputmode="decimal" placeholder="100"></div>
+      <div><label>Current bankroll</label><input id="bankNow" readonly></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="small" style="margin-bottom:6px">Bets (newest first). Tap Won or Lost to confirm what Chainlink showed.</div>
+    <div id="bets"></div>
+    <div style="height:10px"></div>
+    <div class="grid"><button id="copyBtn">Copy log</button><button id="resetBtn">Reset log</button></div>
+    <div class="small" id="copyNote" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card small">
+    Rules: only 15-minute rounds. Buy in the first minute of the round. Only if the share costs 0.53 or less. One bet per round, no adding, no chasing. Stop for the day when down 10%. After 200 bets, if your win rate is below 52%, stop and re-test.
+    Prices here come from Binance. Your market settles on Chainlink, so judge a running round by the Chainlink price in the app. Fee is taken as 2% on top of the share price.
+    <div id="src" style="margin-top:6px"></div>
+  </div>
+</div>
+
+<script>
+/*CORE*/
+var ROUND_MS = 900000;
+function rsiWilder(closes){
+  var avgG = null, avgL = null, out = new Array(closes.length).fill(NaN);
+  for (var i = 1; i < closes.length; i++){
+    var d = closes[i] - closes[i-1], g = d > 0 ? d : 0, l = d < 0 ? -d : 0;
+    if (avgG === null){ avgG = g; avgL = l; } else { avgG = avgG*(13/14) + g/14; avgL = avgL*(13/14) + l/14; }
+    out[i] = avgL === 0 ? 100 : 100 - 100/(1 + avgG/avgL);
+  }
+  return out;
+}
+/* candles: [{t,o,h,l,c}] oldest first, may include the still-forming candle. now: ms. */
+function evaluate(candles, now){
+  var roundStart = Math.floor(now / ROUND_MS) * ROUND_MS;
+  var closed = candles.filter(function(k){ return k.t + ROUND_MS <= now; });
+  var res = {roundStart: roundStart, secIn: (now - roundStart)/1000, ready: false};
+  if (closed.length < 200) { res.reason = 'Not enough candles yet'; return res; }
+  var last = closed[closed.length-1];
+  if (last.t !== roundStart - ROUND_MS) { res.reason = 'Data is behind. Waiting for the newest candle.'; return res; }
+  var n = closed.length, body = [], absb = [];
+  for (var i = 0; i < n; i++){ body.push(closed[i].c - closed[i].o); absb.push(Math.abs(body[i])); }
+  var s = 0; for (var j = n-192; j < n; j++) s += absb[j];
+  var avg = s/192, ratio = avg > 0 ? absb[n-1]/avg : 0;
+  var red = body[n-1] < 0;
+  var A = red && ratio >= 2.5;
+  var rsi = rsiWilder(closed.map(function(k){return k.c;}))[n-1];
+  var hh = -Infinity; for (var m = n-16; m < n; m++) hh = Math.max(hh, closed[m].h);
+  var dist = (hh - last.c)/hh*100;
+  var B = rsi > 70 && last.c >= 0.998*hh;
+  res.ready = true; res.red = red; res.ratio = ratio; res.rsi = rsi; res.dist = dist; res.hh = hh; res.A = A; res.B = B;
+  res.last = last; res.side = A ? 'UP' : (B ? 'DOWN' : null); res.setup = A ? 'A' : (B ? 'B' : null);
+  return res;
+}
+function betPnl(stake, price, win){ return win ? stake/(1.02*price) - stake : -stake; }
+/*ENDCORE*/
+
+var $ = function(id){ return document.getElementById(id); };
+var SRC = [
+  {name:'Binance', url:'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=300', parse:parseBin},
+  {name:'Binance (data host)', url:'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=300', parse:parseBin},
+  {name:'Coinbase', url:'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900', parse:parseCb}
+];
+function parseBin(j){ return j.map(function(r){ return {t:+r[0], o:+r[1], h:+r[2], l:+r[3], c:+r[4]}; }); }
+function parseCb(j){ return j.map(function(r){ return {t:r[0]*1000, l:+r[1], h:+r[2], o:+r[3], c:+r[4]}; }).sort(function(a,b){return a.t-b.t;}); }
+var candles = [], srcName = '', lastOk = 0, state = null, beep = false, audio = null, lastSignalKey = '';
+function store(k, v){ try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch(e){ return null; } }
+var bets = store('bets') || [];
+var bank0 = store('bank0') || 0;
+function fmtT(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit'}).format(new Date(ms)); }
+function dayKey(ms){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi'}).format(new Date(ms)); }
+
+async function load(){
+  for (var i = 0; i < SRC.length; i++){
+    try {
+      var r = await fetch(SRC[i].url, {cache:'no-store'});
+      if (!r.ok) continue;
+      var c = SRC[i].parse(await r.json());
+      if (c.length > 100){ candles = c; srcName = SRC[i].name; lastOk = Date.now(); return true; }
+    } catch(e){}
+  }
+  return false;
+}
+function pnlTotal(){ var t = 0; bets.forEach(function(b){ if (b.status === 'won') t += betPnl(b.stake, b.price, true); else if (b.status === 'lost') t += betPnl(b.stake, b.price, false); }); return t; }
+function bankNow(){ return (+bank0 || 0) + pnlTotal(); }
+function dayStartBank(){
+  var key = dayKey(Date.now()), d = store('dayStart') || {};
+  if (d.key !== key){ d = {key:key, bank:bankNow()}; store('dayStart', d); }
+  return d.bank;
+}
+function dayPnl(){ var key = dayKey(Date.now()), t = 0; bets.forEach(function(b){ if (dayKey(b.roundStart) !== key) return; if (b.status === 'won') t += betPnl(b.stake, b.price, true); else if (b.status === 'lost') t += betPnl(b.stake, b.price, false); }); return t; }
+function settleAuto(){
+  var changed = false;
+  bets.forEach(function(b){
+    if (b.status !== 'open' || Date.now() < b.roundStart + ROUND_MS + 20000) return;
+    var k = candles.find(function(x){ return x.t === b.roundStart; });
+    if (!k || k.t + ROUND_MS > Date.now()) return;
+    var up = k.c >= k.o, win = b.side === 'UP' ? up : !up;
+    b.status = win ? 'won' : 'lost'; b.auto = true; changed = true;
+  });
+  if (changed) store('bets', bets);
+}
+function render(){
+  var now = Date.now();
+  $('clock').textContent = fmtT(now) + ' PKT';
+  var st = evaluate(candles, now); state = st;
+  settleAuto();
+  var stopToday = dayPnl() <= -0.10 * dayStartBank() && dayStartBank() > 0;
+  var settled = bets.filter(function(b){ return b.status === 'won' || b.status === 'lost'; });
+  var wins = settled.filter(function(b){ return b.status === 'won'; }).length;
+  var wr = settled.length ? wins/settled.length*100 : null;
+  var banners = '';
+  if (!candles.length || now - lastOk > 60000) banners += '<div class="banner">No fresh prices for over a minute. Do not trade from this screen until it recovers.</div>';
+  if (stopToday) banners += '<div class="banner">STOP for today. You are down 10% or more from the start of the day.</div>';
+  if (settled.length >= 200 && wr < 52) banners += '<div class="banner">STOP and re-test. After ' + settled.length + ' bets your win rate is ' + wr.toFixed(1) + '%, below 52%.</div>';
+  $('banners').innerHTML = banners;
+
+  var price = parseFloat($('price').value), priceOk = price > 0 && price <= 0.53, haveRound = bets.some(function(b){ return b.roundStart === st.roundStart; });
+  var cls = 'no', big = 'NOTHING', sub = 'No setup. No bet.';
+  if (!st.ready){ cls = 'no'; big = 'WAIT'; sub = st.reason || ''; }
+  else if (stopToday){ cls = 'no'; big = 'STOP'; sub = 'Daily loss limit reached.'; }
+  else if (st.side){
+    var first = st.secIn < 60, left = Math.max(0, Math.ceil(60 - st.secIn));
+    if (haveRound){ cls = 'no'; big = 'DONE'; sub = 'You already have a bet in this round.'; }
+    else if (!first){ cls = 'late'; big = 'TOO LATE'; sub = 'Setup ' + st.setup + ' said ' + st.side + ', but the first minute is over. Skip this round.'; }
+    else if (!(price > 0)){ cls = st.side === 'UP' ? 'up' : 'dn'; big = 'BUY ' + st.side; sub = 'Setup ' + st.setup + '. Enter the share price. Buy only at 0.53 or less. ' + left + 's left.'; }
+    else if (!priceOk){ cls = 'late'; big = 'SKIP'; sub = 'Setup ' + st.setup + ' says ' + st.side + ', but ' + price.toFixed(2) + ' is above 0.53.'; }
+    else { cls = st.side === 'UP' ? 'up' : 'dn'; big = 'BUY ' + st.side; sub = 'Setup ' + st.setup + '. Price ' + price.toFixed(2) + ' is fine. ' + left + 's left in the first minute.'; }
+  } else if (st.ready){ sub = 'No setup on the last closed candle. Next round starts at ' + fmtT(st.roundStart + ROUND_MS) + '.'; }
+  $('signal').className = 'card ' + cls;
+  $('signal').innerHTML = '<div class="big">' + big + '</div><div class="sub">' + sub + '</div>';
+  var key = st.roundStart + ':' + (st.side || '');
+  if (st.ready && st.side && key !== lastSignalKey && st.secIn < 60){ lastSignalKey = key; if (beep) doBeep(); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} document.title = 'BUY ' + st.side + ' - BTC Up/Down'; }
+  if (!(st.ready && st.side && st.secIn < 60)) document.title = 'BTC Up/Down Signal';
+
+  var stake = bankNow() * 0.02;
+  $('stake').value = stake > 0 ? stake.toFixed(2) : '';
+  $('buyBtn').disabled = !(st.ready && st.side && st.secIn < 60 && priceOk && !haveRound && !stopToday && stake > 0);
+  $('buyBtn').className = st.side === 'DOWN' ? 'goDn' : 'go';
+  $('buyBtn').textContent = st.side ? 'I bought ' + st.side : 'I bought';
+  $('priceNote').textContent = priceOk ? 'Break-even win rate at ' + price.toFixed(2) + ' is ' + (price*1.02*100).toFixed(1) + '%.' : (price > 0.53 ? 'Too expensive. 0.53 or less only.' : 'Type the share price from the app.');
+
+  var why = '';
+  if (st.ready){
+    var L = st.last;
+    why += row('Last candle (' + fmtT(L.t) + '-' + fmtT(L.t + ROUND_MS) + ')', (st.red ? 'red' : 'green'), st.red);
+    why += row('Body vs 2-day average', st.ratio.toFixed(2) + 'x (needs 2.5x and red)', st.A);
+    why += row('RSI(14)', st.rsi.toFixed(1) + ' (needs above 70)', st.rsi > 70);
+    why += row('Below the 4-hour high', st.dist.toFixed(2) + '% (needs 0.2% or less)', st.dist <= 0.2);
+    why += row('Setup A (buy UP)', st.A ? 'YES' : 'no', st.A);
+    why += row('Setup B (buy DOWN)', st.B ? 'YES' : 'no', st.B);
+    why += '<div class="small" style="margin-top:6px">BTC ' + L.c.toFixed(1) + ' at last close. Round started ' + fmtT(st.roundStart) + ', ' + Math.floor(st.secIn) + 's ago.</div>';
+  }
+  $('why').innerHTML = why;
+
+  var tot = bets.length, open = bets.filter(function(b){ return b.status === 'open'; }).length;
+  $('stats').innerHTML =
+    row('Bets / settled / open', tot + ' / ' + settled.length + ' / ' + open, true) +
+    row('Win rate', wr === null ? '-' : wr.toFixed(1) + '% (' + wins + ' of ' + settled.length + ')', wr === null || wr >= 52 || settled.length < 200) +
+    row('Today (Pakistan day)', dayPnl().toFixed(2) + ' USDT', dayPnl() >= 0) +
+    row('All time', pnlTotal().toFixed(2) + ' USDT', pnlTotal() >= 0) +
+    row('Bets left before 200 check', Math.max(0, 200 - settled.length), true);
+  $('bankNow').value = bankNow().toFixed(2);
+  var html = '<table><tr><th>Round</th><th>Side</th><th>Price</th><th>Stake</th><th>Result</th></tr>';
+  bets.slice().reverse().slice(0, 40).forEach(function(b){
+    var res;
+    if (b.status === 'open') res = '<span class="mut">running</span>';
+    else res = '<span class="' + (b.status === 'won' ? 'w' : 'l') + '">' + b.status.toUpperCase() + '</span>' + (b.auto ? ' <span class="small">auto</span>' : '');
+    var btns = (Date.now() > b.roundStart + ROUND_MS) ? ' <button style="width:auto;padding:4px 8px;font-size:13px" data-id="' + b.id + '" data-r="won">Won</button> <button style="width:auto;padding:4px 8px;font-size:13px" data-id="' + b.id + '" data-r="lost">Lost</button>' : '';
+    html += '<tr><td>' + fmtT(b.roundStart) + '</td><td>' + b.side + '</td><td>' + b.price.toFixed(2) + '</td><td>' + b.stake.toFixed(2) + '</td><td>' + res + btns + '</td></tr>';
+  });
+  $('bets').innerHTML = bets.length ? html + '</table>' : '<div class="small">No bets yet.</div>';
+  $('src').textContent = srcName ? 'Prices from ' + srcName + ', updated ' + new Date(lastOk).toLocaleTimeString('en-GB',{timeZone:'Asia/Karachi'}) + ' PKT.' : '';
+}
+function row(a, b, good){ return '<div class="row"><span>' + a + '</span><span class="' + (good ? 'ok' : 'bad') + '">' + b + '</span></div>'; }
+function doBeep(){ try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.connect(g); g.connect(audio.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(audio.currentTime + .35); } catch(e){} }
+
+$('buyBtn').onclick = function(){
+  var price = parseFloat($('price').value), stake = parseFloat($('stake').value);
+  if (!state || !state.side || !(price > 0) || !(stake > 0)) return;
+  bets.push({id: Date.now(), roundStart: state.roundStart, side: state.side, setup: state.setup, price: price, stake: stake, status: 'open'});
+  store('bets', bets); render();
+};
+$('bets').onclick = function(e){
+  var id = e.target.getAttribute && e.target.getAttribute('data-id'); if (!id) return;
+  var b = bets.find(function(x){ return String(x.id) === id; }); if (!b) return;
+  b.status = e.target.getAttribute('data-r'); b.auto = false; store('bets', bets); render();
+};
+$('beepBtn').onclick = function(){ beep = !beep; $('beepBtn').textContent = 'Sound: ' + (beep ? 'on' : 'off'); if (beep) doBeep(); };
+$('bank0').value = bank0 || ''; $('bank0').oninput = function(){ bank0 = parseFloat(this.value) || 0; store('bank0', bank0); render(); };
+$('price').oninput = render;
+var resetArmed = false;
+$('resetBtn').onclick = function(){
+  if (!resetArmed){ resetArmed = true; this.textContent = 'Tap again to delete all bets'; setTimeout(function(){ resetArmed = false; $('resetBtn').textContent = 'Reset log'; }, 4000); return; }
+  bets = []; store('bets', bets); resetArmed = false; this.textContent = 'Reset log'; render();
+};
+$('copyBtn').onclick = function(){
+  var csv = 'round_pkt,side,setup,price,stake,result\n' + bets.map(function(b){ return [fmtT(b.roundStart), b.side, b.setup, b.price, b.stake, b.status].join(','); }).join('\n');
+  try { navigator.clipboard.writeText(csv).then(function(){ $('copyNote').textContent = 'Copied.'; }, function(){ $('copyNote').textContent = csv; }); } catch(e){ $('copyNote').textContent = csv; }
+};
+async function tick(){ await load(); render(); }
+tick(); setInterval(tick, 5000); setInterval(render, 1000);
+</script>
+</body>
+</html>
