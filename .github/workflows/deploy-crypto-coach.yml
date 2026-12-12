@@ -1,0 +1,27 @@
+name: Deploy Crypto Coach (Cloudflare)
+
+# Sends the Crypto Coach app (the pingr-journal-api worker) to Cloudflare.
+# Runs when the app files change on main, or by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "journal-worker/**"
+      - "wrangler.jsonc"
+      - ".github/workflows/deploy-crypto-coach.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-crypto-coach
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy pingr-journal-api
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy
