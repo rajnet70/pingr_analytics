@@ -152,6 +152,13 @@ body{background:radial-gradient(130% 30% at 50% -4%,#0b3a2c 0%,#030608 60%)!impo
 #habs .cicard{background:#0d1217!important;border:1px solid #ffffff14!important}#habs .cicard.on{border-color:#32e08c33!important}#habs .cicard.on .cibtn{background:#32e08c14!important;border:1px solid #32e08c55!important}
 .scanres{background:#0d1217!important;border:1px solid #ffffff14!important}
 .brand{display:flex;align-items:center;gap:11px}.tglogo{width:44px;height:44px;flex:none;filter:drop-shadow(0 0 10px #32e08c33)}.brand h1{font-size:25px;font-weight:800;letter-spacing:-.02em;background:none!important;-webkit-text-fill-color:#fff!important;color:#fff!important}.brand h1 span{color:#32e08c!important;-webkit-text-fill-color:#32e08c!important}.brand .tag{font-size:12.5px;color:#8fa3b8;letter-spacing:.01em;margin-top:1px}#gate .brand h1{font-size:19px}#gate .tglogo{width:34px;height:34px}
+#habs .cibtn{background:#ffffff0d!important;color:#e6edf3!important;border:1px solid #ffffff2e!important}#habs .cicard.on .cibtn{background:#32e08c14!important;color:#32e08c!important;border:1px solid #32e08c55!important}
+#habs .cihero2 .cibtn{background:#32e08c!important;color:#03150f!important;border:0!important}
+#habs .cir{background:conic-gradient(#cfe3d8 calc(var(--p)*1%),#1c2631 0)!important}#habs .cipr{color:#8fa3b8}
+.scanres b.g,.scanres .ck+*{color:#e6edf3!important}.scanres .ck{color:#32e08c}
+#readyc .brcard{background:#0d1217!important;border:1px solid #ffffff14!important}#readyc .brcard .brorb:before{opacity:.55}#readyc .brcard .brgo,#readyc .brcard button,#readyc .brcard .brbtn{background:#ffffff12!important;color:#e6edf3!important;border:1px solid #ffffff2e!important}
+.ptadd{background:#ffffff0d!important;color:#e6edf3!important;border:1px solid #ffffff2e!important}
+.ciaff{font-size:12.5px;color:#8fa3b8;margin-top:2px;line-height:1.35}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -1860,22 +1867,23 @@ function habitStats(key,since,all){
 let HAB_NEW=null,HAB_RM=null,FIRST_SEL=new Set(),FIRST_INIT=false;
 function habProof(key,all){
   const T=myT();
-  if(key==='Pacing'){const byD={};all.forEach(t=>byD[t.day]=(byD[t.day]||0)+1);const ds=Object.keys(byD).sort().slice(-7);if(ds.length<3)return '';const k=ds.filter(d=>byD[d]<=T.perDay).length;return 'Kept on '+k+' of your last '+ds.length+' trading days.';}
+  try{if(window.SC)all=all.filter(t=>t.day>=window.SC.dk(29));}catch(e){}
+  if(key==='Pacing'){const byD={};all.forEach(t=>byD[t.day]=(byD[t.day]||0)+1);const ds=Object.keys(byD).sort();if(ds.length<3)return '';const k=ds.filter(d=>byD[d]<=T.perDay).length;return 'Last 30 days: kept it on '+k+' of '+ds.length+' days.';}
   const def=HB[key];if(!def||!def.test)return '';
-  const res=all.slice(-40).map(t=>def.test(t,all[all.indexOf(t)-1])).filter(x=>x!==null).slice(-20);
+  const res=all.map((t,i)=>def.test(t,all[i-1])).filter(x=>x!==null);
   if(res.length<3)return '';const k=res.filter(Boolean).length;
-  return 'You kept it '+k+' of your last '+res.length+' times.';
+  return 'Last 30 days: kept it '+k+' of '+res.length+' times.';
 }
 function patterns(all){
-  const rec=all.slice(-60),idxA=new Map(all.map((t,i)=>[t,i])),T=myT(),sum=a=>a.reduce((x,t)=>x+t.net,0),out=[];
-  const defs=[['Stop','Trading without a stop loss',n=>n+' of your last '+rec.length+' trades had no stop loss.'],
-    ['Patience','Jumping in right after a loss',n=>n+' of your last '+rec.length+' trades came within '+T.wait+' minutes of a loss.'],
-    ['Calm','Closing by hand too fast',n=>n+' trades you closed by hand within '+T.hold+' minutes.'],
-    ['Size','Sizing up right after a loss',n=>n+' times you traded bigger right after a loss.']];
+  const rec=all.filter(t=>!window.SC||t.day>=window.SC.dk(29)),idxA=new Map(all.map((t,i)=>[t,i])),T=myT(),sum=a=>a.reduce((x,t)=>x+t.net,0),out=[];
+  const defs=[['Stop',HNAME.Stop,n=>n+' trades had no stop loss.'],
+    ['Patience',HNAME.Patience,n=>'You rushed back in '+n+' times after a loss.'],
+    ['Calm',HNAME.Calm,n=>'You closed '+n+' trades by hand too early.'],
+    ['Size',HNAME.Size,n=>'You bet bigger after a loss '+n+' times.']];
   defs.forEach(([k,title,tx])=>{const b=rec.filter(t=>HB[k].test(t,all[idxA.get(t)-1])===false);if(b.length>=2)out.push({k,title,n:b.length,cost:Math.max(0,-sum(b)),txt:tx(b.length)});});
   {const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));
    const ds=Object.keys(byD).sort().slice(-30),over=ds.filter(d=>byD[d].length>T.perDay),ot=over.flatMap(d=>byD[d]);
-   if(over.length>=1)out.push({k:'Pacing',title:'Too many trades in a day',n:over.length,cost:Math.max(0,-sum(ot)),txt:over.length+(over.length===1?' day':' days')+' with more than '+T.perDay+' trades.'});}
+   if(over.length>=1)out.push({k:'Pacing',title:HNAME.Pacing,n:over.length,cost:Math.max(0,-sum(ot)),txt:'You went over '+T.perDay+' trades on '+over.length+(over.length===1?' day.':' days.')});}
   out.sort((x,y)=>y.cost-x.cost||y.n-x.n);return out;
 }
 let HAB_EDIT=false;
@@ -1898,11 +1906,11 @@ function renderHabits(){
     const c=el('div',null,'cicard cic2'+(on?' on':'')+(slip?' slip':''));
     const row=el('div',null,'cirow cirow2');
     const ring=el('div',null,'cir');ring.style.setProperty('--p',String(Math.min(100,S.kept/66*100)));ring.append(el('b',String(S.kept)),el('small','of 66'));
-    const tx=el('div',null,'citx');tx.append(el('div','“'+d.aff+'”','cih'));
+    const tx=el('div',null,'citx');tx.append(el('div',HNAME[h.key]||('“'+d.aff+'”'),'cih'),el('div','“'+d.aff+'”','ciaff'));
     const pr=el('div',null,'cipr'+(slip?' slipt':''));
     if(slip)pr.append(document.createTextNode('Paused for now. '));
     else if(S.streak>0)pr.append(document.createTextNode('Streak '+S.streak+(S.streak===1?' day. ':' days. ')));
-    const pf=habProof(h.key,all);if(pf)pr.append(el('b',pf));else if(!S.streak&&!slip)pr.append(document.createTextNode('Your proof builds as you trade.'));
+    const pf=habProof(h.key,all);if(pf){const pb=el('b',pf);try{const pl=window.SC.cur.parts.find(x=>x[0]===h.key);if(pl)pb.style.color=kc(pl[2]);else pb.style.color='#9aa7b3';}catch(e){pb.style.color='#9aa7b3';}pr.append(pb);}else if(!S.streak&&!slip)pr.append(document.createTextNode('Your proof builds as you trade.'));
     tx.append(pr);row.append(ring,tx);
     if(HAB_EDIT){const rm=el('button',HAB_RM===h.key?'Tap to confirm':'Remove','cirm');rm.type='button';
       rm.onclick=()=>{if(HAB_RM!==h.key){HAB_RM=h.key;renderHabits();return;}META.habits=(META.habits||[]).filter(x=>x.key!==h.key);HAB_RM=null;HAB_NEW=null;saveMetaSoon();renderHabits();renderFocus();try{renderSince();}catch(e){}try{renderProgress();}catch(e){}};row.append(rm);}
