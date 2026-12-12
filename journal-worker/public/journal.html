@@ -117,6 +117,17 @@
 .grchip{margin-top:10px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--ac,#32e08c);background:transparent;color:var(--ac,#32e08c);font-weight:700;font-size:13px}.grchip.on{background:#32e08c;border-color:#32e08c;color:#00130a}
 .grrow{opacity:1!important}
 .grgood{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 4px}.grgl{color:#8e9aa6;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-right:2px}.grgi{background:#32e08c1f;color:#32e08c;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600}
+/* v4: smaller + bordered numbers */
+#gate .grh h2{font-size:24px!important;margin:6px 0 2px!important}#gate .grh p{font-size:13.5px!important}#gate .grh .gcap{font-size:11px!important}
+#gate h1{font-size:16px}.grhero{margin:12px 0 2px!important}.grleg{font-size:11.5px!important;margin-bottom:12px!important}
+.grcap{margin:2px 0 8px!important;font-size:11px!important}
+.grnum{display:grid!important;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px!important}
+.grnum div{background:color-mix(in srgb,var(--nc) 11%,#0a0f13)!important;border:1px solid color-mix(in srgb,var(--nc) 45%,transparent)!important;border-radius:16px!important;padding:12px!important;min-width:0}
+.grnum em{font-size:10.5px!important;letter-spacing:.08em}.grnum b{font-size:26px!important;font-weight:700!important;margin:2px 0 5px!important;line-height:1.05}.grnum span{font-size:11.5px!important;line-height:1.35;color:#a7b4c0}
+.grlist{border-radius:18px;padding:2px 12px}.grrow{padding:12px 0!important;gap:11px!important}.grrow svg{width:44px;height:44px}
+.grt b{font-size:14px!important}.grt span{font-size:12px!important}.grex{font-size:11.5px!important}.grpc{font-size:18px!important}
+.grchip{padding:6px 12px!important;font-size:12px!important;margin-top:8px!important}
+#gate .gbtn{padding:14px;font-size:15px}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -2197,10 +2208,10 @@ function gResults(){
     const btn=el('button','Continue','gbtn');btn.type='button';
     const upd=()=>{btn.textContent=sel.size?'Start with '+sel.size+' habit'+(sel.size===1?'':'s'):'Continue';};
     if(list.length){
-      const top=list.slice(0,3),R=[92,70,48];let sv='<svg width="210" height="210" viewBox="0 0 210 210">';
+      const top=list.slice(0,3),R=[92,70,48];let sv='<svg width="168" height="168" viewBox="0 0 210 210">';
       top.forEach((k,i)=>{sv+=arc(105,105,R[i],kept(k),col(FX[k].b/FX[k].n),17,true);});sv+='</svg>';
       const hero=el('div',null,'grhero');hero.innerHTML=sv;w.append(hero);
-      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);{let NN=[];try{NN=gNumbers(all,FX,list);}catch(e){NN=[];}if(NN.length){w.append(el('div','Your numbers','grcap'));const g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),lb=el('em',n.lab||''),b=el('b',n.big);b.style.color=n.c;lb.style.color=n.c;d.append(lb,b,el('span',n.cap));g.append(d);});w.append(g);}}
+      const lg=el('div',null,'grleg');top.forEach(k=>{const i=el('i');i.style.background=col(FX[k].b/FX[k].n);const sp=el('span');sp.append(i,document.createTextNode(HS[k]||HNAME[k]));lg.append(sp);});w.append(lg);{let NN=[];try{NN=gNumbers(all,FX,list);}catch(e){NN=[];}if(NN.length){w.append(el('div','Your numbers','grcap'));const g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),lb=el('em',n.lab||''),b=el('b',n.big);d.style.setProperty('--nc',n.c);b.style.color=n.c;lb.style.color=n.c;d.append(lb,b,el('span',n.cap));g.append(d);});w.append(g);}}
       const lst=el('div',null,'grlist');
       const chips={};
       const paint=()=>{list.forEach(k=>{const c=chips[k],has=have.includes(k),on=has||sel.has(k);c.classList.toggle('on',on);c.textContent=has?'\u2713 On your Home':on?'\u2713 Working on this':'+ Work on this';});};
