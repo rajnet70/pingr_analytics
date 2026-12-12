@@ -38,55 +38,57 @@ th{color:var(--mut);font-weight:500}
 .w{color:var(--up)}.l{color:var(--dn)}
 .banner{background:#3a1319;border:1px solid var(--dn);color:#ffd9de;border-radius:12px;padding:12px;margin-bottom:12px;font-weight:600}
 .banner.warn{background:#352a0c;border-color:var(--warn);color:#ffeaa8}
+details.card{padding:0}
+details.card>summary{list-style:none;padding:14px;font-size:15px;color:var(--mut);cursor:pointer;display:flex;justify-content:space-between}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:'+';color:var(--mut)}
+details[open].card>summary::after{content:'-'}
+details.card>div{padding:0 14px 14px}
+#signal .go2{margin-top:14px;font-size:20px;padding:16px}
+.center{text-align:center}
+#signal .sub{font-size:19px;color:var(--fg);line-height:1.35;padding:0 4px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1><span>BTC 15-minute Up/Down</span><span id="clock" class="mut"></span></h1>
   <div id="banners"></div>
-  <div id="signal" class="card no"><div class="big">LOADING</div><div class="sub">Getting the latest candles…</div></div>
+  <div id="signal" class="card no"><div class="big">LOADING</div><div class="sub">Getting the latest prices...</div></div>
 
-  <div class="card">
-    <div class="grid">
-      <div><label>Share price you see (0 to 1)</label><input id="price" inputmode="decimal" placeholder="0.50"></div>
-      <div><label>Stake (2% of bankroll)</label><input id="stake" inputmode="decimal" readonly></div>
-    </div>
-    <div style="height:10px"></div>
-    <div class="grid">
-      <button id="buyBtn" class="go" disabled>I bought</button>
-      <button id="beepBtn">Sound: off</button>
-    </div>
-    <div class="small" id="priceNote" style="margin-top:8px"></div>
+  <div id="buyPanel" class="card" hidden>
+    <div id="bankAsk" style="margin-bottom:10px"><label>Your bankroll in USDT (asked once)</label><input id="bankQuick" inputmode="decimal" placeholder="100"></div>
+    <label>What price did you pay for the share? (0 to 1)</label>
+    <input id="price" inputmode="decimal" placeholder="0.51">
+    <div class="small" id="priceNote" style="margin:8px 0"></div>
+    <button id="buyBtn" class="go">Save my bet</button>
   </div>
 
-  <div class="card">
-    <div class="small" style="margin-bottom:6px">Why this signal (last closed 15-minute candle)</div>
-    <div id="why"></div>
-  </div>
+  <details class="card"><summary>Why this signal</summary><div id="why"></div></details>
 
-  <div class="card">
-    <div class="small" style="margin-bottom:6px">Your record</div>
+  <details class="card"><summary><span>My record</span><span id="recSum" class="mut"></span></summary><div>
     <div id="stats"></div>
     <div style="height:10px"></div>
     <div class="grid">
       <div><label>Starting bankroll (USDT)</label><input id="bank0" inputmode="decimal" placeholder="100"></div>
       <div><label>Current bankroll</label><input id="bankNow" readonly></div>
     </div>
-  </div>
+    <div style="height:10px"></div>
+    <button id="beepBtn">Sound: off</button>
+  </div></details>
 
-  <div class="card">
-    <div class="small" style="margin-bottom:6px">Bets (newest first). Tap Won or Lost to confirm what Chainlink showed.</div>
+  <details class="card"><summary>My bets</summary><div>
+    <div class="small" style="margin-bottom:6px">Newest first. Tap Won or Lost to confirm what Chainlink showed.</div>
     <div id="bets"></div>
     <div style="height:10px"></div>
     <div class="grid"><button id="copyBtn">Copy log</button><button id="resetBtn">Reset log</button></div>
     <div class="small" id="copyNote" style="margin-top:8px"></div>
-  </div>
+  </div></details>
 
-  <div class="card small">
-    Rules: only 15-minute rounds. Buy in the first minute of the round. Only if the share costs 0.53 or less. One bet per round, no adding, no chasing. Stop for the day when down 10%. After 200 bets, if your win rate is below 52%, stop and re-test.
+  <details class="card"><summary>Rules</summary><div class="small">
+    Only 15-minute rounds. Buy in the first minute of the round, only if the share costs 0.53 or less. One bet per round, no adding, no chasing. Stake 2% of your bankroll. Stop for the day when down 10%. After 200 bets, if your win rate is below 52%, stop and re-test.
     Prices here come from Binance. Your market settles on Chainlink, so judge a running round by the Chainlink price in the app. Fee is taken as 2% on top of the share price.
     <div id="src" style="margin-top:6px"></div>
-  </div>
+  </div></details>
 </div>
 
 <script>
@@ -134,7 +136,7 @@ var SRC = [
 ];
 function parseBin(j){ return j.map(function(r){ return {t:+r[0], o:+r[1], h:+r[2], l:+r[3], c:+r[4]}; }); }
 function parseCb(j){ return j.map(function(r){ return {t:r[0]*1000, l:+r[1], h:+r[2], o:+r[3], c:+r[4]}; }).sort(function(a,b){return a.t-b.t;}); }
-var candles = [], srcName = '', lastOk = 0, state = null, beep = false, audio = null, lastSignalKey = '';
+var curStake = 0, candles = [], srcName = '', lastOk = 0, state = null, beep = false, audio = null, lastSignalKey = '';
 function store(k, v){ try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch(e){ return null; } }
 var bets = store('bets') || [];
 var bank0 = store('bank0') || 0;
@@ -186,30 +188,32 @@ function render(){
   if (settled.length >= 200 && wr < 52) banners += '<div class="banner">STOP and re-test. After ' + settled.length + ' bets your win rate is ' + wr.toFixed(1) + '%, below 52%.</div>';
   $('banners').innerHTML = banners;
 
-  var price = parseFloat($('price').value), priceOk = price > 0 && price <= 0.53, haveRound = bets.some(function(b){ return b.roundStart === st.roundStart; });
-  var cls = 'no', big = 'NOTHING', sub = 'No setup. No bet.';
-  if (!st.ready){ cls = 'no'; big = 'WAIT'; sub = st.reason || ''; }
-  else if (stopToday){ cls = 'no'; big = 'STOP'; sub = 'Daily loss limit reached.'; }
+  var haveRound = bets.some(function(b){ return b.roundStart === st.roundStart; });
+  var secToNext = Math.max(0, Math.ceil((st.roundStart + ROUND_MS - now)/1000));
+  var mmss = Math.floor(secToNext/60) + ':' + ('0' + (secToNext % 60)).slice(-2);
+  var stake = bankNow() * 0.02, stakeText = stake > 0 ? stake.toFixed(2) + ' USDT' : '2% of your bankroll';
+  var cls = 'no', big = 'NOTHING', sub = 'Do nothing. Next round in ' + mmss + '.', canBuy = false;
+  if (!st.ready){ big = 'WAIT'; sub = st.reason || 'Loading...'; }
+  else if (stopToday){ big = 'STOP'; sub = 'You are down 10% today. No more bets today.'; }
   else if (st.side){
     var first = st.secIn < 60, left = Math.max(0, Math.ceil(60 - st.secIn));
-    if (haveRound){ cls = 'no'; big = 'DONE'; sub = 'You already have a bet in this round.'; }
-    else if (!first){ cls = 'late'; big = 'TOO LATE'; sub = 'Setup ' + st.setup + ' said ' + st.side + ', but the first minute is over. Skip this round.'; }
-    else if (!(price > 0)){ cls = st.side === 'UP' ? 'up' : 'dn'; big = 'BUY ' + st.side; sub = 'Setup ' + st.setup + '. Enter the share price. Buy only at 0.53 or less. ' + left + 's left.'; }
-    else if (!priceOk){ cls = 'late'; big = 'SKIP'; sub = 'Setup ' + st.setup + ' says ' + st.side + ', but ' + price.toFixed(2) + ' is above 0.53.'; }
-    else { cls = st.side === 'UP' ? 'up' : 'dn'; big = 'BUY ' + st.side; sub = 'Setup ' + st.setup + '. Price ' + price.toFixed(2) + ' is fine. ' + left + 's left in the first minute.'; }
-  } else if (st.ready){ sub = 'No setup on the last closed candle. Next round starts at ' + fmtT(st.roundStart + ROUND_MS) + '.'; }
+    if (haveRound){ big = 'DONE'; sub = 'You already bet this round. Wait for the next one in ' + mmss + '.'; }
+    else if (!first){ cls = 'late'; big = 'TOO LATE'; sub = 'The first minute is over. Skip this round. Next round in ' + mmss + '.'; }
+    else { cls = st.side === 'UP' ? 'up' : 'dn'; big = 'BUY ' + st.side; sub = 'Buy ' + st.side + ' now. Pay 0.53 or less. Stake ' + stakeText + '. ' + left + ' seconds left.'; canBuy = true; }
+  }
   $('signal').className = 'card ' + cls;
-  $('signal').innerHTML = '<div class="big">' + big + '</div><div class="sub">' + sub + '</div>';
+  $('signal').innerHTML = '<div class="big">' + big + '</div><div class="sub">' + sub + '</div>' + (canBuy ? '<button id="askBtn" class="go2 ' + (st.side === 'DOWN' ? 'goDn' : 'go') + '">I bought ' + st.side + '</button>' : '');
+  var ab = $('askBtn'); if (ab) ab.onclick = function(){ $('buyPanel').hidden = false; $('price').focus(); render(); };
+  if (!canBuy && !$('buyPanel').hidden && document.activeElement !== $('price')) $('buyPanel').hidden = true;
   var key = st.roundStart + ':' + (st.side || '');
-  if (st.ready && st.side && key !== lastSignalKey && st.secIn < 60){ lastSignalKey = key; if (beep) doBeep(); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} document.title = 'BUY ' + st.side + ' - BTC Up/Down'; }
-  if (!(st.ready && st.side && st.secIn < 60)) document.title = 'BTC Up/Down Signal';
-
-  var stake = bankNow() * 0.02;
-  $('stake').value = stake > 0 ? stake.toFixed(2) : '';
-  $('buyBtn').disabled = !(st.ready && st.side && st.secIn < 60 && priceOk && !haveRound && !stopToday && stake > 0);
+  if (canBuy && key !== lastSignalKey){ lastSignalKey = key; if (beep) doBeep(); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} }
+  document.title = canBuy ? ('BUY ' + st.side + ' - BTC Up/Down') : 'BTC Up/Down Signal';
+  curStake = stake; $('bankAsk').hidden = !!(+bank0);
+  var price = parseFloat($('price').value), priceOk = price > 0 && price <= 0.53;
+  $('buyBtn').disabled = !(canBuy && priceOk && stake > 0);
   $('buyBtn').className = st.side === 'DOWN' ? 'goDn' : 'go';
-  $('buyBtn').textContent = st.side ? 'I bought ' + st.side : 'I bought';
-  $('priceNote').textContent = priceOk ? 'Break-even win rate at ' + price.toFixed(2) + ' is ' + (price*1.02*100).toFixed(1) + '%.' : (price > 0.53 ? 'Too expensive. 0.53 or less only.' : 'Type the share price from the app.');
+  $('priceNote').textContent = priceOk ? 'Break-even win rate at ' + price.toFixed(2) + ' is ' + (price*1.02*100).toFixed(1) + '%.' : (price > 0.53 ? 'Too expensive. Do not buy above 0.53.' : (stake > 0 ? '' : 'Type your bankroll above.'));
+  $('recSum').textContent = settled.length ? (wr.toFixed(0) + '% wins, ' + settled.length + ' bets') : 'no bets yet';
 
   var why = '';
   if (st.ready){
@@ -247,10 +251,10 @@ function row(a, b, good){ return '<div class="row"><span>' + a + '</span><span c
 function doBeep(){ try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.connect(g); g.connect(audio.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(audio.currentTime + .35); } catch(e){} }
 
 $('buyBtn').onclick = function(){
-  var price = parseFloat($('price').value), stake = parseFloat($('stake').value);
+  var price = parseFloat($('price').value), stake = curStake;
   if (!state || !state.side || !(price > 0) || !(stake > 0)) return;
   bets.push({id: Date.now(), roundStart: state.roundStart, side: state.side, setup: state.setup, price: price, stake: stake, status: 'open'});
-  store('bets', bets); render();
+  store('bets', bets); $('buyPanel').hidden = true; $('price').value = ''; render();
 };
 $('bets').onclick = function(e){
   var id = e.target.getAttribute && e.target.getAttribute('data-id'); if (!id) return;
@@ -260,6 +264,7 @@ $('bets').onclick = function(e){
 $('beepBtn').onclick = function(){ beep = !beep; $('beepBtn').textContent = 'Sound: ' + (beep ? 'on' : 'off'); if (beep) doBeep(); };
 $('bank0').value = bank0 || ''; $('bank0').oninput = function(){ bank0 = parseFloat(this.value) || 0; store('bank0', bank0); render(); };
 $('price').oninput = render;
+$('bankQuick').oninput = function(){ bank0 = parseFloat(this.value) || 0; store('bank0', bank0); $('bank0').value = bank0 || ''; render(); };
 var resetArmed = false;
 $('resetBtn').onclick = function(){
   if (!resetArmed){ resetArmed = true; this.textContent = 'Tap again to delete all bets'; setTimeout(function(){ resetArmed = false; $('resetBtn').textContent = 'Reset log'; }, 4000); return; }
