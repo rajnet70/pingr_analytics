@@ -159,6 +159,9 @@ body{background:radial-gradient(130% 30% at 50% -4%,#0b3a2c 0%,#030608 60%)!impo
 #readyc .brcard{background:#0d1217!important;border:1px solid #ffffff14!important}#readyc .brcard .brorb:before{opacity:.55}#readyc .brcard .brgo,#readyc .brcard button,#readyc .brcard .brbtn{background:#ffffff12!important;color:#e6edf3!important;border:1px solid #ffffff2e!important}
 .ptadd{background:#ffffff0d!important;color:#e6edf3!important;border:1px solid #ffffff2e!important}
 .ciaff{font-size:12.5px;color:#8fa3b8;margin-top:2px;line-height:1.35}
+.gcard{background:#0d1217!important;border:1px solid #ffffff14!important}.gstep .gm.w{background:#ffffff10!important;color:#8fa3b8!important;border:1.5px solid #ffffff33!important}
+.ghero .gcap,.ghero p,.gnote,.gstep span{color:#8fa3b8!important}.gbar i{background:#32e08c!important}.gbar{background:#ffffff12!important}
+#wrc{display:none!important}#gate .brand .tag{font-size:11.5px}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -486,7 +489,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 </style>
 <div class="wrap">
  <div class="top">
-  <div><div class="brand"><svg class="tglogo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bf5bb"/><stop offset="1" stop-color="#1fbf86"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="#0b1a16"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="13.5" fill="none" stroke="#32e08c" stroke-opacity=".35" stroke-width="1.5"/><circle cx="24" cy="24" r="14" fill="none" stroke="url(#tgg)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="70 18" transform="rotate(-60 24 24)"/><path d="M17.5 19.5h13M24 19.5v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Trade<span>gee</span></h1><div class="tag">Trade by your rules.</div></div></div><div class="sub" id="status" style="margin-top:6px">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
+  <div><div class="brand"><svg class="tglogo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bf5bb"/><stop offset="1" stop-color="#1fbf86"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="#0b1a16"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="13.5" fill="none" stroke="#32e08c" stroke-opacity=".35" stroke-width="1.5"/><circle cx="24" cy="24" r="14" fill="none" stroke="url(#tgg)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="70 18" transform="rotate(-60 24 24)"/><path d="M17.5 19.5h13M24 19.5v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Trade<span>gee</span></h1><div class="tag">Break fewer rules. Trade calmer.</div></div></div><div class="sub" id="status" style="margin-top:6px">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
   <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
  <div id="hpage" hidden></div>
@@ -2202,13 +2205,13 @@ function weekCheck(){const all=allTrades(),ds=[...new Set(all.map(t=>t.day))].so
   return{trades:all.length,days:span,from:ds[0],to:ds[ds.length-1],ok:span>=7};}
 function gShow(build){const g=$('gate');g.textContent='';const w=el('div',null,'gw');build(w);g.append(w);g.hidden=false;document.body.style.overflow='hidden';g.scrollTop=0;}
 function gHide(){const g=$('gate');g.hidden=true;g.textContent='';document.body.style.overflow='';}
-function gHead(w,sub){const h=el('div');const b=el('div',null,'brand');b.innerHTML='<svg class="tglogo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tgg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bf5bb"/><stop offset="1" stop-color="#1fbf86"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="#0b1a16"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="13.5" fill="none" stroke="#32e08c" stroke-opacity=".35" stroke-width="1.5"/><circle cx="24" cy="24" r="14" fill="none" stroke="url(#tgg2)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="70 18" transform="rotate(-60 24 24)"/><path d="M17.5 19.5h13M24 19.5v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Trade<span>gee</span></h1></div>';h.append(b,el('div',sub,'sub'));w.append(h);}
+function gHead(w,sub){const h=el('div');const b=el('div',null,'brand');b.innerHTML='<svg class="tglogo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tgg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bf5bb"/><stop offset="1" stop-color="#1fbf86"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="#0b1a16"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="13.5" fill="none" stroke="#32e08c" stroke-opacity=".35" stroke-width="1.5"/><circle cx="24" cy="24" r="14" fill="none" stroke="url(#tgg2)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="70 18" transform="rotate(-60 24 24)"/><path d="M17.5 19.5h13M24 19.5v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Trade<span>gee</span></h1><div class="tag">Break fewer rules. Trade calmer.</div></div>';h.append(b,el('div',sub,'sub'));w.append(h);}
 function gHero(cap,big,p){const h=el('div',null,'ghero');h.append(el('div',cap,'gcap'),el('b',big));if(p)h.append(el('p',p));return h;}
 function gStep(mark,title,sub,warn){const r=el('div',null,'gstep');const m=el('div',mark,'gm'+(warn?' w':''));const t=el('div');const b=el('b',title),s=el('span',sub);t.append(b,s);r.append(m,t);return{row:r,m,b,s};}
 function gScanView(first){const v={};
   gShow(w=>{gHead(w,first?'Getting ready':'Welcome back');
     w.append(gHero('One moment',first?'Reading your trades to find your habits.':'Scanning your latest trades for habits.',first?'This only takes a few seconds. Everything is based on your own data.':'Checking what changed since you were last here. Takes a few seconds.'));
-    const c=el('div',null,'gcard');v.s1=gStep('●',first?'Bringing in your trades':'Bringing in new trades','',true);v.s2=gStep('○','Studying your habits','Stop losses, waits after a loss, size after a loss, trades per day',true);
+    const c=el('div',null,'gcard');v.s1=gStep('●',first?'Bringing in your trades':'Bringing in new trades','',true);v.s2=gStep('○','Studying your habits','Stop loss, wait after a loss, same size, don\u2019t close early, max trades',true);
     const bar=el('div',null,'gbar');v.bi=el('i');bar.append(v.bi);c.append(v.s1.row,v.s2.row,bar);w.append(c);
     w.append(el('div',first?'Next: the patterns we found, biggest first. You choose which to work on.':'Then straight to your check-in.','gnote'));});
   v.bar=p=>{v.bi.style.width=p+'%';};return v;}
