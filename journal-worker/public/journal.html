@@ -1,6 +1,43 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#070b10"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Crypto Coach">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+
+/* ---- new Home: hero, habit cards, all-habits page ---- */
+#prog,#scorestrip{display:none!important}
+#hero{position:relative;background:radial-gradient(120% 90% at 50% 0%,#14604a 0%,#0b1a16 58%,#0c1117 100%);border:1px solid #ffffff14;border-radius:24px;padding:16px 14px 14px;margin-bottom:12px}
+.hhlv{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:7px;font-size:12px;color:#b9d9cb;background:#ffffff12;border:1px solid #ffffff1a;padding:4px 10px 4px 5px;border-radius:99px}
+.hhlv i{background:linear-gradient(135deg,#ffd166,#ff9f43);color:#3a2300;font-style:normal;font-weight:800;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;font-size:12px}
+.hhring{position:relative;width:170px;height:170px;margin:14px auto 0}.hhv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.hhv b{font-size:52px;font-weight:700;line-height:1;letter-spacing:-.02em;color:#f2f6fa}.hhv span{font-size:12px;color:#8fb5a6;margin-top:4px}
+.hhp{text-align:center;margin:10px 0 0;color:#b9d9cb;font-size:14px}.hhp em{color:#5df0b4;font-style:normal;font-weight:600}
+.hhwk{display:flex;gap:6px;margin:14px 0 6px}.hhwk div{flex:1;text-align:center;font-size:11px;color:#8fa3b8}.hhwk i{display:block;height:34px;border-radius:11px;margin-bottom:5px;background:#1c2631}.hhwk i.g{background:#27c98f}.hhwk i.a{background:#ffb84d}
+.hhcap{font-size:12px;color:#8fa3b8}
+#hcards{margin-bottom:6px}.hlab{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8fa3b8;margin:4px 2px 8px;font-weight:600}
+.hcd{border-radius:22px;padding:16px;margin-top:10px;position:relative;overflow:hidden;color:#f2f6fa}
+.hcd.g{background:linear-gradient(135deg,#17372f,#12261f);border:1px solid #27c98f55}.hcd.a{background:linear-gradient(135deg,#392f17,#262012);border:1px solid #ffb84d55}
+.hcd h3{font-size:17px;margin:0 0 4px;max-width:62%}.hcd p{font-size:13px;color:#a9bdb4;margin:0 0 12px}
+.hbig{position:absolute;right:14px;top:10px;text-align:center}.hbig b{font-size:34px;line-height:1;display:block}.hbig span{font-size:10px;letter-spacing:.08em;color:#a9bdb4}
+.hcd.g .hbig b{color:#5af0b3}.hcd.a .hbig b{color:#ffcf7a}
+.hpips{display:flex;gap:5px}.hpips i{flex:1;height:10px;border-radius:6px;background:#ffffff1a}.hcd.g .hpips i.f{background:#27c98f}.hcd.a .hpips i.f{background:#ffb84d}
+.hsub{font-size:12px;color:#a9bdb4;margin-top:8px}
+.hcd.empty{background:#141c25;border:1px dashed #3a4a42}.hcd.empty h3,.hcd.empty b{max-width:none}
+.hbtn,.hall{display:block;width:100%;min-height:46px;border-radius:14px;font-weight:700;font-size:15px;border:0;margin-top:10px}.hbtn{background:#3ee8a6;color:#04281b}.hall{background:none;color:#5df0b4;border:1px solid #27c98f55}
+.hbadges{display:flex;gap:10px;margin-top:12px}.hbd{flex:1;background:#141c25;border-radius:18px;padding:12px 6px;text-align:center;font-size:11px;color:#9db0c3}.hbd b{display:block;font-size:22px;margin-bottom:2px}.hbd.l{opacity:.4}
+.ltd2{border:1px solid var(--line);border-radius:16px;background:var(--panel);margin-bottom:10px}.ltd2>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font-size:14px;color:var(--mute);cursor:pointer}.ltd2>summary::-webkit-details-marker{display:none}.ltd2>summary b{color:var(--fg)}
+.ltd2 .ltd{border:0;margin:0;border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+#habs .cihero.cihero2{background:linear-gradient(135deg,#2d8cff,#6a5cff);border-color:transparent;color:#fff}
+#habs .cihero2 .cicap,#habs .cihero2 .sub{color:#d8e6ff}#habs .cihero2 .cibig{color:#fff}#habs .cihero2 .cibtn{background:#fff;color:#2740b8;border:0}
+#hpage{position:fixed;inset:0;z-index:60;overflow-y:auto;background:#0c1117;color:#f2f6fa;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(30px + env(safe-area-inset-bottom,0px))}
+#hpage[hidden]{display:none}.hpback{background:none;border:0;color:#5df0b4;font-size:16px;font-weight:600;padding:6px 0}
+#hpage h1{font-size:24px;margin:8px 0 2px}.hplead{color:#8fa3b8;margin-bottom:14px;font-size:14px}
+.hpscore{display:flex;align-items:center;gap:14px;background:#141c25;border:1px solid #243029;border-radius:20px;padding:14px;margin-bottom:12px}
+.hpsc{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;flex:none}.hpsc span{width:60px;height:60px;border-radius:50%;background:#141c25;display:grid;place-items:center;font-size:22px;font-weight:700}
+.hph{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8fa3b8;margin:14px 2px 8px}
+.hpr{background:#141c25;border:1px solid #243029;border-radius:16px;margin-bottom:8px;overflow:hidden}.hpr summary{list-style:none;display:flex;align-items:center;gap:12px;padding:11px 12px;cursor:pointer}.hpr summary::-webkit-details-marker{display:none}
+.hpri{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}.hpri span{width:38px;height:38px;border-radius:50%;background:#141c25;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:-.02em}
+.hpr b{display:block;font-size:15px}.hpr small{color:#8fa3b8;font-size:12.5px}.hpr .go{margin-left:auto;color:#5df0b4;font-size:20px}
+.hpd{padding:0 14px 14px;font-size:13.5px;line-height:1.45}.hpd .tip{background:#3ee8a614;border-radius:12px;padding:10px 12px;margin:10px 0}
+.hpcmp{display:flex;gap:8px;margin:10px 0}.hpcmp div{flex:1;background:#0c1117;border-radius:12px;padding:8px;text-align:center}.hpcmp b{display:block;font-size:20px}.hpcmp small{font-size:11px;color:#8fa3b8}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -331,14 +368,17 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
   <div><h1>Crypto Coach</h1><div class="sub" id="status">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
   <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
+ <div id="hpage" hidden></div>
  <nav class="tabbar" id="tabbar"><button data-go="home" class="on">Home</button><button data-go="insights">Insights</button><button data-go="trades">Trades</button><button data-go="settings">Settings</button></nav>
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
- <section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
- <section id="wrc" data-t="home" hidden></section>
+ <section id="hero" data-t="home" hidden></section>
+ <section id="hcards" data-t="home" hidden></section>
  <div id="coachsays" data-t="home" hidden></div>
  <div class="scanres" id="scanres" data-t="home" hidden></div>
  <section class="panel" id="habs" data-t="home" hidden></section>
+ <section id="wrc" data-t="home" hidden></section>
+ <section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section>
  <section id="prog" data-t="home" hidden></section>
  <section class="panel" id="focus2" data-t="home"></section>
  <section class="panel" id="since" data-t="insights" hidden></section>
@@ -600,13 +640,13 @@ function renderWinRate(){
   const bad=ds.map(t=>tradeRules(asc,asc.indexOf(t)).bad),kept=bad.filter(n=>n===0).length;
   let lab=day;try{lab=day===today?'Today':new Date(day+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});}catch(e){}
   const card=el('div',null,'ltd');
+  const det=el('details',null,'ltd2');
   const top=el('div',null,'ltdtop');top.append(el('span','Last trading day','wlab'),el('span',lab,'ltdd'));
   const big=el('div',null,'ltdbig');big.append(document.createTextNode(pc+'%'),el('small',' won'));
   const sub=el('div',null,'ltdsub');sub.append(document.createTextNode(w+' of '+ds.length+' trade'+(ds.length>1?'s':'')+' \u00b7 '),el('b',(net>=0?'+':'\u2212')+fmt(Math.abs(net)),net>=0?'pos':'neg'),document.createTextNode(' \u00b7 '+kept+' of '+ds.length+' kept your rules'));
   const dots=el('div',null,'ltddots');ds.forEach(t=>{const u=el('u');if(t.net<=0)u.className='l';dots.append(u);});
-  let say=pc>=70?'Strong day. You traded like someone who knows their game.':pc>=50?'Solid day. More than half your trades worked. Be proud of that.':pc>=30?'Some good ones in there. Every win here is your skill, not luck.':'A tougher day, and that happens to everyone. You showed up and looked at it, and that is how you improve.';
-  if(kept===ds.length&&ds.length>1)say+=' You kept every rule too. That is real discipline.';
-  else if(kept>=ds.length/2&&pc>=50)say+=' Most of them followed your rules.';
+  const all=kept===ds.length;
+  const say=all?(pc>=50?'Strong day, and you kept every rule. That is real discipline.':'Not every trade won, but you kept every rule. That is how pros trade.'):(pc>=50?'A good result. A few habits slipped, so keep your eye on those. Luck is not a plan.':'A tougher day. Your habits are the part you control, and that is where we work.');
   card.append(top,big,sub,el('p',say,'ltdsay'),dots);
   const T=myT(),cap=x=>x?x.charAt(0).toUpperCase()+x.slice(1).toLowerCase():'';
   ds.slice().sort((a,b)=>ms(b.close)-ms(a.close)).slice(0,3).forEach(t=>{
@@ -622,7 +662,8 @@ function renderWinRate(){
     else why.forEach(x=>tags.append(el('span','\u2717 '+x,'ltdc a')));
     r.append(tags);card.append(r);});
   const more=el('button','All '+ds.length+' trade'+(ds.length>1?'s':'')+' from this day','ltdmore');more.type='button';more.onclick=()=>setTab('trades');card.append(more);
-  box.append(card);
+  {const sm=el('summary');sm.append(el('span','Last trading day \u00b7 '+lab),el('b',pc+'% won \u203a'));det.append(sm,card);}
+  box.append(det);
 }
 function coachSays(all){
   const c=all.filter(t=>!t.openPos&&t.close);if(!c.length)return null;
@@ -630,23 +671,24 @@ function coachSays(all){
   const age=(ms(pkNow())-ms(t.close))/60000;if(age>240||age<-5)return null;
   if(Math.abs(t.net)<0.03)return null;
   const day=pkDay(),win=t.net>0;
-  const tests={Calm:HB.Calm.test(t),Patience:HB.Patience.test(t,p),Size:HB.Size.test(t,p)};
-  const broke=['Calm','Patience','Size'].filter(k=>tests[k]===false);
+  const tests={Stop:HB.Stop.test(t),Calm:HB.Calm.test(t),Patience:HB.Patience.test(t,p),Size:HB.Size.test(t,p)};
+  const broke=['Stop','Calm','Patience','Size'].filter(k=>tests[k]===false);
   const last3=c.slice(-3),last2=c.slice(-2);
   const three=last3.length===3&&last3.every(x=>x.net>0&&x.day===day),twoL=last2.length===2&&last2.every(x=>x.net<=0&&x.day===day);
   const hold=t.holdMin==null?null:Math.round(t.holdMin);
   let kind='',msg='';
   if(win){
-    if(broke.length){kind='w';msg={Calm:'Good result, but it closed very fast. Fast wins can be luck. Holding is the habit.',Patience:'Good result, but it came right after a loss. Winning that way is risky. Waiting is the habit.',Size:'Good result, but that size was different from your usual. The win is nice. Steady size is the habit.'}[broke[0]];}
+    if(broke.length){kind='w';msg={Stop:'Good result, but there was no stop loss on it. A stop is the habit, win or lose.',Calm:'Good result, but you closed it by hand very fast. Fast wins can be luck. Giving it time is the habit.',Patience:'Good result, but it came right after a loss. Winning that way is risky. Waiting is the habit.',Size:'Good result, but you sized up right after a loss. The win is nice. Steady size is the habit.'}[broke[0]];}
     else if(three){kind='w';msg='Three wins in a row. This is when people get careless. Same size, same patience.';}
     else{const ps=[];
-      if(tests.Calm===true&&hold!=null)ps.push('held it '+hold+' minute'+(hold===1?'':'s'));
-      if(tests.Size===true)ps.push('stayed in your usual size');
+      if(tests.Stop===true)ps.push('had your stop loss in');
+      {const X=tradeExit(t);if(X&&X.exit==='hand'&&tests.Calm===true&&hold!=null)ps.push('gave it '+hold+' minute'+(hold===1?'':'s'));}
+      if(tests.Size===true)ps.push('kept your size steady after a loss');
       if(tests.Patience===true)ps.push('waited after your last loss');
       msg=ps.length?'Nice one. You '+(ps.length>1?ps.slice(0,-1).join(', ')+' and '+ps[ps.length-1]:ps[0])+'. That is the habit working.':'Nice one. That is a win in the books.';}
   }else{
     kind='l';
-    if(broke.length)msg={Calm:'That one closed fast. Next time give it more time.',Patience:'It came fast after a loss. Take a breath before the next one.',Size:'That size was off your usual. Next time stay in your range.'}[broke[0]];
+    if(broke.length)msg={Stop:'No stop loss on that one. Next time set it the moment you enter.',Calm:'You closed that one by hand fast. Next time give it more time.',Patience:'It came fast after a loss. Take a breath before the next one.',Size:'You sized up right after a loss. Next time keep the same size.'}[broke[0]];
     else if(twoL)msg='Two losses in a row. Take a short break before the next one.';
     else msg='A loss happens to everyone. '+(tests.Patience===true?'You did not chase it, and that is the pro move.':'You followed your habits, and that is the pro move.');
   }
@@ -695,7 +737,7 @@ function focusLine(ts){
   if(c.length<5)return null;
   const f=(x,d=2)=>(x<0?'−':'')+Math.abs(x).toFixed(d);
   const rl=[];for(let i=1;i<c.length;i++){const gap=(ms(c[i].open)-ms(c[i-1].close))/60000;if(c[i-1].net<=0&&gap>=0&&gap<myT().wait)rl.push(c[i]);}
-  const cands=[[c.filter(t=>t.holdMin<=myT().hold),HABITS[0].txt],[rl,HABITS[1].txt],[c.filter(t=>t.entryAmt>sizeRange().hi),HABITS[2].txt],[c.filter(t=>t.entryAmt<sizeRange().lo),HABITS[3].txt],[c.filter(t=>t.hr<18),'Only trade in your evening window, 6 PM to midnight']]
+  const cands=[[c.filter(t=>HABITS[0].broke(t)),HABITS[0].txt],[rl,HABITS[1].txt],[c.filter((t,i)=>HABITS[2].broke(t,c[i-1])),HABITS[2].txt],[c.filter(t=>HABITS[3].broke(t)),HABITS[3].txt],[c.filter(t=>t.hr<18),'Only trade in your evening window, 6 PM to midnight']]
     .map(([set,txt])=>({txt,n:set.length,net:set.reduce((x,t)=>x+t.net,0)})).filter(x=>x.n>=3&&x.net<0&&!(window.FIXEDTXT||[]).includes(x.txt)).sort((a,b)=>a.net-b.net);
   const total=c.reduce((x,t)=>x+t.net,0);
   if(!cands.length)return {txt:'No single clear leak right now',sub:'Keep following your rules and upload again tomorrow.'};
@@ -1072,7 +1114,7 @@ function render(){
   const adjDay=d=>ADJ.filter(a=>a.day===d).reduce((x,a)=>x+a.diff,0);const adjToday=adjDay(new Date().toISOString().slice(0,10));S2.adjDay=adjDay;
   $('lim').value=eff;$('autolim').checked=META.autoLimit!==false;$('sb').value=META.startBal;$('gl').value=META.goal||'';$('bb').value='';$('bb').placeholder='now '+fmt(PS.bal);$('sd').value=META.startDate;
   try{renderAccount();}catch(e){}
-  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderWinRate();}catch(e){}try{renderCoachSays();}catch(e){}try{renderScore();}catch(e){}try{renderFocus();}catch(e){}try{renderHabits();}catch(e){}try{renderSince();}catch(e){}try{renderProgress();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
+  try{renderDayList();}catch(e){}try{renderAlert();}catch(e){}try{renderWinRate();}catch(e){}try{renderCoachSays();}catch(e){}try{renderScore();}catch(e){}try{renderHero();}catch(e){}try{renderFocus();}catch(e){}try{renderHabits();}catch(e){}try{renderSince();}catch(e){}try{renderProgress();}catch(e){}try{renderThenNow();}catch(e){}try{renderRecap();}catch(e){}try{renderCharts();}catch(e){}
   renderAdvisor(all,adjToday);
   renderCoach(all,eff,adjToday);
   const ld=$('ladder');ld.textContent='';
@@ -1318,11 +1360,12 @@ function myT(){
   }catch(e){}
   _TH=v;_THk=k;return v;
 }
+const sizedUp=(t,p)=>!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=180&&p.entryAmt>0&&t.entryAmt>p.entryAmt*1.3;
 const HABITS=[
- {key:'scalp',get txt(){const T=myT();return T.holdMine?'Hold each trade at least '+T.hold+' min. You usually hold about '+T.hmed:'Skip scalps under 5 minutes';},get fb(){return 'Scalps under '+myT().hold+' minutes';},get name(){return 'scalps under '+myT().hold+' minutes';},broke:(t)=>t.holdMin!=null&&t.holdMin<=myT().hold},
+ {key:'scalp',get txt(){return 'When you close a trade by hand, give it at least '+myT().hold+' min';},get fb(){return 'Closing by hand within '+myT().hold+' minutes';},get name(){return 'closing by hand too fast';},broke:(t)=>{const X=tradeExit(t);return !!X&&X.exit==='hand'&&t.holdMin!=null&&t.holdMin<=myT().hold;}},
  {key:'reentry',get txt(){const T=myT();return T.waitMine?'Wait at least '+T.wait+' min after a loss. You usually wait about '+T.wmed:'Wait 15 minutes after a loss before the next trade';},get fb(){return 'Re-entering within '+myT().wait+' min';},name:'quick re-entries after a loss',broke:(t,p)=>!!p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<myT().wait},
- {key:'big',get txt(){return 'Keep size close to your usual, about '+Math.round(sizeRange().mid)+' USDT';},fb:null,name:'oversized trades',broke:t=>t.entryAmt>sizeRange().hi},
- {key:'small',get txt(){return 'Do not open positions far below your usual, about '+Math.round(sizeRange().mid)+' USDT';},fb:null,name:'undersized trades',broke:t=>t.entryAmt<sizeRange().lo}];
+ {key:'big',txt:'After a loss, keep the same size as before',fb:null,name:'sizing up after a loss',broke:(t,p)=>sizedUp(t,p)},
+ {key:'nostop',txt:'Set a stop loss on every trade',fb:null,name:'trades with no stop loss',broke:(t)=>{const X=tradeExit(t);return !!X&&!X.hadStop;}}];
 function habitState(all){
   const c=all.filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));const out={};
   HABITS.forEach(h=>{const fl=c.map((t,i)=>!!h.broke(t,c[i-1]));const n=fl.length;
@@ -1425,27 +1468,26 @@ function renderScore(){
   const idx=new Map(all.map((t,i)=>[t,i]));
   // recent days count more: the last day of the window counts 3x, the day before 2x, older days 1x
   const wt=(day,hi)=>{const n=Math.round((new Date(hi+'T00:00:00Z')-new Date(day+'T00:00:00Z'))/86400e3);return n<=0?3:n===1?2:1;};
+  const trk=all.some(t=>tradeExit(t));
   const calc=(lo,hi)=>{
     const c=all.filter(t=>t.day>=lo&&t.day<=hi);if(c.length<5)return null;
     const ok=k=>{const h=HABITS.find(x=>x.key===k);let a=0,b=0;c.forEach(t=>{const w=wt(t.day,hi);b+=w;if(!h.broke(t,all[idx.get(t)-1]))a+=w;});return a/b*100;};
     const byDay={};c.forEach(t=>byDay[t.day]=(byDay[t.day]||0)+1);let pa=0,pb=0;Object.keys(byDay).forEach(d=>{const w=wt(d,hi);pb+=w;if(byDay[d]<=myT().perDay)pa+=w;});
     const pace=pa/pb*100;
-    let sa=0,sb=0;c.forEach(t=>{const w=wt(t.day,hi);sb+=w;if(inSize(t))sa+=w;});
-    const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',sa/sb*100],['Calm',ok('scalp')]];
-    return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
+    const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',ok('big')]].concat(trk?[['Stop',ok('nostop')],['Calm',ok('scalp')]]:[]);
+    return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/parts.length),n:c.length};
   };
   const todayCalc=()=>{
     const td=todayKey(),c=all.filter(t=>t.day===td);if(c.length<3)return {n:c.length,none:true};
     const ok=k=>{const h=HABITS.find(x=>x.key===k);return c.filter(t=>!h.broke(t,all[idx.get(t)-1])).length/c.length*100;};
     const P=myT().perDay,pace=c.length<=P?100:P/c.length*100;
-    const size=c.filter(inSize).length/c.length*100;
-    const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',size],['Calm',ok('scalp')]];
-    return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/4),n:c.length};
+    const parts=[['Patience',ok('reentry')],['Pacing',pace],['Size',ok('big')]].concat(trk?[['Stop',ok('nostop')],['Calm',ok('scalp')]]:[]);
+    return{parts,score:Math.round(parts.reduce((x,y)=>x+y[1],0)/parts.length),n:c.length};
   };
   const cur=calc(dk(6),dk(0)),prev=calc(dk(13),dk(7));window.SC={cur,prev,all,dk};
   box.append(el('h2','Discipline score · based on your last 7 days'));
   if(!cur){box.append(el('div','Score appears after 5 trades in the last 7 days.','msg'));return;}
-  const TT=myT();const NM={Patience:['Waiting after a loss','Wait '+TT.wait+' minutes before the next trade'],Pacing:['Trades per day','Stop after '+TT.perDay+' trades'],Size:['Steady trade size','Stay inside your size range'],Calm:['Holding time','Keep each trade open '+TT.hold+'+ minutes']};
+  const TT=myT();const NM={Patience:['Waiting after a loss','Wait '+TT.wait+' minutes before the next trade'],Pacing:['Trades per day','Stop after '+TT.perDay+' trades'],Size:['Steady size after a loss','After a loss, keep the same size'],Stop:['Stop loss on every trade','Set a stop loss each time'],Calm:['Not closing too fast','When you close by hand, give it '+TT.hold+'+ minutes']};
   const worst=cur.parts.slice().sort((a,b)=>a[1]-b[1])[0];
   const T=todayCalc();window.SC.today=T;
   const g=el('div',null,'sc2');
@@ -1463,7 +1505,76 @@ function renderScore(){
     let tt;if(T.none)tt='Today – · week '+Math.round(v);else if(n==='Pacing')tt='Today '+T.n+' of '+TT.perDay+' · week '+Math.round(v);else tt='Today '+Math.round(T.parts[i][1])+' · week '+Math.round(v);
     l.append(el('b',NM[n][0]),el('span',tt));const t=document.createElement('i'),u=document.createElement('u');u.style.width=Math.round(v)+'%';t.append(u);r.append(l,t,el('em',String(Math.round(v))));rows.append(r);});
   box.append(rows);
-  box.append(el('div','Weakest habit this week: '+NM[worst[0]][0].toLowerCase()+'. '+({Patience:'You often trade again too soon after a loss.',Pacing:'You often do too many trades in a day.',Size:'Many trades were much bigger or smaller than your usual.',Calm:'Many trades were closed too fast.'}[worst[0]])+' The score is about habits, not profit.','msg'));
+  box.append(el('div','Weakest habit this week: '+NM[worst[0]][0].toLowerCase()+'. '+({Patience:'You often trade again too soon after a loss.',Pacing:'You often do too many trades in a day.',Size:'You often traded bigger right after a loss.',Stop:'Some trades had no stop loss.',Calm:'Many trades were closed by hand too fast.'}[worst[0]])+' The score is about habits, not profit.','msg'));
+}
+
+// ---- new Home: hero ring, week strip, habit cards, all-habits page ----
+const MILES=[7,21,45,66],HKEYS=['Stop','Patience','Calm','Size','Pacing'];
+const HTIPS={Stop:'Set your stop the moment you enter, before anything else.',Calm:'When you close by hand, wait a few minutes first. Let the plan work.',Patience:'After a loss, stand up for a few minutes before the next trade.',Size:'After a loss, keep the same size as before.',Pacing:'Pick your number of trades for the day and stop when you reach it.'};
+function closedAll(){return allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));}
+function habRes(key,all){const def=HB[key];if(!def)return[];
+  if(def.day){const byD={};all.forEach(t=>byD[t.day]=(byD[t.day]||0)+1);const P=myT().perDay;return Object.keys(byD).sort().map(d=>byD[d]<=P);}
+  const r=[];all.forEach((t,i)=>{const x=def.test(t,all[i-1]);if(x!==null)r.push(x);});return r;}
+function habPct(key,all,n){const r=habRes(key,all).slice(-(n||20));if(r.length<3)return null;const k=r.filter(Boolean).length;return{pct:Math.round(k/r.length*100),k,n:r.length};}
+function habWin(key,all){const def=HB[key];if(!def||def.day)return null;const b=[],k=[];all.forEach((t,i)=>{const x=def.test(t,all[i-1]);if(x===null)return;(x?k:b).push(t.net>0);});
+  if(b.length<4||k.length<4)return null;const w=a=>Math.round(a.filter(Boolean).length/a.length*100);return{b:w(b),k:w(k)};}
+function renderHero(){
+  const box=$('hero');if(!box)return;box.textContent='';
+  const all=closedAll();if(!all.length){box.hidden=true;return;}box.hidden=false;
+  const R=recapData(),H=(META.habits||[]).filter(h=>HB[h.key]);
+  let pts=0;H.forEach(h=>{try{pts+=habitStats(h.key,h.since,all).kept;}catch(e){}});
+  const lvl=1+Math.floor(pts/7),lv=el('div',null,'hhlv');lv.append(el('i',String(lvl)),document.createTextNode('Level '+lvl));box.append(lv);
+  const sc=R?R.score:null,C=2*Math.PI*73,ring=el('div',null,'hhring');
+  ring.innerHTML='<svg width="170" height="170" viewBox="0 0 170 170"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#3ee8a6"/><stop offset="1" stop-color="#8af7d3"/></linearGradient></defs><circle cx="85" cy="85" r="73" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"/>'+(sc!=null?'<circle cx="85" cy="85" r="73" fill="none" stroke="url(#hg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*sc/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 85 85)"/>':'')+'</svg>';
+  const v=el('div',null,'hhv');v.append(el('b',sc!=null?String(sc):'\u2013'),el('span','Discipline score'));ring.append(v);box.append(ring);
+  const p=el('p',null,'hhp');
+  if(R&&R.delta!=null&&R.delta!==0){p.append(document.createTextNode(R.delta>0?'Up ':'Down '),el('em',Math.abs(R.delta)+' points'),document.createTextNode(R.delta>0?' from last week. Keep going.':' from last week. A fresh week starts today.'));}
+  else if(R)p.textContent='Steady week. Steady wins.';else p.textContent='Your score appears after 5 trades in a week.';
+  box.append(p);
+  if(R&&window.SC){const wk=el('div',null,'hhwk');R.dots.forEach((d,i)=>{const day=window.SC.dk(6-i);let lab='';try{lab=new Date(day+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'});}catch(e){}
+      const c=el('div');c.append(el('i',null,d==='g'?'g':d==='a'?'a':''),document.createTextNode(lab));wk.append(c);});
+    box.append(wk,el('div','This week: '+R.clean+' clean day'+(R.clean===1?'':'s'),'hhcap'));}
+}
+function renderHcards(){
+  const box=$('hcards');if(!box)return;box.textContent='';
+  const all=closedAll();if(!all.length){box.hidden=true;return;}box.hidden=false;
+  const H=(META.habits||[]).filter(h=>HB[h.key]);
+  box.append(el('div','My habits','hlab'));
+  if(!H.length){const c=el('div',null,'hcd empty');c.append(el('b','Pick the habit you want to work on'),el('p','We looked at your trades and found where to start.'));const b=el('button','See my habits','hbtn');b.type='button';b.onclick=openHabPage;c.append(b);box.append(c);}
+  H.forEach(h=>{
+    const def=HB[h.key],S=habitStats(h.key,h.since,all),res=habRes(h.key,all).slice(-8),k=res.filter(Boolean).length,good=res.length<3||k/res.length>=0.75;
+    const c=el('div',null,'hcd '+(good?'g':'a')),big=el('div',null,'hbig');big.append(el('b',String(S.streak)),el('span',S.streak===1?'DAY IN A ROW':'DAYS IN A ROW'));
+    c.append(big,el('h3',HNAME[h.key]||h.key),el('p',res.length>=3?'Kept '+k+' of your last '+res.length+(def.day?' days':' trades'):'Builds as you trade'));
+    const nx=MILES.find(m=>m>S.streak)||66,pips=el('div',null,'hpips');for(let i=0;i<10;i++)pips.append(el('i',null,i<Math.round(S.streak/nx*10)?'f':''));
+    c.append(pips,el('div','Next reward at '+nx+' days','hsub'));box.append(c);});
+  const more=el('button','See all my habits \u203a','hall');more.type='button';more.onclick=openHabPage;box.append(more);
+  const byDay={};all.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));const idx=new Map(all.map((t,i)=>[t,i]));
+  const clean=d=>byDay[d].length<=myT().perDay&&!byDay[d].some(t=>HABITS.some(h=>h.broke(t,all[idx.get(t)-1])));
+  let run=0,max=0;Object.keys(byDay).sort().forEach(d=>{if(clean(d)){run++;if(run>max)max=run;}else run=0;});
+  const bw=el('div',null,'hbadges');[['\ud83c\udf31','First clean day',1],['\ud83d\udd25','3 clean days',3],['\ud83c\udfc6','7 clean days',7]].forEach(([e,n,m])=>{const d=el('div',null,'hbd'+(max>=m?'':' l'));d.append(el('b',e),document.createTextNode(n));bw.append(d);});
+  box.append(bw);
+}
+function openHabPage(){
+  const pg=$('hpage');if(!pg)return;pg.textContent='';pg.hidden=false;document.body.style.overflow='hidden';
+  const all=closedAll(),R=recapData();
+  const back=el('button','\u2039 Back','hpback');back.type='button';back.onclick=()=>{pg.hidden=true;document.body.style.overflow='';};pg.append(back,el('h1','My habits'),el('div','Your last '+Math.min(all.length,60)+' trades. Pick up to 3 to work on.','hplead'));
+  if(R){const sc=el('div',null,'hpscore'),ri=el('div',null,'hpsc');ri.style.background='conic-gradient(#3ee8a6 '+R.score+'%,#2a3631 0)';ri.append(el('span',String(R.score)));const tx=el('div');tx.append(el('b','Discipline score'),el('div',R.delta==null?'Based on your last 7 days.':(R.delta>=0?'Up ':'Down ')+Math.abs(R.delta)+' from last week.','hplead'));tx.lastChild.style.margin='2px 0 0';sc.append(ri,tx);pg.append(sc);}
+  const rows=HKEYS.map(k=>({k,p:habPct(k,all,20),w:habWin(k,all)}));
+  rows.sort((a,b)=>(a.p?a.p.pct:999)-(b.p?b.p.pct:999));
+  pg.append(el('div','Lowest first','hph'));
+  const chosen=()=>(META.habits||[]).filter(h=>HB[h.key]).map(h=>h.key);
+  rows.forEach(r=>{
+    const d=el('details',null,'hpr'),s=el('summary'),ri=el('div',null,'hpri');const pc=r.p?r.p.pct:0;
+    ri.style.background='conic-gradient('+(pc>=90?'#27c98f':pc>=60?'#ffb84d':'#ff8a80')+' '+pc+'%,#2a3631 0)';ri.append(el('span',r.p?pc+'%':'\u2013'));
+    const t=el('div');t.append(el('b',HNAME[r.k]),el('small',r.p?'Kept '+r.p.k+' of '+r.p.n+(HB[r.k].day?' days':' trades')+(pc===100?' \u2b50':''):(r.k==='Stop'||r.k==='Calm')?'Needs your Binance connection':'Needs a few more trades'));
+    s.append(ri,t,el('span','\u203a','go'));d.append(s);
+    const body=el('div',null,'hpd');body.append(el('div',HTIPS[r.k],'tip'));
+    if(r.w){const c=el('div',null,'hpcmp'),a=el('div'),b=el('div');a.append(el('b',r.w.b+'%'),el('small','won when it slipped'));b.append(el('b',r.w.k+'%'),el('small','won when you kept it'));c.append(a,b);body.append(c);}
+    const on=chosen().includes(r.k),btn=el('button',on?'\u2713 Working on this':'Work on this','hbtn');btn.type='button';
+    if(on||chosen().length>=3){btn.disabled=true;if(!on)btn.textContent='You are working on 3 habits';btn.style.opacity='.6';}
+    btn.onclick=()=>{META.habits=(META.habits||[]).concat([{key:r.k,since:todayKey()}]);HAB_NEW=r.k;saveMetaSoon();try{renderHabits();renderFocus();renderProgress();}catch(e){}openHabPage();};
+    body.append(btn);d.append(body);pg.append(d);});
+  pg.scrollTop=0;
 }
 function renderCharts(){
   const box=$('charts');if(!box)return;box.textContent='';
@@ -1516,9 +1627,9 @@ function renderCharts(){
 function recapData(){
   const S=window.SC;if(!S||!S.cur)return null;const {cur,prev,all,dk}=S;
   const rb=HABITS.find(h=>h.key==='reentry'),sc=HABITS.find(h=>h.key==='scalp'),idx=new Map(all.map((t,i)=>[t,i]));
-  const rush=(lo,hi)=>all.filter(t=>t.day>=lo&&t.day<=hi&&(rb.broke(t,all[idx.get(t)-1])||sc.broke(t))).length;
+  const rush=(lo,hi)=>all.filter(t=>t.day>=lo&&t.day<=hi&&HABITS.some(h=>h.broke(t,all[idx.get(t)-1]))).length;
   const r1=rush(dk(6),dk(0)),r0=rush(dk(13),dk(7));
-  const dots=[];for(let i=6;i>=0;i--){const d=dk(i),c=all.filter(t=>t.day===d);dots.push(!c.length?'':(c.length>myT().perDay||c.some(t=>rb.broke(t,all[idx.get(t)-1])))?'a':'g');}
+  const dots=[];for(let i=6;i>=0;i--){const d=dk(i),c=all.filter(t=>t.day===d);dots.push(!c.length?'':(c.length>myT().perDay||c.some(t=>HABITS.some(h=>h.broke(t,all[idx.get(t)-1]))))?'a':'g');}
   const clean=dots.filter(x=>x==='g').length,used=dots.filter(x=>x).length;
   let streak=0;try{streak=streakInfo(allTrades(),planState(allTrades(),META).limit,META.calm||[],META).cur;}catch(e){}
   const change=r0>0?Math.round((r1-r0)/r0*100):null;
@@ -1560,15 +1671,18 @@ async function shareRecap(R){
 }
 // ---- habits you commit to: one streak per rule, counted from your real trades ----
 const HB={
- Calm:{get n(){return 'Keep each trade open for at least '+myT().hold+' minutes';},get aff(){return 'I give every trade at least '+myT().hold+' minutes.';},say:'You waited when it was hard.',
-  test:(t)=>t.holdMin==null?null:!(t.holdMin<=myT().hold),
-  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade stayed':'trades stayed')+' open '+myT().hold+'+ minutes.'},
+ Stop:{n:'Set a stop loss on every trade',aff:'I set a stop loss on every trade.',say:'Your stop was in. That is real discipline.',
+  test:(t)=>{const X=tradeExit(t);return X?X.hadStop:null;},
+  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade had':'trades had')+' a stop loss.'},
+ Calm:{get n(){return 'When you close a trade by hand, give it at least '+myT().hold+' minutes';},get aff(){return 'I give every trade I close by hand at least '+myT().hold+' minutes.';},say:'You gave it time. That takes patience.',
+  test:(t)=>{const X=tradeExit(t);if(!X||t.holdMin==null)return null;return !(X.exit==='hand'&&t.holdMin<=myT().hold);},
+  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade was':'trades were')+' not closed in a hurry.'},
  Patience:{get n(){return 'After a loss, wait '+myT().wait+' minutes before your next trade';},get aff(){return 'I wait at least '+myT().wait+' minutes after a loss.';},say:'Calm after a loss. That is real discipline.',
   test:(t,p)=>(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=1440)?!(gapMin(p,t)<myT().wait):null,
   td:(k,n)=>k===n?(n===1?'Today: you waited.':'Today: you waited every time.'):'Today: you waited '+k+' of '+n+' times.'},
- Size:{get aff(){const r=sizeRange();return 'I trade close to my usual size.';},get n(){const r=sizeRange();return 'Keep each trade close to your usual size';},say:'You stayed in your range. That takes focus.',
-  test:(t)=>(t.entryAmt==null)?null:inSize(t),
-  td:(k,n)=>'Today: '+k+' of '+n+' '+(n===1?'trade was':'trades were')+' in your range.'},
+ Size:{n:'After a loss, keep the same size',aff:'I keep my size steady after a loss.',say:'You stayed steady after a loss. That takes focus.',
+  test:(t,p)=>(p&&p.net<=0&&gapMin(p,t)>=0&&gapMin(p,t)<=180&&p.entryAmt>0&&t.entryAmt!=null)?!sizedUp(t,p):null,
+  td:(k,n)=>k===n?'Today: you kept your size steady after a loss.':'Today: you kept your size steady '+k+' of '+n+' times after a loss.'},
  Pacing:{get n(){return 'Stop after '+myT().perDay+' trades in a day';},get aff(){return 'I stop after '+myT().perDay+' trades in a day.';},say:'You stopped when you planned to.',day:true,
   td:(k,n)=>'Today: '+n+' of '+myT().perDay+' trades so far.'}};
 function habitStats(key,since,all){
@@ -1590,17 +1704,16 @@ function habProof(key,all){
   const def=HB[key];if(!def||!def.test)return '';
   const res=all.slice(-40).map(t=>def.test(t,all[all.indexOf(t)-1])).filter(x=>x!==null).slice(-20);
   if(res.length<3)return '';const k=res.filter(Boolean).length;
-  return key==='Size'?'Steady in '+k+' of your last '+res.length+' trades.':'You kept it '+k+' of your last '+res.length+' times.';
+  return 'You kept it '+k+' of your last '+res.length+' times.';
 }
 function patterns(all){
   const rec=all.slice(-60),idxA=new Map(all.map((t,i)=>[t,i])),T=myT(),sum=a=>a.reduce((x,t)=>x+t.net,0),out=[];
-  {const h=rec.filter(t=>HABITS[0].broke(t));
-   if(h.length>=2)out.push({k:'Calm',title:'Closing trades too fast',n:h.length,cost:Math.max(0,-sum(h)),txt:h.length+' of your last '+rec.length+' trades closed in '+T.hold+' minutes or less.'});
-   const p=rec.filter(t=>HABITS[1].broke(t,all[idxA.get(t)-1]));
-   if(p.length>=2)out.push({k:'Patience',title:'Jumping in right after a loss',n:p.length,cost:Math.max(0,-sum(p)),txt:p.length+' of your last '+rec.length+' trades came within '+T.wait+' minutes of a loss.'});
-   const z=rec.filter(t=>!inSize(t));
-   if(z.length>=2)out.push({k:'Size',title:'Trade size jumping around',n:z.length,cost:Math.max(0,-sum(z)),txt:z.length+' of your last '+rec.length+' trades were far from your usual size.'});
-   const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));
+  const defs=[['Stop','Trading without a stop loss',n=>n+' of your last '+rec.length+' trades had no stop loss.'],
+    ['Patience','Jumping in right after a loss',n=>n+' of your last '+rec.length+' trades came within '+T.wait+' minutes of a loss.'],
+    ['Calm','Closing by hand too fast',n=>n+' trades you closed by hand within '+T.hold+' minutes.'],
+    ['Size','Sizing up right after a loss',n=>n+' times you traded bigger right after a loss.']];
+  defs.forEach(([k,title,tx])=>{const b=rec.filter(t=>HB[k].test(t,all[idxA.get(t)-1])===false);if(b.length>=2)out.push({k,title,n:b.length,cost:Math.max(0,-sum(b)),txt:tx(b.length)});});
+  {const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));
    const ds=Object.keys(byD).sort().slice(-30),over=ds.filter(d=>byD[d].length>T.perDay),ot=over.flatMap(d=>byD[d]);
    if(over.length>=1)out.push({k:'Pacing',title:'Too many trades in a day',n:over.length,cost:Math.max(0,-sum(ot)),txt:over.length+(over.length===1?' day':' days')+' with more than '+T.perDay+' trades.'});}
   out.sort((x,y)=>y.cost-x.cost||y.n-x.n);return out;
@@ -1654,8 +1767,8 @@ function renderFocus(){
   const lost=a=>sum(a)<0?' They cost '+usd(sum(a))+' USDT.':'';
   try{const lt=all.slice().sort((a,b)=>ms(a.close)-ms(b.close)).pop();
     if(lt&&lt.net>0&&ms(pkNow())-ms(lt.close)<12*3600e3){
-      const held=lt.holdMin!=null&&lt.holdMin>myT().hold,sized=inSize(lt),mins=Math.round(lt.holdMin);
-      const w=el('div',null,'winl');w.append(el('b','Nice trade: +'+fmt(lt.net)+' USDT on '+lt.sym.replace('USDT','')),el('span',held&&sized?'You held it '+mins+' minutes and stayed in your size. That is the habit working.':held?'You gave it '+mins+' minutes to work. That patience paid off.':sized?'You stayed in your size. Keep that going.':'A win is a win. Keep the same plan for the next one.'));
+      const XX=tradeExit(lt);
+      const w=el('div',null,'winl');w.append(el('b','Nice trade: +'+fmt(lt.net)+' USDT on '+lt.sym.replace('USDT','')),el('span',XX&&XX.hadStop?'You had your stop loss in place. That is the habit working.':XX?'A good result. A stop loss on every trade is the habit to lock in.':'A win is a win. Keep the same plan for the next one.'));
       box.append(w);}}catch(e){}
   box.hidden=false;
   {const HH=(META.habits||[]).filter(h=>HB[h.key]).map(h=>h.key),pats=patterns(all),rest=pats.filter(p=>!HH.includes(p.k));
@@ -1738,8 +1851,9 @@ function renderSince(){
     card.append(top,body,el('div',perfect?'Perfect. That is the habit, kept.':delta>=5?'The line is climbing. That is the habit taking hold.':delta<=-5?'A dip is normal. Today is a fresh start.':'Steady. Showing up is the habit.','tl'));
     box.append(card);});
 }
-const HNAME={Patience:'Waiting after a loss',Pacing:'Trades per day',Size:'Steady trade size',Calm:'Holding time'};
+const HNAME={Stop:'Stop loss on every trade',Patience:'Waiting after a loss',Pacing:'Trades per day',Size:'Steady size after a loss',Calm:'Not closing too fast'};
 function renderProgress(){
+  try{renderHcards();}catch(e){}
   const box=$('prog');if(!box)return;box.textContent='';
   const HH=(META.habits||[]).filter(h=>HB[h.key]);
   if(!HH.length){box.hidden=true;return;}
@@ -1925,13 +2039,13 @@ function gStep(mark,title,sub,warn){const r=el('div',null,'gstep');const m=el('d
 function gScanView(first){const v={};
   gShow(w=>{gHead(w,first?'Getting ready':'Welcome back');
     w.append(gHero('One moment',first?'Reading your trades to find your habits.':'Scanning your latest trades for habits.',first?'This only takes a few seconds. Everything is based on your own data.':'Checking what changed since you were last here. Takes a few seconds.'));
-    const c=el('div',null,'gcard');v.s1=gStep('●',first?'Bringing in your trades':'Bringing in new trades','',true);v.s2=gStep('○','Studying your habits','Hold times, waits after a loss, trade sizes, trades per day',true);
+    const c=el('div',null,'gcard');v.s1=gStep('●',first?'Bringing in your trades':'Bringing in new trades','',true);v.s2=gStep('○','Studying your habits','Stop losses, waits after a loss, size after a loss, trades per day',true);
     const bar=el('div',null,'gbar');v.bi=el('i');bar.append(v.bi);c.append(v.s1.row,v.s2.row,bar);w.append(c);
     w.append(el('div',first?'Next: the patterns we found, biggest first. You choose which to work on.':'Then straight to your check-in.','gnote'));});
   v.bar=p=>{v.bi.style.width=p+'%';};return v;}
 async function runScan(first){
   const v=gScanView(first),before=allTrades().length,t0=Date.now(),prevScan=META.lastScan||null;
-  v.s1.s.textContent=apiReady()?'Reading from Binance':'Reading your saved trades';v.bar(15);
+  v.s1.s.textContent=apiReady()?'Reading your trades and stop orders from Binance':'Reading your saved trades';v.bar(15);
   let synced=null;
   try{if(apiReady()&&apiCfg().auto!==false){const L0=LAST_SYNC;await Promise.race([apiSync(true),gsleep(12000)]);synced=LAST_SYNC>L0;}}catch(e){}
   const nowAll=allTrades(),fresh=prevScan?nowAll.filter(t=>!t.openPos&&t.close&&ms(t.close)>ms(prevScan)):null;
