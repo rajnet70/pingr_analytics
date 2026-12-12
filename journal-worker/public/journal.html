@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#070b10"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Crypto Coach">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#070b10"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tradegee">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
 
 /* ---- new Home: hero, habit cards, all-habits page ---- */
@@ -147,19 +147,24 @@ body{background:radial-gradient(130% 30% at 50% -4%,#0b3a2c 0%,#030608 60%)!impo
 .hhfix{text-align:center;font-size:13.5px;color:#cfe3d8;margin:8px 0 2px}.hhfix b{color:#ffc233}.hhnote{text-align:center;font-size:11.5px;color:#7f93a0;margin:4px 8px 8px;line-height:1.4}
 #hero .hhlv{position:static!important;width:max-content;margin:0 auto 6px!important}
 .cs{margin:0 0 12px}.cs>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8fa3b8;margin:4px 2px 8px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}.cs>summary::-webkit-details-marker{display:none}.cs>summary::after{content:"";width:8px;height:8px;border-right:2px solid #8fa3b8;border-bottom:2px solid #8fa3b8;transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}.cs[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.cs>.csb>.grlist,.cs>.csb>.grnum{margin-top:0}
+.hhwk i.r{background:#ff4d5e!important}.hhwk i:not(.r):not(.g):not(.a){background:#1c2631}.rdots i.r{background:#ff4d5e}
+#habs .cihero.cihero2{background:#0d1217!important;border:1px solid #ffffff14!important}#habs .cihero2 .cicap,#habs .cihero2 .sub{color:#8fa3b8!important}
+#habs .cicard{background:#0d1217!important;border:1px solid #ffffff14!important}#habs .cicard.on{border-color:#32e08c33!important}#habs .cicard.on .cibtn{background:#32e08c14!important;border:1px solid #32e08c55!important}
+.scanres{background:#0d1217!important;border:1px solid #ffffff14!important}
+.brand{display:flex;align-items:center;gap:11px}.tglogo{width:44px;height:44px;flex:none;filter:drop-shadow(0 0 10px #32e08c33)}.brand h1{font-size:25px;font-weight:800;letter-spacing:-.02em;background:none!important;-webkit-text-fill-color:#fff!important;color:#fff!important}.brand h1 span{color:#32e08c!important;-webkit-text-fill-color:#32e08c!important}.brand .tag{font-size:12.5px;color:#8fa3b8;letter-spacing:.01em;margin-top:1px}#gate .brand h1{font-size:19px}#gate .tglogo{width:34px;height:34px}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
 <div id="gate" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px">
  <div class="panel" style="max-width:380px;width:100%">
-  <h2 style="margin:0 0 6px;font-size:18px">Crypto Coach</h2>
+  <h2 style="margin:0 0 6px;font-size:18px">Tradegee</h2>
   <div class="sub" style="margin-bottom:10px">Enter your access token to open your journal. It is saved on this device only.</div>
   <label for="gatetok" class="sub">Access token</label>
   <input type="password" id="gatetok" autocomplete="off" style="width:100%;margin-top:4px">
   <div class="row" style="margin-top:10px"><button class="primary" id="gatego">Open</button></div>
   <div class="msg" id="gatemsg" style="margin-top:8px"></div>
  </div></div>
-<title>Crypto Coach</title>
+<title>Tradegee</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -474,7 +479,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 </style>
 <div class="wrap">
  <div class="top">
-  <div><h1>Crypto Coach</h1><div class="sub" id="status">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
+  <div><div class="brand"><svg class="tglogo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bf5bb"/><stop offset="1" stop-color="#1fbf86"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="#0b1a16"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="13.5" fill="none" stroke="#32e08c" stroke-opacity=".35" stroke-width="1.5"/><circle cx="24" cy="24" r="14" fill="none" stroke="url(#tgg)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="70 18" transform="rotate(-60 24 24)"/><path d="M17.5 19.5h13M24 19.5v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Trade<span>gee</span></h1><div class="tag">Trade by your rules.</div></div></div><div class="sub" id="status" style="margin-top:6px">Loading your saved trades…</div><div class="sub" id="lastsync"></div></div>
   <div class="row"><button class="primary" id="sync">Sync now</button></div>
  </div>
  <div id="hpage" hidden></div>
@@ -482,12 +487,12 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div id="alertbar" data-t="home"></div>
  <div class="msg" id="msg"></div>
  <details class="cs" id="acctwrap" data-k="acct" data-t="home" open hidden><summary>Live account</summary><section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section></details>
+ <section id="wrc" data-t="home" hidden></section>
  <section id="hero" data-t="home" hidden></section>
  <section id="hcards" data-t="home" hidden></section>
  <div id="coachsays" data-t="home" hidden></div>
  <div class="scanres" id="scanres" data-t="home" hidden></div>
  <section class="panel" id="habs" data-t="home" hidden></section>
- <section id="wrc" data-t="home" hidden></section>
  <section id="prog" data-t="home" hidden></section>
  <section class="panel" id="focus2" data-t="home"></section>
  <section class="panel" id="since" data-t="insights" hidden></section>
@@ -1669,12 +1674,12 @@ function hNumbers(all){
   const SC=window.SC,C=SC&&SC.cur;if(!C)return[];
   const A=all.filter(t=>t.day>=SC.dk(29)),G='#32e08c',R='#ff4d5e',usd=v=>(v<0?'−':'+')+'$'+Math.abs(v).toFixed(2),out=[];
   const hr=h=>((h%12)||12)+(h<12?' AM':' PM'),T=myT();
-  const CAP={Patience:'You rushed back in after a loss.',Size:'You bet bigger after a loss.',Stop:'These trades had no stop loss.',Calm:'You closed these by hand too early.',Pacing:'You went over '+T.perDay+' trades.'};
+  const CAP={Patience:'You rushed back in after a loss.',Size:'You bet bigger after a loss.',Stop:'These trades had no stop loss.',Calm:'You closed these by hand too early.',Pacing:'You went over '+T.perDay+' trades in a day.'};
   const UN={Stop:' trade',Patience:' time',Size:' time',Calm:' time',Pacing:' day'};
   C.parts.slice().sort((a,b)=>a[2]-b[2]).slice(0,4).forEach(x=>{const k=x[0],pl=x[2],F=habFacts(k,A),c=kc(pl),lab=(HNAME[k]||k)+' · '+pl+'%';
     if(!F){out.push({lab,big:'Perfect',cap:'You kept this every time in the last 30 days.',c});return;}
     const big=F.b+UN[k]+(F.b===1?'':'s');let cap=CAP[k];
-    if(F.cost!==undefined)cap+=' They '+(F.cost<0?'lost $':'made +$')+Math.abs(F.cost).toFixed(2)+'.';else if(F.sub)cap+=' '+F.sub;
+    if(F.cost!==undefined)cap+=' You '+(F.cost<0?'lost $':'made +$')+Math.abs(F.cost).toFixed(2)+(k==='Pacing'?' on the extra trades.':' on these.');else if(F.sub)cap+=' '+F.sub;
     out.push({lab,big,cap,c});});
   const H={};A.forEach(t=>{const m=String(t.open).match(/[ T](\d+):/);if(!m)return;const h=+m[1];(H[h]=H[h]||[]).push(t.net);});
   const hs=Object.keys(H).filter(h=>H[h].length>=3).map(h=>({h:+h,s:H[h].reduce((a,v)=>a+v,0)})).sort((a,b)=>a.s-b.s);
@@ -1784,7 +1789,7 @@ function recapData(){
   const rb=HABITS.find(h=>h.key==='reentry'),sc=HABITS.find(h=>h.key==='scalp'),idx=new Map(all.map((t,i)=>[t,i]));
   const rush=(lo,hi)=>all.filter(t=>t.day>=lo&&t.day<=hi&&HABITS.some(h=>h.broke(t,all[idx.get(t)-1]))).length;
   const r1=rush(dk(6),dk(0)),r0=rush(dk(13),dk(7));
-  const dots=[];for(let i=6;i>=0;i--){const d=dk(i),c=all.filter(t=>t.day===d);dots.push(!c.length?'':(c.length>myT().perDay||c.some(t=>HABITS.some(h=>h.broke(t,all[idx.get(t)-1]))))?'a':'g');}
+  const dots=[];for(let i=6;i>=0;i--){const d=dk(i),c=all.filter(t=>t.day===d);if(!c.length){dots.push('');continue;}const nb=c.filter(t=>HABITS.some(h=>h.broke(t,all[idx.get(t)-1]))).length,ov=c.length>myT().perDay;dots.push(nb>=3||(ov&&nb>=1)?'r':(ov||nb>0)?'a':'g');}
   const clean=dots.filter(x=>x==='g').length,used=dots.filter(x=>x).length;
   let streak=0;try{streak=streakInfo(allTrades(),planState(allTrades(),META).limit,META.calm||[],META).cur;}catch(e){}
   const change=r0>0?Math.round((r1-r0)/r0*100):null;
@@ -1794,7 +1799,7 @@ function recapData(){
 function renderRecap(){
   const box=$('recap');if(!box)return;box.textContent='';box.append(el('h2','Weekly recap'));
   const R=recapData();if(!R){box.append(el('div','Your weekly recap card appears after 5 trades in the last 7 days.','msg'));return;}
-  const c=el('div',null,'rcard');c.append(el('div','Crypto Coach · last 7 days','msg'),el('div',R.title,'rct'),el('div',String(R.score),'rcs'),el('div','Discipline score'+(R.delta==null?'':' · '+(R.delta>=0?'+':'−')+Math.abs(R.delta)+' vs last week'),'msg'));
+  const c=el('div',null,'rcard');c.append(el('div','Tradegee · last 7 days','msg'),el('div',R.title,'rct'),el('div',String(R.score),'rcs'),el('div','Discipline score'+(R.delta==null?'':' · '+(R.delta>=0?'+':'−')+Math.abs(R.delta)+' vs last week'),'msg'));
   const g=el('div',null,'rcg');
   [[R.clean+'/'+R.used,'good days'],[String(R.r1),'hasty trades'],[String(R.streak),'day streak']].forEach(x=>{const d=el('div');d.append(el('b',x[0]),el('span',x[1]));g.append(d);});
   const dots=el('div',null,'rdots');R.dots.forEach(x=>{dots.append(el('i',null,x));});
@@ -1808,7 +1813,7 @@ async function shareRecap(R){
   const bg=col('--bg')||'#070b10',ac=col('--accent')||'#2de2b3',fg=col('--fg')||'#e8eef5',mu=col('--mute')||'#7f93a6',pn=col('--panel')||'#0e151d',wn=col('--warn')||'#ffc857',inf=col('--infobg')||'#121c27';
   const F='-apple-system,Helvetica,Arial,sans-serif';
   x.fillStyle=bg;x.fillRect(0,0,W,H);const gr=x.createRadialGradient(W/2,0,50,W/2,0,900);gr.addColorStop(0,ac+'55');gr.addColorStop(1,'transparent');x.fillStyle=gr;x.fillRect(0,0,W,H);
-  x.textAlign='center';x.fillStyle=mu;x.font='600 38px '+F;x.fillText('CRYPTO COACH · LAST 7 DAYS',W/2,120);
+  x.textAlign='center';x.fillStyle=mu;x.font='600 38px '+F;x.fillText('TRADEGEE · LAST 7 DAYS',W/2,120);
   x.fillStyle=fg;x.font=(R.title.length>26?'700 56px ':'700 78px ')+F;x.fillText(R.title,W/2,250);
   const cx=W/2,cy=560,r=190;x.lineWidth=36;x.lineCap='round';x.strokeStyle=inf;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.stroke();
   x.strokeStyle=ac;x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*R.score/100);x.stroke();
@@ -1816,11 +1821,11 @@ async function shareRecap(R){
   if(R.delta!=null){x.fillStyle=R.delta>=0?ac:wn;x.font='700 40px '+F;x.fillText((R.delta>=0?'+':'−')+Math.abs(R.delta)+' '+(R.dl||'vs last week'),cx,cy+r+90);}
   const items=[[R.clean+'/'+R.used,'good days'],[String(R.r1),'hasty trades'],[String(R.streak),'day streak']];
   items.forEach((it,i)=>{const bx=70+i*320,by=860,bw=300,bh=200;x.fillStyle=pn;x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,28):x.rect(bx,by,bw,bh);x.fill();x.fillStyle=fg;x.font='700 70px '+F;x.fillText(it[0],bx+bw/2,by+100);x.fillStyle=mu;x.font='500 30px '+F;x.fillText(it[1],bx+bw/2,by+155);});
-  R.dots.forEach((d,i)=>{x.fillStyle=d==='g'?ac:d==='a'?wn:inf;x.beginPath();const px=W/2-3*90+i*90-32;x.roundRect?x.roundRect(px,1120,64,64,16):x.rect(px,1120,64,64);x.fill();});
+  R.dots.forEach((d,i)=>{x.fillStyle=d==='g'?ac:d==='a'?wn:d==='r'?'#ff4d5e':inf;x.beginPath();const px=W/2-3*90+i*90-32;x.roundRect?x.roundRect(px,1120,64,64,16):x.rect(px,1120,64,64);x.fill();});
   x.fillStyle=mu;x.font='500 32px '+F;x.fillText('No balances, no coins. Just habits.',W/2,1270);
   cv.toBlob(async blob=>{if(!blob){m.textContent='Could not make the picture.';return;}
     const f=new File([blob],'crypto-coach-week.png',{type:'image/png'});
-    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My Crypto Coach week'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My Tradegee week'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);m.textContent='Picture saved. Share it from your downloads.';}catch(e){m.textContent='Sharing is not available here.';}
   },'image/png');
 }
@@ -2045,7 +2050,7 @@ async function shareHabit(o,m){
   const bg=col('--bg')||'#070b10',ac=col('--good')||col('--accent')||'#2de2b3',fg=col('--fg')||'#e8eef5',mu=col('--mute')||'#7f93a6',pn=col('--panel')||'#0e151d';
   const F='-apple-system,Helvetica,Arial,sans-serif',d=o.d;
   x.fillStyle=bg;x.fillRect(0,0,W,H);const gr=x.createRadialGradient(W/2,0,50,W/2,0,900);gr.addColorStop(0,ac+'55');gr.addColorStop(1,'transparent');x.fillStyle=gr;x.fillRect(0,0,W,H);
-  x.textAlign='center';x.fillStyle=mu;x.font='600 36px '+F;x.fillText('CRYPTO COACH · MY HABIT',W/2,110);
+  x.textAlign='center';x.fillStyle=mu;x.font='600 36px '+F;x.fillText('TRADEGEE · MY HABIT',W/2,110);
   x.fillStyle=fg;x.font='700 78px '+F;x.fillText(HNAME[o.name]||o.name,W/2,250);
   x.fillStyle=mu;x.font='500 36px '+F;
   const words=o.aff.split(' ');let line='',y=320;words.forEach(w=>{const t=line?line+' '+w:w;if(x.measureText(t).width>900){x.fillText(line,W/2,y);y+=50;line=w;}else line=t;});x.fillText(line,W/2,y);
@@ -2058,7 +2063,7 @@ async function shareHabit(o,m){
   x.fillStyle=mu;x.font='500 34px '+F;x.fillText('Trade calm. Build the habit.',W/2,1260);
   cv.toBlob(async blob=>{if(!blob){m.textContent='Could not make the picture.';return;}
     const f=new File([blob],'crypto-coach-habit.png',{type:'image/png'});
-    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My Crypto Coach habit'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My Tradegee habit'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);m.textContent='Picture saved. Share it from your downloads.';}catch(e){m.textContent='Sharing is not available here.';}
   },'image/png');
 }
@@ -2074,7 +2079,7 @@ function renderThenNow(){
   const c=el('div');c.append(el('b',String(W.hasty)),el('span','hasty trades then'));const m2=el('i','→');const e=el('div');e.append(el('b',String(R0.r1)),el('span','hasty trades now'));g2.append(c,m2,e);box.append(g2);
   box.append(el('div',d>0?'Up '+d+' points. Real progress, one habit at a time.':d<0?'Down '+Math.abs(d)+' points since you started. It happens. Pick one habit and go again.':'Same as when you started. Pick one habit and watch it move.','msg'));
   const bt=el('button','Share my progress','primary');bt.type='button';bt.style.cssText='width:100%;min-height:50px;margin-top:10px;font-size:16px';
-  bt.onclick=()=>shareRecap({...R0,title:better?'Crypto Coach is helping me trade better':'My progress so far',delta:d,dl:'since I started',r0:W.hasty});
+  bt.onclick=()=>shareRecap({...R0,title:better?'Tradegee is helping me trade better':'My progress so far',delta:d,dl:'since I started',r0:W.hasty});
   box.append(bt);
 }
 function renderChart(){
@@ -2178,7 +2183,7 @@ function bkInit(){
 // ---- first run, scan, upload check ----
 const gsleep=ms=>new Promise(r=>setTimeout(r,ms));
 let GATE_SKIP=false,SCANRES=null;
-const BN_KEY_STEPS=['On Binance, open your profile, then <b>API Management</b>.','Tap <b>Create API</b> and choose <b>System generated</b>. Name it "Crypto Coach".','Tick <b>Enable Reading</b> only. Leave trading, transfers and withdrawals off.','Copy the key and the secret. The secret shows only once.','Paste both here and tap Connect.'];
+const BN_KEY_STEPS=['On Binance, open your profile, then <b>API Management</b>.','Tap <b>Create API</b> and choose <b>System generated</b>. Name it "Tradegee".','Tick <b>Enable Reading</b> only. Leave trading, transfers and withdrawals off.','Copy the key and the secret. The secret shows only once.','Paste both here and tap Connect.'];
 const BN_UP_STEPS=['On Binance, open <b>Futures</b>, then <b>Orders</b>.','Choose <b>USDⓈ-M Futures</b> and open <b>Trade History</b>.','Pick a date range of at least the last 7 days. Tap <b>Export</b>.','Wait for the file, then download it. A zip or a CSV both work.','Come back here and upload it. We open the zip for you.'];
 function gSteps(list,note){const d=el('div',null,'gsteps');
   list.forEach((t,i)=>{const r=el('div',null,'gs');r.append(el('span',String(i+1),'gn'));const x=el('div');x.innerHTML=t;r.append(x);d.append(r);});
@@ -2189,7 +2194,7 @@ function weekCheck(){const all=allTrades(),ds=[...new Set(all.map(t=>t.day))].so
   return{trades:all.length,days:span,from:ds[0],to:ds[ds.length-1],ok:span>=7};}
 function gShow(build){const g=$('gate');g.textContent='';const w=el('div',null,'gw');build(w);g.append(w);g.hidden=false;document.body.style.overflow='hidden';g.scrollTop=0;}
 function gHide(){const g=$('gate');g.hidden=true;g.textContent='';document.body.style.overflow='';}
-function gHead(w,sub){const h=el('div');h.append(el('h1','Crypto Coach'),el('div',sub,'sub'));w.append(h);}
+function gHead(w,sub){const h=el('div');const b=el('div',null,'brand');b.innerHTML='<svg class="tglogo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tgg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bf5bb"/><stop offset="1" stop-color="#1fbf86"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="#0b1a16"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="13.5" fill="none" stroke="#32e08c" stroke-opacity=".35" stroke-width="1.5"/><circle cx="24" cy="24" r="14" fill="none" stroke="url(#tgg2)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="70 18" transform="rotate(-60 24 24)"/><path d="M17.5 19.5h13M24 19.5v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Trade<span>gee</span></h1></div>';h.append(b,el('div',sub,'sub'));w.append(h);}
 function gHero(cap,big,p){const h=el('div',null,'ghero');h.append(el('div',cap,'gcap'),el('b',big));if(p)h.append(el('p',p));return h;}
 function gStep(mark,title,sub,warn){const r=el('div',null,'gstep');const m=el('div',mark,'gm'+(warn?' w':''));const t=el('div');const b=el('b',title),s=el('span',sub);t.append(b,s);r.append(m,t);return{row:r,m,b,s};}
 function gScanView(first){const v={};
@@ -2225,7 +2230,7 @@ function habFacts(key,all){
   const usd=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(2),$0=v=>'$'+Math.round(v),cn=t=>t.sym.replace('USDT','');
   if(def.day){const by={};all.forEach(t=>{(by[t.day]=by[t.day]||[]).push(t);});const ds=Object.keys(by).sort(),over=ds.filter(d=>by[d].length>T.perDay);if(!over.length)return null;
     const worst=over.slice().sort((a,b)=>by[b].length-by[a].length)[0],ex=by[worst],extra=over.reduce((a,d)=>a+by[d].slice(T.perDay).reduce((x,t)=>x+t.net,0),0);
-    return {b:over.length,n:ds.length,head:'You took more than '+T.perDay+' trades on '+over.length+' of '+ds.length+' days.',sub:'The extra trades made '+usd(extra)+' in total.',ex:'Busiest day: '+dstr(ex[0]).split(',')[0]+', '+ex.length+' trades.'};}
+    return {b:over.length,n:ds.length,cost:extra,head:'You took more than '+T.perDay+' trades on '+over.length+' of '+ds.length+' days.',sub:'The extra trades '+(extra<0?'lost '+usd(extra).replace('−',''):'made '+usd(extra))+' in total.',ex:'Busiest day: '+dstr(ex[0]).split(',')[0]+', '+ex.length+' trades.'};}
   const rows=[];all.forEach((t,i)=>{const x=def.test(t,all[i-1]);if(x!==null)rows.push({t,p:all[i-1],ok:x});});
   const bad=rows.filter(r=>!r.ok);if(!bad.length)return null;
   const lost=bad.filter(r=>r.t.net<=0).length,sum=bad.reduce((a,r)=>a+r.t.net,0),worst=bad.slice().sort((a,b)=>a.t.net-b.t.net)[0];
