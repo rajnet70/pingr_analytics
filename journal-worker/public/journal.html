@@ -51,6 +51,7 @@
 .gh{border-radius:20px;padding:15px;background:#141c25;border:1px solid #243029;text-align:left;width:100%;color:#f2f6fa}.gh.sel{border-color:#3ee8a6;background:linear-gradient(135deg,#17372f,#12261f)}
 .ght{display:flex;justify-content:space-between;align-items:center;gap:8px}.ght b{font-size:16.5px}.gtag{font-size:11.5px;padding:3px 10px;border-radius:99px;background:#ff8a8022;color:#ff9d94;font-weight:600;white-space:nowrap}.gtag.y{background:#ffb84d22;color:#ffcf7a}
 .gcmp{display:flex;gap:8px;margin:12px 0 4px}.gcmp div{flex:1;background:#0c1117;border-radius:13px;padding:9px;text-align:center}.gcmp b{display:block;font-size:21px}.gcmp small{font-size:11px;color:#8fa3b8}
+.gbig{font-size:21px;font-weight:700;line-height:1.25;margin:10px 0 4px;color:#f2f6fa}.gsub{font-size:14px;color:#aebccb;margin:2px 0}.gex{margin-top:10px;background:#0b1016;border-radius:13px;padding:10px 12px;font-size:13.5px;line-height:1.4;color:#c9d6e2}.gcost{margin-top:8px;font-size:13.5px;color:#ff9aa0;font-weight:600}
 .gtip{font-size:13px;color:#9db0c3;margin-top:8px;line-height:1.4}.gpick{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;font-weight:700;color:#8fa3b8}.gh.sel .gpick{color:#5df0b4}
 .gchk{width:24px;height:24px;border-radius:8px;border:2px solid #3a4a42;display:grid;place-items:center;font-size:14px;color:#04281b}.gh.sel .gchk{background:#3ee8a6;border-color:#3ee8a6}
 .ggood{background:#141c25;border-radius:18px;padding:4px 14px}.ggood div{display:flex;justify-content:space-between;padding:10px 0;font-size:14px;border-top:1px solid #243029}.ggood div:first-child{border:0}.ggood span{color:#5df0b4}
@@ -1528,7 +1529,7 @@ function renderScore(){
 
 // ---- new Home: hero ring, week strip, habit cards, all-habits page ----
 const MILES=[7,21,45,66],HKEYS=['Stop','Patience','Calm','Size','Pacing'];
-const HTIPS={Stop:'Set your stop the moment you enter, before anything else.',Calm:'When you close by hand, wait a few minutes first. Let the plan work.',Patience:'After a loss, stand up for a few minutes before the next trade.',Size:'After a loss, keep the same size as before.',Pacing:'Pick your number of trades for the day and stop when you reach it.'};
+const HTIPS={Stop:'Set your stop the moment you enter, before anything else.',Calm:'When you close by hand, wait a few minutes first. Let the plan work.',Patience:'After a loss, stand up for a few minutes before the next trade.',Size:'After a loss, keep the same position size as before.',Pacing:'Pick your number of trades for the day and stop when you reach it.'};
 function closedAll(){return allTrades().filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));}
 function habRes(key,all){const def=HB[key];if(!def)return[];
   if(def.day){const byD={};all.forEach(t=>byD[t.day]=(byD[t.day]||0)+1);const P=myT().perDay;return Object.keys(byD).sort().map(d=>byD[d]<=P);}
@@ -1869,7 +1870,7 @@ function renderSince(){
     card.append(top,body,el('div',perfect?'Perfect. That is the habit, kept.':delta>=5?'The line is climbing. That is the habit taking hold.':delta<=-5?'A dip is normal. Today is a fresh start.':'Steady. Showing up is the habit.','tl'));
     box.append(card);});
 }
-const HNAME={Stop:'Stop loss on every trade',Patience:'Waiting after a loss',Pacing:'Trades per day',Size:'Steady size after a loss',Calm:'Not closing too fast'};
+const HNAME={Stop:'Stop loss on every trade',Patience:'Waiting after a loss',Pacing:'Trades per day',Size:'Steady position size after a loss',Calm:'Not closing too fast'};
 function renderProgress(){
   try{renderHcards();}catch(e){}
   const box=$('prog');if(!box)return;box.textContent='';
@@ -2080,6 +2081,30 @@ async function runScan(first){
   if(first){render();gResults();return;}
   gHide();render();showScanRes();
 }
+function habFacts(key,all){
+  const def=HB[key];if(!def)return null;const T=myT();
+  const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dstr=t=>{const m=String(t.open).match(/(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/);if(!m)return t.day;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));const h=+m[4];return DN[d.getUTCDay()]+' '+(+m[3])+' '+MN[+m[2]-1]+', '+((h%12)||12)+':'+m[5]+' '+(h<12?'AM':'PM');};
+  const usd=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(2),$0=v=>'$'+Math.round(v);
+  if(def.day){const by={};all.forEach(t=>{(by[t.day]=by[t.day]||[]).push(t);});const ds=Object.keys(by).sort(),over=ds.filter(d=>by[d].length>T.perDay);if(!over.length)return null;
+    const worst=over.slice().sort((a,b)=>by[b].length-by[a].length)[0],ex=by[worst],extra=over.reduce((a,d)=>a+by[d].slice(T.perDay).reduce((x,t)=>x+t.net,0),0);
+    return {b:over.length,n:ds.length,head:'You went over '+T.perDay+' trades on '+over.length+' of '+ds.length+' days.',sub:'The trades after your limit made '+usd(extra)+' in total.',ex:'Busiest: '+dstr(ex[0]).split(',')[0]+', '+ex.length+' trades in one day.'};}
+  const rows=[];all.forEach((t,i)=>{const x=def.test(t,all[i-1]);if(x!==null)rows.push({t,p:all[i-1],ok:x});});
+  const bad=rows.filter(r=>!r.ok);if(!bad.length)return null;
+  const lost=bad.filter(r=>r.t.net<=0).length,sum=bad.reduce((a,r)=>a+r.t.net,0),worst=bad.slice().sort((a,b)=>a.t.net-b.t.net)[0];
+  const res=r=>r.t.net>0?'It won.':'It lost '+usd(r.t.net).replace('−','')+'.';
+  const F={b:bad.length,n:rows.length,cost:sum};
+  if(key==='Size'){F.head='After a loss, you increased your position size '+bad.length+' times out of '+rows.length+'.';F.sub='Those '+bad.length+' trades lost '+lost+' time'+(lost===1?'':'s')+'.';
+    F.ex='Worst one: '+dstr(worst.t)+', '+worst.t.sym.replace('USDT','')+'. Position size went from '+$0(worst.p.entryAmt)+' to '+$0(worst.t.entryAmt)+' right after a loss. '+res(worst);}
+  else if(key==='Stop'){const cnt={};bad.forEach(r=>cnt[r.t.sym]=(cnt[r.t.sym]||0)+1);const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+    F.head=bad.length+' trade'+(bad.length===1?'':'s')+' had no stop loss.';F.sub=cnt[top]>1?'Most of them on '+top.replace('USDT','')+' ('+cnt[top]+' trades).':'Your stop is the one thing that protects you.';
+    F.ex='Worst one: '+dstr(worst.t)+', '+worst.t.sym.replace('USDT','')+'. No stop was in place. '+res(worst);}
+  else if(key==='Patience'){const g=bad.map(r=>gapMin(r.p,r.t)),avg=g.reduce((a,b)=>a+b,0)/g.length,fast=bad.slice().sort((a,b)=>gapMin(a.p,a.t)-gapMin(b.p,b.t))[0];
+    F.head='After a loss, you started a new trade too quickly '+bad.length+' times.';F.sub='Your plan is to wait '+T.wait+' minutes. On these trades you waited '+Math.round(avg)+' on average.';
+    F.ex='Fastest: '+dstr(fast.t)+', '+fast.t.sym.replace('USDT','')+'. You waited '+Math.max(0,Math.round(gapMin(fast.p,fast.t)))+' minute'+(Math.round(gapMin(fast.p,fast.t))===1?'':'s')+' after your loss. '+res(fast);}
+  else {F.head='You closed '+bad.length+' trade'+(bad.length===1?'':'s')+' by hand in a hurry.';F.sub='Each one was closed within '+T.hold+' minutes, before your plan could play out.';
+    F.ex='Worst one: '+dstr(worst.t)+', '+worst.t.sym.replace('USDT','')+'. Closed by hand after '+Math.round(worst.t.holdMin)+' minutes. '+res(worst);}
+  return F;}
 function gResults(){
   const all=closedAll(),pats=patterns(all),have=(META.habits||[]).map(h=>h.key),sel=new Set();
   const info=k=>({p:habPct(k,all,20),w:habWin(k,all)});
@@ -2087,11 +2112,13 @@ function gResults(){
     w.append(gHero('Step 2 of 2',pats.length?'We read '+all.length+' trades. Here is what we found.':'We read '+all.length+' trades. No habit stands out as a problem.',pats.length?'Pick one to three habits to work on. We suggest starting with one.':'Nice. Pick a habit to keep strong, or continue.'));
     const btn=el('button','Continue','gbtn');btn.type='button';
     const upd=()=>{btn.textContent=sel.size?'Start with '+sel.size+' habit'+(sel.size===1?'':'s'):'Continue';};
-    const list=pats.length?pats.map(p=>p.k):HKEYS.filter(k=>info(k).p);
-    list.forEach((k,ix)=>{const I=info(k),b=I.p?I.p.n-I.p.k:0,n=I.p?I.p.n:0,has=have.includes(k);
+    const list=(pats.length?pats.map(p=>p.k).concat(have.filter(h=>!pats.some(p=>p.k===h))):HKEYS.filter(k=>info(k).p)).filter(k=>habFacts(k,all));
+    list.forEach((k,ix)=>{const I=info(k),FF=habFacts(k,all),b=FF?FF.b:0,n=FF?FF.n:0,has=have.includes(k);
       const c=el('button',null,'gh');c.type='button';
-      const t=el('div',null,'ght');t.append(el('b',HNAME[k]),el('span',has?'Working on it':'Slipped on '+b+' of '+n,'gtag'+(has?' y':'')));c.append(t);
-      if(I.w){const m=el('div',null,'gcmp'),a=el('div'),d=el('div');a.append(el('b',I.w.b+'%'),el('small','won when it slipped'));d.append(el('b',I.w.k+'%'),el('small','won when you kept it'));m.append(a,d);c.append(m);}
+      const t=el('div',null,'ght');t.append(el('b',HNAME[k]),el('span','Slipped on '+b+' of '+n,'gtag'));c.append(t);
+      const F=habFacts(k,all);
+      if(F){c.append(el('div',F.head,'gbig'),el('div',F.sub,'gsub'),el('div',F.ex,'gex'));if(F.cost!=null&&F.b>1){const ct=el('div','Together these '+F.b+' trades: '+(F.cost<0?'\u2212':'+')+'$'+Math.abs(F.cost).toFixed(2),'gcost');if(F.cost>=0)ct.style.color='#8fe3b8';c.append(ct);}}
+      if(I.w&&I.w.k>=I.w.b+15){const m=el('div',null,'gcmp'),a=el('div'),d=el('div');a.append(el('b',I.w.b+'%'),el('small','won when it slipped'));d.append(el('b',I.w.k+'%'),el('small','won when you kept it'));m.append(a,d);c.append(m);}
       c.append(el('div','Tip: '+HTIPS[k],'gtip'));
       const pk=el('div',null,'gpick'),ck=el('span','','gchk');pk.append(ck,document.createTextNode(has?'Already on your Home':ix===0?'Start with this one':'Add this too'));c.append(pk);
       if(!has&&ix===0&&pats.length){sel.add(k);c.classList.add('sel');ck.textContent='\u2713';}
