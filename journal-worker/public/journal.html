@@ -128,6 +128,22 @@
 .grt b{font-size:14px!important}.grt span{font-size:12px!important}.grex{font-size:11.5px!important}.grpc{font-size:18px!important}
 .grchip{padding:6px 12px!important;font-size:12px!important;margin-top:8px!important}
 #gate .gbtn{padding:14px;font-size:15px}
+/* v5: Home matches the setup screens */
+html:root{color-scheme:dark;--bg:#030608;--panel:#0d1217;--fg:#e8eef5;--mute:#8393a3;--line:#1b252e;--accent:#32e08c;--accent-fg:#03150f;--good:#32e08c;--bad:#ff4d5e;--warn:#ffc233;--goodbg:#0c2a21;--badbg:#2b1119;--warnbg:#2a2210;--infobg:#121a22;--heroa:#0f2a2c;--herob:#0d1217}
+body{background:radial-gradient(130% 30% at 50% -4%,#0b3a2c 0%,#030608 60%)!important}
+#hero{background:radial-gradient(120% 80% at 50% 0%,#0d3a2d 0%,#05090b 70%)!important;border:1px solid #ffffff12!important}
+.hhleg{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-size:12px;color:#9aa7b3}.hhleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.hhsc{text-align:center;margin:6px 0 4px}.hhsc b{font-size:34px;letter-spacing:-.02em;color:#fff;margin-right:8px}.hhsc span{font-size:12px;color:#8fa3b0;letter-spacing:.08em;text-transform:uppercase}
+.hhwk i.g{background:#32e08c!important}.hhwk i.a{background:#ffc233!important}
+.hcd.g{background:color-mix(in srgb,#32e08c 11%,#0a0f13)!important;border:1px solid color-mix(in srgb,#32e08c 45%,transparent)!important}
+.hcd.a{background:color-mix(in srgb,#ffc233 11%,#0a0f13)!important;border:1px solid color-mix(in srgb,#ffc233 45%,transparent)!important}
+.hcd.r{background:color-mix(in srgb,#ff4d5e 11%,#0a0f13);border:1px solid color-mix(in srgb,#ff4d5e 45%,transparent)}
+.hcd.g .hbig b{color:#32e08c}.hcd.a .hbig b{color:#ffc233}.hcd.r .hbig b{color:#ff4d5e}
+.hcd.g .hpips i.f{background:#32e08c}.hcd.a .hpips i.f{background:#ffc233}.hcd.r .hpips i.f{background:#ff4d5e}
+#habs .cihero.cihero2{background:linear-gradient(135deg,#0e4a38,#0a2a21)!important;border:1px solid #32e08c55!important;color:#fff}
+#habs .cihero2 .cicap,#habs .cihero2 .sub{color:#a9d8c4}#habs .cihero2 .cibtn{background:#32e08c!important;color:#03150f!important}
+.hbd{background:#0d1217!important;border:1px solid #ffffff12}
+.grstreak{margin-top:6px;font-size:12px;color:#c9b98a}.grlist{margin-top:6px}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -1609,6 +1625,9 @@ function habRes(key,all){const def=HB[key];if(!def)return[];
 function habPct(key,all,n){const r=habRes(key,all).slice(-(n||20));if(r.length<3)return null;const k=r.filter(Boolean).length;return{pct:Math.round(k/r.length*100),k,n:r.length};}
 function habWin(key,all){const def=HB[key];if(!def||def.day)return null;const b=[],k=[];all.forEach((t,i)=>{const x=def.test(t,all[i-1]);if(x===null)return;(x?k:b).push(t.net>0);});
   if(b.length<4||k.length<4)return null;const w=a=>Math.round(a.filter(Boolean).length/a.length*100),r={b:w(b),k:w(k)};return r.k>=r.b+5?r:null;}
+const arcSvg=(cx,cy,r,pct,c,w)=>{const C=2*Math.PI*r;return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-opacity=".16" stroke-width="'+w+'"/><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-dasharray="'+(C*pct/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 '+cx+' '+cy+')"/>';};
+const kc=p=>p>=85?'#32e08c':p>=70?'#ffc233':'#ff4d5e';
+const HSN={Stop:'Safety net',Calm:'Let it breathe',Patience:'Cool off',Size:'Bet size',Pacing:'Trades a day'};
 function renderHero(){
   const box=$('hero');if(!box)return;box.textContent='';
   const all=closedAll();if(!all.length){box.hidden=true;return;}box.hidden=false;
@@ -1616,8 +1635,11 @@ function renderHero(){
   let pts=0;H.forEach(h=>{try{pts+=habitStats(h.key,h.since,all).kept;}catch(e){}});
   const lvl=1+Math.floor(pts/7),lv=el('div',null,'hhlv');lv.append(el('i',String(lvl)),document.createTextNode('Level '+lvl));box.append(lv);
   const sc=R?R.score:null,C=2*Math.PI*73,ring=el('div',null,'hhring');
-  ring.innerHTML='<svg width="170" height="170" viewBox="0 0 170 170"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#3ee8a6"/><stop offset="1" stop-color="#8af7d3"/></linearGradient></defs><circle cx="85" cy="85" r="73" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"/>'+(sc!=null?'<circle cx="85" cy="85" r="73" fill="none" stroke="url(#hg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*sc/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 85 85)"/>':'')+'</svg>';
-  const v=el('div',null,'hhv');v.append(el('b',sc!=null?String(sc):'\u2013'),el('span','Discipline score'));ring.append(v);box.append(ring);
+  const HR=H.slice(0,3).map(h=>{const r=habRes(h.key,all).slice(-8);return r.length>=3?{k:h.key,p:Math.round(r.filter(Boolean).length/r.length*100)}:null;}).filter(Boolean);
+  if(HR.length){let sv='<svg width="170" height="170" viewBox="0 0 170 170">';[75,55,35].forEach((r,ix)=>{if(!HR[ix])return;const c=kc(HR[ix].p),C=2*Math.PI*r;sv+='<circle cx="85" cy="85" r="'+r+'" fill="none" stroke="'+c+'" stroke-opacity=".16" stroke-width="14"/><circle cx="85" cy="85" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+(C*HR[ix].p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 85 85)" style="filter:drop-shadow(0 0 5px '+c+'88)"/>';});ring.innerHTML=sv+'</svg>';}
+  else{  ring.innerHTML='<svg width="170" height="170" viewBox="0 0 170 170"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#3ee8a6"/><stop offset="1" stop-color="#8af7d3"/></linearGradient></defs><circle cx="85" cy="85" r="73" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"/>'+(sc!=null?'<circle cx="85" cy="85" r="73" fill="none" stroke="url(#hg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*sc/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 85 85)"/>':'')+'</svg>';}
+  if(!HR.length){const v=el('div',null,'hhv');v.append(el('b',sc!=null?String(sc):'\u2013'),el('span','Discipline score'));ring.append(v);}box.append(ring);
+  if(HR.length){const lg=el('div',null,'hhleg');HR.forEach(x=>{const i2=el('i');i2.style.background=kc(x.p);const sp=el('span');sp.append(i2,document.createTextNode(HSN[x.k]+' '+x.p+'%'));lg.append(sp);});box.append(lg);const sb=el('div',null,'hhsc');sb.append(el('b',sc!=null?String(sc):'\u2013'),el('span','Discipline score'));box.append(sb);}
   const p=el('p',null,'hhp');
   if(R&&R.delta!=null&&R.delta!==0){p.append(document.createTextNode(R.delta>0?'Up ':'Down '),el('em',Math.abs(R.delta)+' points'),document.createTextNode(R.delta>0?' from last week. Keep going.':' from last week. A fresh week starts today.'));}
   else if(R)p.textContent='Steady week. Steady wins.';else p.textContent='Your score appears after 5 trades in a week.';
@@ -1632,12 +1654,18 @@ function renderHcards(){
   const H=(META.habits||[]).filter(h=>HB[h.key]);
   box.append(el('div','My habits','hlab'));
   if(!H.length){const c=el('div',null,'hcd empty');c.append(el('b','Pick the habit you want to work on'),el('p','We looked at your trades and found where to start.'));const b=el('button','See my habits','hbtn');b.type='button';b.onclick=openHabPage;c.append(b);box.append(c);}
-  H.forEach(h=>{
-    const def=HB[h.key],S=habitStats(h.key,h.since,all),res=habRes(h.key,all).slice(-8),k=res.filter(Boolean).length,good=res.length<3||k/res.length>=0.75;
-    const c=el('div',null,'hcd '+(good?'g':'a')),big=el('div',null,'hbig');big.append(el('b',String(S.streak)),el('span',S.streak===1?'DAY IN A ROW':'DAYS IN A ROW'));
-    c.append(big,el('h3',HNAME[h.key]||h.key),el('p',res.length>=3?'Kept '+k+' of your last '+res.length+(def.day?' days':' trades'):'Builds as you trade'));
-    const nx=MILES.find(m=>m>S.streak)||66,pips=el('div',null,'hpips');for(let i=0;i<10;i++)pips.append(el('i',null,i<Math.round(S.streak/nx*10)?'f':''));
-    c.append(pips,el('div','Next reward at '+nx+' days','hsub'));box.append(c);});
+  {const FX={},lst=HKEYS.filter(k=>{FX[k]=habFacts(k,all);return FX[k];}).sort((x,y)=>FX[y].b/FX[y].n-FX[x].b/FX[x].n);
+   let NN=[];try{NN=gNumbers(all,FX,lst);}catch(e){}
+   if(NN.length){const cp=el('div','Your numbers','hlab'),g=el('div',null,'grnum');NN.forEach(n=>{const d=el('div'),lb=el('em',n.lab||''),bg=el('b',n.big);d.style.setProperty('--nc',n.c);bg.style.color=n.c;lb.style.color=n.c;d.append(lb,bg,el('span',n.cap));g.append(d);});box.insertBefore(g,box.firstChild);box.insertBefore(cp,g);}}
+  const rows=el('div',null,'grlist');
+  H.forEach(h=>{const k=h.key,F=habFacts(k,all),S=habitStats(k,h.since,all);
+    const nn=F?F.n:habRes(k,all).length,bb=F?F.b:0,kp=nn?Math.round(100-bb/nn*100):100,c=kc(kp);
+    const r=el('div',null,'grrow'),ic=el('span');ic.innerHTML='<svg width="54" height="54" viewBox="0 0 54 54">'+arcSvg(27,27,21,kp,c,7)+'</svg>';
+    const t=el('div',null,'grt');t.append(el('b',HNAME[k]||k));const sl=el('span',bb?'Broke it '+bb+' times out of '+nn:'Kept it every time');sl.style.color=c;t.append(sl);
+    if(F)t.append(el('div',F.ex,'grex'));
+    const nx=MILES.find(m=>m>S.streak)||66;t.append(el('div','🔥 '+S.streak+(S.streak===1?' day':' days')+' in a row · next reward at '+nx+' days','grstreak'));
+    const pc=el('span',kp+'%','grpc');pc.style.color=c;r.append(ic,t,pc);rows.append(r);});
+  if(H.length)box.append(rows);
   const more=el('button','See all my habits \u203a','hall');more.type='button';more.onclick=openHabPage;box.append(more);
   const byDay={};all.forEach(t=>(byDay[t.day]=byDay[t.day]||[]).push(t));const idx=new Map(all.map((t,i)=>[t,i]));
   const clean=d=>byDay[d].length<=myT().perDay&&!byDay[d].some(t=>HABITS.some(h=>h.broke(t,all[idx.get(t)-1])));
