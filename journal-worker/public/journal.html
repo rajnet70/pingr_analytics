@@ -2490,10 +2490,12 @@ function auditCalc(ts){
   const all=ts.filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
   const n=all.length;if(!n)return{n:0};
   const med=a=>{a=a.slice().sort((x,y)=>x-y);const k=a.length;return k%2?a[(k-1)/2]:(a[k/2-1]+a[k/2])/2;};
-  const gaps=[];all.forEach((t,i)=>{const p=all[i-1];if(p&&p.net<=0){const g=gapMin(p,t);if(g>=0&&g<=1440)gaps.push(g);}});
+  // same ruler as the app (myT): waiting time from your last 120 trades, busy day from your last 30 trading days
+  const gaps=[];const w120=all.slice(-120);w120.forEach((t,i)=>{const p=w120[i-1];if(p&&p.net<=0){const g=gapMin(p,t);if(g>=0&&g<=1440)gaps.push(g);}});
   const wait=gaps.length>=8?Math.min(30,Math.max(2,Math.round(med(gaps)*0.5))):15;
   const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));
-  const dn=Object.keys(byD).map(d=>byD[d].length);
+  const byR={};all.slice(-200).forEach(t=>byR[t.day]=(byR[t.day]||0)+1);
+  const dn=Object.keys(byR).sort().slice(-30).map(d=>byR[d]);
   const perDay=dn.length>=5?Math.max(3,Math.ceil(med(dn)*1.5)):8;
   const H={Patience:{k:'Patience',n:0,b:0,bad:[]},Size:{k:'Size',n:0,b:0,bad:[]},Pacing:{k:'Pacing',n:0,b:0,bad:[]}};
   all.forEach((t,i)=>{const p=all[i-1];if(!p||p.net>0)return;const g=gapMin(p,t);
