@@ -162,6 +162,23 @@ body{background:radial-gradient(130% 30% at 50% -4%,#0b3a2c 0%,#030608 60%)!impo
 .gcard{background:#0d1217!important;border:1px solid #ffffff14!important}.gstep .gm.w{background:#ffffff10!important;color:#8fa3b8!important;border:1.5px solid #ffffff33!important}
 .ghero .gcap,.ghero p,.gnote,.gstep span{color:#8fa3b8!important}.gbar i{background:#32e08c!important}.gbar{background:#ffffff12!important}
 #wrc{display:none!important}#gate .brand .tag{font-size:11.5px}
+/* ---- Trade Audit (free glimpse) ---- */
+#aud{position:fixed;inset:0;z-index:62;background:radial-gradient(circle at 50% 18%,#0e2a2a 0%,var(--bg) 60%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}#aud[hidden]{display:none}
+.audin{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:14px;text-align:center}
+.audtop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute)}.audtop button{width:44px;height:44px;border-radius:12px}.audtop i{width:44px}
+.audhero{border-radius:22px;padding:22px 16px 18px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--accent) 16%,var(--panel)),var(--panel) 72%);border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line))}
+.audch{width:104px;height:104px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:62px;line-height:1;background:var(--bg);border:2px solid color-mix(in srgb,var(--accent) 40%,var(--line))}
+.audhero small.k{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.audhero h2{margin:2px 0 6px;font-size:27px;text-transform:none;letter-spacing:0;color:var(--fg)}.audhero p{margin:0;color:var(--mute);font-size:15px}
+.audsc{position:relative;width:150px;height:150px;margin:16px auto 6px}.audsc svg{display:block}.audsc div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.audsc b{font:700 44px/1 var(--mono)}.audsc span{font-size:12px;color:var(--mute);margin-top:4px}
+.audbase{font-size:13px;color:var(--mute)}.audchip{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:99px;background:var(--infobg);border:1px solid var(--line);font-size:12px;color:var(--fg)}
+.audbox{border-radius:18px;padding:14px;background:var(--panel);border:1px solid var(--line);text-align:left}.audbox h3{margin:0 0 8px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--mute)}
+.audh{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 10px;align-items:center;margin-bottom:10px}.audh:last-child{margin-bottom:0}.audh b{font-size:14px}.audh em{font:700 15px var(--mono);font-style:normal;text-align:right}.audh i{grid-column:1/3;display:block;height:9px;border-radius:9px;background:var(--infobg);overflow:hidden}.audh u{display:block;height:100%;border-radius:9px;text-decoration:none}
+.audleak b{display:block;font-size:17px;line-height:1.35}.audleak span{display:block;margin-top:4px;color:var(--mute);font-size:14px}
+.audlock{position:relative;border-radius:18px;padding:16px 14px;background:var(--panel);border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));text-align:center}.audlock .tax{font:700 38px/1.1 var(--mono);filter:blur(7px);user-select:none;margin:6px 0}.audlock h3{margin:0;font-size:16px;text-transform:none;letter-spacing:0}.audlock p{margin:4px 0 10px;color:var(--mute);font-size:14px}.audlock ul{list-style:none;margin:0 0 12px;padding:0;text-align:left;font-size:14px;display:grid;gap:6px}.audlock li:before{content:"\1F512  ";font-size:12px}
+.audlock button{width:100%;min-height:46px;border-radius:14px}.audnote{font-size:13px;color:var(--mute)}.audsmall{font-size:12px;color:var(--mute)}
+.audbtns{display:grid;gap:8px}.audbtns button{min-height:48px;border-radius:14px;font-size:15px}
+#audcard{margin-bottom:12px}#audcard .acd{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}#audcard .acd i{font-style:normal;font-size:30px}#audcard .acd div{flex:1;min-width:0}#audcard .acd b{display:block;font-size:15px}#audcard .acd span{font-size:13px;color:var(--mute)}#audcard .acd button{min-height:40px;border-radius:12px;padding:0 14px}
+.welbtn{width:100%;min-height:50px;border-radius:14px;font-size:16px}
 </style>
 <!-- rebuild 6 Dec 2026: retrigger Cloudflare build -->
 </head><body>
@@ -498,6 +515,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
  <div class="msg" id="msg"></div>
  <details class="cs" id="acctwrap" data-k="acct" data-t="home" open hidden><summary>Live account</summary><section class="panel" id="acct" data-t="home"><div id="livecard"></div><div class="tiles" id="acctiles"></div><div id="balchart"></div><div class="msg" id="acctmsg" style="margin-top:8px"></div></section></details>
  <section id="wrc" data-t="home" hidden></section>
+ <section id="audcard" data-t="home"></section>
  <section id="hero" data-t="home" hidden></section>
  <section id="hcards" data-t="home" hidden></section>
  <div id="coachsays" data-t="home" hidden></div>
@@ -551,6 +569,11 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
   <div class="msg" id="apimsg" style="margin-top:8px"></div>
   <div id="apipos" style="margin-top:8px"></div>
  </details>
+ <details class="panel" id="aud0"><summary style="cursor:pointer;font-weight:600">Trade Audit (preview)</summary>
+  <div class="sub" style="margin:8px 0">See your trader type and where your habits slip, from your own trade history. Nothing is saved.</div>
+  <div class="row"><button class="primary" id="audmine">Audit my trades</button><button id="audup">Audit a CSV file</button><input type="file" id="audfile" accept=".csv,.zip,text/csv,application/zip" multiple hidden></div>
+  <div class="msg" id="audmsg" style="margin-top:8px"></div>
+ </details>
  <details class="panel" id="upl"><summary style="cursor:pointer;font-weight:600">Upload trading history (no key needed)</summary>
   <div class="sub" style="margin:8px 0">Download your trade history from Binance and upload it here. At least one week of trades. A CSV or a zip both work.</div>
   <div class="row"><button class="primary" id="upbtn">Upload a file</button><input type="file" id="upfile" accept=".csv,.zip,text/csv,application/zip" multiple hidden></div>
@@ -579,6 +602,7 @@ h1{font-family:var(--sans);font-weight:700;font-size:20px}
 <div class="rdyc"><div class="rdyo"><div class="rdyi" id="rdyb"><b id="rdyp">Breathe in</b><span id="rdys">4 seconds</span></div></div></div><div class="rdyl" id="rdyl"></div>
 <div class="rdyk"><label><input type="checkbox"> I'm rested enough to trade</label><label><input type="checkbox"> I know my entry and my stop</label><label><input type="checkbox"> My size is in my calm band (40 to 80 USDT)</label></div>
 <button type="button" class="primary" id="rdyok" disabled>I'm ready</button><button type="button" id="rdysk" class="rdyskip">Skip for now</button><div class="msg" style="text-align:center">Coach never blocks a trade. Not advice, not therapy.</div></div></div>
+<div id="aud" hidden role="dialog" aria-modal="true" aria-label="Trade Audit"></div>
 <script>
 // ---- pure logic: parsing, grouping, stats, feedback ----
 // ---- plan, signal, badges ----
@@ -2231,7 +2255,9 @@ async function runScan(first){
   const newp=META.seenPat?pats.filter(p=>!META.seenPat.includes(p.k)&&!HH.includes(p.k)):[];
   META.seenPat=keys;META.lastScan=pkNow();saveMetaSoon();
   SCANRES=first?null:{n,w:nW,l:nL,synced,newp:newp.length};
-  if(first){render();gResults();return;}
+  if(first){render();let AR=null;try{AR=auditCalc(allTrades());}catch(e){}
+    if(AR&&AR.n>=AUD_MIN&&AR.score!=null){auditShow(AR,'flow',gResults);return;}
+    gResults();return;}
   gHide();render();showScanRes();
 }
 function habFacts(key,all){
@@ -2453,6 +2479,103 @@ boot();
   document.getElementById('rdyok').onclick=()=>{try{META.calm=META.calm||[];const dk=todayKey();if(META.calm.indexOf(dk)<0){META.calm.push(dk);saveMetaSoon();}}catch(e){}close();try{render();}catch(e){}try{setMsg('Good. Trade your plan. Coach is with you. 🫁');}catch(e){}};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!R.hidden)close();});
 })();
+// ---- Trade Audit: free glimpse (reads any list of trades; saves nothing) ----
+const AUD_MIN=30;
+const AUDT={
+ Patience:{emo:'🐂',name:'Revenge Rusher',tag:'After a loss, you jump right back in. Big heart, hot head.'},
+ Pacing:{emo:'🐙',name:'Spam Clicker',tag:'Some days you click and click and click. Let us slow it down.'},
+ Size:{emo:'🐹',name:'Size Flexer',tag:'After a loss, your size goes up. Gym arms, shaky hands.'},
+ Calm:{emo:'🐢',name:'The Calm One',tag:'Steady and patient. Your habits are strong.'}};
+function auditCalc(ts){
+  const all=ts.filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
+  const n=all.length;if(!n)return{n:0};
+  const med=a=>{a=a.slice().sort((x,y)=>x-y);const k=a.length;return k%2?a[(k-1)/2]:(a[k/2-1]+a[k/2])/2;};
+  const gaps=[];all.forEach((t,i)=>{const p=all[i-1];if(p&&p.net<=0){const g=gapMin(p,t);if(g>=0&&g<=1440)gaps.push(g);}});
+  const wait=gaps.length>=8?Math.min(30,Math.max(2,Math.round(med(gaps)*0.5))):15;
+  const byD={};all.forEach(t=>(byD[t.day]=byD[t.day]||[]).push(t));
+  const dn=Object.keys(byD).map(d=>byD[d].length);
+  const perDay=dn.length>=5?Math.max(3,Math.ceil(med(dn)*1.5)):8;
+  const H={Patience:{k:'Patience',n:0,b:0,bad:[]},Size:{k:'Size',n:0,b:0,bad:[]},Pacing:{k:'Pacing',n:0,b:0,bad:[]}};
+  all.forEach((t,i)=>{const p=all[i-1];if(!p||p.net>0)return;const g=gapMin(p,t);
+    if(g>=0&&g<=1440){H.Patience.n++;if(g<wait){H.Patience.b++;H.Patience.bad.push(t);}}
+    if(g>=0&&g<=180&&p.entryAmt>0&&t.entryAmt!=null){H.Size.n++;if(sizedUp(t,p)){H.Size.b++;H.Size.bad.push(t);}}});
+  Object.keys(byD).forEach(d=>{H.Pacing.n++;if(byD[d].length>perDay){H.Pacing.b++;byD[d].slice(perDay).forEach(t=>H.Pacing.bad.push(t));}});
+  const parts=[];let wsum=0,wsc=0,capped=false,minKept=101;
+  Object.values(H).forEach(h=>{if(h.n<3)return;const K=h.n-h.b,p=K/(K+2*h.b)*100,plain=Math.round(K/h.n*100);
+    h.p=p;h.plain=plain;h.cost=h.bad.reduce((s,t)=>s+(t.net<0?-t.net:0),0);parts.push(h);wsum++;wsc+=p;if(plain<minKept)minKept=plain;});
+  const seen=new Set();let tax=0;parts.forEach(h=>h.bad.forEach(t=>{if(!seen.has(t)){seen.add(t);if(t.net<0)tax+=-t.net;}}));
+  let score=parts.length?Math.round(wsc/wsum):null;if(score!=null&&minKept<70&&score>75){score=75;capped=true;}
+  parts.sort((a,b)=>a.p-b.p);
+  const weak=parts[0]||null,type=weak&&weak.plain<85?weak.k:'Calm';
+  return{n,first:all[0].day,last:all[n-1].day,wait,perDay,parts,score,capped,weak,type,tax,taxN:seen.size};
+}
+function auditClose(){const A=$('aud');if(A)A.hidden=true;document.body.style.overflow='';}
+function auditFmtDay(d){try{return new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});}catch(e){return d;}}
+function auditShow(r,src,cont){
+  const A=$('aud');if(!A)return;A.textContent='';A.hidden=false;document.body.style.overflow='hidden';A.scrollTop=0;
+  const w=el('div',null,'audin'),top=el('div',null,'audtop'),x=el('button','✕');x.type='button';x.setAttribute('aria-label','Close');x.onclick=auditClose;
+  top.append(x,el('span','Trade Audit'),el('i'));w.append(top);A.append(w);
+  if(!r||r.n<AUD_MIN||r.score==null){
+    const b=el('div',null,'audbox');b.append(el('h3','Not enough trades yet'),el('div','We need at least '+AUD_MIN+' closed trades for a fair read. '+(r&&r.n?'This file has '+r.n+'.':'We found none.')+' Add more history and try again. A small sample can fool anyone.'));
+    w.append(b);if(src==='flow'){const c=el('button','Continue','primary welbtn');c.type='button';c.onclick=()=>{auditClose();cont&&cont();};w.append(c);}return;}
+  const T=AUDT[r.type],hero=el('div',null,'audhero'),ch=el('div',T.emo,'audch');
+  hero.append(ch,el('small','You are a','k'),el('h2',T.name),el('p',T.tag));
+  const sc=r.score,C=2*Math.PI*62,col=kc(sc),ring=el('div',null,'audsc');
+  ring.innerHTML='<svg width="150" height="150" viewBox="0 0 150 150">'+arcSvg(75,75,62,sc,col,12)+'</svg>';
+  const mid=el('div');mid.append(el('b',String(sc)),el('span','Discipline score'));ring.append(mid);hero.append(ring);
+  hero.append(el('div','Based on '+r.n+' trades · '+auditFmtDay(r.first)+' to '+auditFmtDay(r.last),'audbase'));
+  hero.append(el('span',r.n<60?'Early read':r.n<150?'Solid read':'Strong read','audchip'));
+  w.append(hero);
+  const hb=el('div',null,'audbox');hb.append(el('h3','Your habits'));
+  r.parts.forEach(h=>{const row=el('div',null,'audh'),c=kc(h.plain);row.append(el('b',HNAME[h.k]),el('em',h.plain+'%'));row.lastChild.style.color=c;
+    const tr=el('i'),u=el('u');u.style.width=h.plain+'%';u.style.background=c;tr.append(u);row.append(tr);hb.append(row);});
+  w.append(hb);
+  const wk=r.weak,lk=el('div',null,'audbox audleak');lk.append(el('h3','Your biggest leak'));
+  if(wk&&wk.b>0&&wk.plain<85){
+    const L={Patience:'You jumped back in too fast after a loss '+wk.b+' of '+wk.n+' times.',Size:'You bet bigger after a loss '+wk.b+' of '+wk.n+' times.',Pacing:'You went over '+r.perDay+' trades on '+wk.b+' of '+wk.n+' days.'}[wk.k];
+    lk.append(el('b',L),el('span','That is the habit to fix first. The next page shows what it cost you.'));}
+  else lk.append(el('b','No big leak. Nice.'),el('span','Your habits are steady. The full audit shows how to keep it that way.'));
+  w.append(lk);
+  const lo=el('div',null,'audlock');lo.append(el('h3','Your Discipline Tax'),el('div','$•••','tax'),el('p','What these slips really cost you.'));
+  const ul=el('ul');['Fix this first','One page for each habit, with charts','Your best and worst hours','Your 66-day plan'].forEach(t=>ul.append(el('li',t)));lo.append(ul);
+  const ub=el('button','Unlock my full audit','primary');ub.type='button';const um=el('div',null,'audsmall');
+  ub.onclick=()=>{um.textContent='Unlock opens when the beta starts. Thanks for tapping!';};lo.append(ub,um);w.append(lo);
+  if(src==='csv'||(src==='flow'&&!apiReady()))w.append(el('div','This read uses 3 habits from your file. Connect Binance (read-only) for the full 5-habit audit.','audnote'));
+  else if(src!=='flow')w.append(el('div','Based on the trades saved in this app.','audnote'));
+  const bs=el('div',null,'audbtns');
+  if(src==='flow'){const c=el('button','See my habits','primary');c.type='button';c.onclick=()=>{auditClose();cont&&cont();};bs.append(c);}
+  else if(src==='csv'&&AUD_FILLS){const sv=el('button','Save these trades and open my app','primary');sv.type='button';
+    sv.onclick=async()=>{sv.disabled=true;sv.textContent='Saving\u2026';try{FILLS={...FILLS,...AUD_FILLS};await store.saveFills(FILLS);fillRange();render();auditClose();setTab('home');}catch(e){sv.disabled=false;sv.textContent='Could not save. Try again';}};
+    const nb=el('button','Close without saving');nb.type='button';nb.onclick=auditClose;bs.append(sv,nb);}
+  else{const nb=el('button','Back to my app','primary');nb.type='button';nb.onclick=auditClose;bs.append(nb);}
+  w.append(bs);
+}
+let AUD_FILLS=null;
+async function auditFromFiles(files){
+  const m=$('audmsg');const say=(t,e)=>{if(m){m.textContent=t||'';m.className='msg'+(e?' err':'');}};
+  say('Reading…');
+  try{const fills={};
+    for(const f of files){const texts=[];
+      if(/\.zip$/i.test(f.name)){if(typeof JSZip==='undefined')throw new Error('Zip support did not load. Unzip the file and upload the CSV.');
+        const z=await JSZip.loadAsync(await f.arrayBuffer());const names=Object.keys(z.files).filter(n=>/\.csv$/i.test(n)&&!z.files[n].dir);
+        if(!names.length)throw new Error('No CSV found inside that zip.');for(const n of names)texts.push(await z.files[n].async('string'));}
+      else texts.push(await f.text());
+      texts.flatMap(parseCSV).forEach(r=>{fills[r.id]=r;});}
+    AUD_FILLS=fills;const r=auditCalc(groupTrades(Object.values(fills)));say('');auditShow(r,'csv');
+  }catch(e){say(e.message||'Could not read that file.',1);}
+}
+(function(){const a=$('audmine'),u=$('audup'),f=$('audfile');if(!a||!u||!f)return;
+  a.onclick=()=>{const m=$('audmsg');if(m){m.textContent='';m.className='msg';}try{auditShow(auditCalc(allTrades()),'app');}catch(e){if(m){m.textContent='Could not run the audit: '+e.message;m.className='msg err';}}};
+  u.onclick=()=>f.click();f.onchange=()=>{if(f.files&&f.files.length)auditFromFiles([...f.files]);f.value='';};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('aud')&&!$('aud').hidden)auditClose();});})();
+// ---- Home card ----
+function audCardInit(){
+  const c=$('audcard');if(!c)return;c.textContent='';
+  const d=el('div',null,'acd'),t=el('div');t.append(el('b','Your Trade Audit'),el('span','Your trader type, score and biggest leak.'));
+  const b=el('button','Open','primary');b.type='button';b.onclick=()=>{try{auditShow(auditCalc(allTrades()),'app');}catch(e){}};
+  d.append(el('i','🐢'),t,b);c.append(d);
+}
+try{audCardInit();}catch(e){}
 try{initColl();}catch(e){}
 </script>
 
