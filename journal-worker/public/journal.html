@@ -2483,9 +2483,9 @@ boot();
 const AUD_MIN=30;
 const AUDT={
  Patience:{emo:'🐂',name:'Revenge Rusher',tag:'After a loss, you jump right back in. Big heart, hot head.'},
- Pacing:{emo:'🐙',name:'Spam Clicker',tag:'Some days you click and click and click. Let us slow it down.'},
+ Pacing:{emo:'🐙',name:'Octo-Trader',tag:'Eight arms, all busy. You keep clicking long after you planned to stop.'},
  Size:{emo:'🐹',name:'Size Flexer',tag:'After a loss, your size goes up. Gym arms, shaky hands.'},
- Calm:{emo:'🐢',name:'The Calm One',tag:'Steady and patient. Your habits are strong.'}};
+ Calm:{emo:'🐢',name:'The Calm One',tag:'Steady and patient. Not one slip in your history.'}};
 function auditCalc(ts){
   const all=ts.filter(t=>!t.openPos&&t.close).sort((a,b)=>ms(a.open)-ms(b.open));
   const n=all.length;if(!n)return{n:0};
@@ -2508,7 +2508,7 @@ function auditCalc(ts){
   const seen=new Set();let tax=0;parts.forEach(h=>h.bad.forEach(t=>{if(!seen.has(t)){seen.add(t);if(t.net<0)tax+=-t.net;}}));
   let score=parts.length?Math.round(wsc/wsum):null;if(score!=null&&minKept<70&&score>75){score=75;capped=true;}
   parts.sort((a,b)=>a.p-b.p);
-  const weak=parts[0]||null,type=weak&&weak.plain<85?weak.k:'Calm';
+  const weak=parts[0]||null,type=weak?(weak.b>0?weak.k:'Calm'):null; // Calm One only when there is not a single slip
   return{n,first:all[0].day,last:all[n-1].day,wait,perDay,parts,score,capped,weak,type,tax,taxN:seen.size};
 }
 function auditClose(){const A=$('aud');if(A)A.hidden=true;document.body.style.overflow='';}
@@ -2517,7 +2517,7 @@ function auditShow(r,src,cont){
   const A=$('aud');if(!A)return;A.textContent='';A.hidden=false;document.body.style.overflow='hidden';A.scrollTop=0;
   const w=el('div',null,'audin'),top=el('div',null,'audtop'),x=el('button','✕');x.type='button';x.setAttribute('aria-label','Close');x.onclick=auditClose;
   top.append(x,el('span','Trade Audit'),el('i'));w.append(top);A.append(w);
-  if(!r||r.n<AUD_MIN||r.score==null){
+  if(!r||r.n<AUD_MIN||r.score==null||!r.type){
     const b=el('div',null,'audbox');b.append(el('h3','Not enough trades yet'),el('div','We need at least '+AUD_MIN+' closed trades for a fair read. '+(r&&r.n?'This file has '+r.n+'.':'We found none.')+' Add more history and try again. A small sample can fool anyone.'));
     w.append(b);if(src==='flow'){const c=el('button','Continue','primary welbtn');c.type='button';c.onclick=()=>{auditClose();cont&&cont();};w.append(c);}return;}
   const T=AUDT[r.type],hero=el('div',null,'audhero'),ch=el('div',T.emo,'audch');
@@ -2528,22 +2528,17 @@ function auditShow(r,src,cont){
   hero.append(el('div','Based on '+r.n+' trades · '+auditFmtDay(r.first)+' to '+auditFmtDay(r.last),'audbase'));
   hero.append(el('span',r.n<60?'Early read':r.n<150?'Solid read':'Strong read','audchip'));
   w.append(hero);
-  const hb=el('div',null,'audbox');hb.append(el('h3','Your habits'));
-  r.parts.forEach(h=>{const row=el('div',null,'audh'),c=kc(h.plain);row.append(el('b',HNAME[h.k]),el('em',h.plain+'%'));row.lastChild.style.color=c;
-    const tr=el('i'),u=el('u');u.style.width=h.plain+'%';u.style.background=c;tr.append(u);row.append(tr);hb.append(row);});
-  w.append(hb);
   const wk=r.weak,lk=el('div',null,'audbox audleak');lk.append(el('h3','Your biggest leak'));
-  if(wk&&wk.b>0&&wk.plain<85){
+  if(wk&&wk.b>0){
     const L={Patience:'You jumped back in too fast after a loss '+wk.b+' of '+wk.n+' times.',Size:'You bet bigger after a loss '+wk.b+' of '+wk.n+' times.',Pacing:'You went over '+r.perDay+' trades on '+wk.b+' of '+wk.n+' days.'}[wk.k];
-    lk.append(el('b',L),el('span','That is the habit to fix first. The next page shows what it cost you.'));}
-  else lk.append(el('b','No big leak. Nice.'),el('span','Your habits are steady. The full audit shows how to keep it that way.'));
+    if(wk.plain<85)lk.append(el('b',L),el('span','That is the habit to fix first. The next page shows what it cost you.'));
+    else lk.append(el('b',L),el('span','Your weakest habit, but still strong. The full audit shows what it cost you.'));}
+  else lk.append(el('b','No slips found. Nice.'),el('span','The full audit shows how to keep it that way.'));
   w.append(lk);
   const lo=el('div',null,'audlock');lo.append(el('h3','Your Discipline Tax'),el('div','$•••','tax'),el('p','What these slips really cost you.'));
   const ul=el('ul');['Fix this first','One page for each habit, with charts','Your best and worst hours','Your 66-day plan'].forEach(t=>ul.append(el('li',t)));lo.append(ul);
   const ub=el('button','Unlock my full audit','primary');ub.type='button';const um=el('div',null,'audsmall');
   ub.onclick=()=>{um.textContent='Unlock opens when the beta starts. Thanks for tapping!';};lo.append(ub,um);w.append(lo);
-  if(src==='csv'||(src==='flow'&&!apiReady()))w.append(el('div','This read uses 3 habits from your file. Connect Binance (read-only) for the full 5-habit audit.','audnote'));
-  else if(src!=='flow')w.append(el('div','Based on the trades saved in this app.','audnote'));
   const bs=el('div',null,'audbtns');
   if(src==='flow'){const c=el('button','See my habits','primary');c.type='button';c.onclick=()=>{auditClose();cont&&cont();};bs.append(c);}
   else if(src==='csv'&&AUD_FILLS){const sv=el('button','Save these trades and open my app','primary');sv.type='button';
