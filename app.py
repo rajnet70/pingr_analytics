@@ -724,7 +724,7 @@ st.sidebar.markdown(
     '<div class="sidebar-brand"><div class="pingr-radar"></div><div class="pingr-wordmark">pingr</div><div class="sidebar-analytics">Analytics</div></div>',
     unsafe_allow_html=True
 )
-page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Gate & Shadow", "Missed Movers", "Findings", "Scanner", "Alerts", "Logs"]
+page_options = ["Overview", "Patterns", "Config Lab", "Tuning", "Insights", "Gate & Shadow", "Missed Movers", "Findings", "Scanner", "Alerts", "Paper Trades", "Logs"]
 active_page = st.sidebar.radio("NAVIGATION", page_options, label_visibility="collapsed", key="pingr_nav_v2")
 scope_label = "All days · accumulated" if scope_day is None else scope_day.strftime("%a %d %b %Y")
 st.markdown(
@@ -2168,6 +2168,67 @@ elif active_page == "Alerts":
             st.caption("Showing the newest 300.")
 
 # =========================================================================
+elif active_page == "Paper Trades":
+    page_head("07 / PAPER TRADES", "Practice trades (no real money)",
+              f"{scope_label} · the scanner pretends to buy fallers and Pullbacks. $1 of your money at 5x = a $5 position. Newest first.")
+    _pt = generic_rec[generic_rec["event_type"].astype(str).str.startswith("paper_trade_")].copy() if (generic_rec is not None and not generic_rec.empty and "event_type" in generic_rec.columns) else pd.DataFrame()
+    def _pc(frame, name):
+        return frame[name] if name in frame.columns else pd.Series([None] * len(frame), index=frame.index)
+    if _pt.empty:
+        st.info("No paper trades in this view yet. They appear after the scanner saves its next log file to R2 (about every 2 hours).")
+    else:
+        _op = _pt[_pt["event_type"].eq("paper_trade_open")].copy()
+        _cl = _pt[_pt["event_type"].eq("paper_trade_close")].copy()
+        _cl["pnl_pct"] = pd.to_numeric(_pc(_cl, "diagnostic.pnl_pct"), errors="coerce")
+        _cl["pnl_usd"] = pd.to_numeric(_pc(_cl, "diagnostic.pnl_usd"), errors="coerce")
+        _closed_ids = set(_pc(_cl, "diagnostic.id").dropna().astype(str))
+        _open_now = _op[~_pc(_op, "diagnostic.id").astype(str).isin(_closed_ids)]
+        _n = int(_cl["pnl_pct"].notna().sum())
+        _w = int((_cl["pnl_pct"] > 0).sum())
+        _tot = float(_cl["pnl_usd"].sum()) if _n else 0.0
+        _avg = float(_cl["pnl_pct"].mean()) if _n else float("nan")
+        kpis_html([
+            ("●", "Trades finished", f"{_n}", "cyan"),
+            ("✓", "Winners", (f"{_w} of {_n} ({_w / _n * 100:.0f}%)" if _n else "—"), "green" if _n and _w / _n >= 0.4 else "red"),
+            ("$", "Total (on $5 positions)", f"{_tot:+.3f} $", "green" if _tot >= 0 else "red"),
+            ("%", "Average per trade", (f"{_avg:+.2f}%" if _n else "—"), "green" if (_n and _avg >= 0) else "red"),
+        ])
+        st.markdown("### Still open when the last file was saved")
+        if _open_now.empty:
+            st.caption("None.")
+        else:
+            _o = pd.DataFrame({
+                "Bought (PKT)": to_pkt(_pc(_open_now, "diagnostic.opened_at")).dt.strftime("%d %b %H:%M"),
+                "Coin": _pc(_open_now, "symbol"),
+                "Type": _pc(_open_now, "diagnostic.kind"),
+                "Bought at": pd.to_numeric(_pc(_open_now, "diagnostic.entry"), errors="coerce"),
+            }).sort_values("Bought (PKT)", ascending=False)
+            st.dataframe(_o, use_container_width=True, hide_index=True)
+        st.markdown("### Finished trades")
+        if _cl.empty:
+            st.caption("No finished trades yet.")
+        else:
+            _why = {"stop": "Stop hit", "check_not_up": "15 min check, not up", "trail": "Took profit (trailing)", "max_hold": "3 hour limit"}
+            _c = pd.DataFrame({
+                "Sold (PKT)": to_pkt(_pc(_cl, "diagnostic.closed_at")),
+                "Coin": _pc(_cl, "symbol"),
+                "Type": _pc(_cl, "diagnostic.kind"),
+                "Result %": _cl["pnl_pct"],
+                "Result $": _cl["pnl_usd"],
+                "Best point %": pd.to_numeric(_pc(_cl, "diagnostic.peak_pct"), errors="coerce"),
+                "Minutes held": pd.to_numeric(_pc(_cl, "diagnostic.minutes_held"), errors="coerce"),
+                "Why sold": _pc(_cl, "diagnostic.exit_reason").map(lambda v: _why.get(v, v)),
+            }).sort_values("Sold (PKT)", ascending=False)
+            _c["Sold (PKT)"] = _c["Sold (PKT)"].dt.strftime("%d %b %H:%M")
+            st.dataframe(_c.style.format({"Result %": "{:+.2f}", "Result $": "{:+.3f}", "Best point %": "{:+.2f}", "Minutes held": "{:.0f}"}, na_rep="—"),
+                         use_container_width=True, hide_index=True)
+            st.markdown("### By type and by reason")
+            _g = _c.groupby("Type").agg(Trades=("Result %", "size"), Average=("Result %", "mean"), Winners=("Result %", lambda r: int((r > 0).sum())), Total=("Result $", "sum")).reset_index()
+            st.dataframe(_g.style.format({"Average": "{:+.2f}", "Total": "{:+.3f}"}), use_container_width=True, hide_index=True)
+            _r = _c.groupby("Why sold").agg(Trades=("Result %", "size"), Average=("Result %", "mean")).reset_index()
+            st.dataframe(_r.style.format({"Average": "{:+.2f}"}), use_container_width=True, hide_index=True)
+        st.caption("Prices are the real Binance ask when bought and bid when sold, with 0.05% fee each way. The scanner saves logs to R2 about every 2 hours, so the newest trades can be missing. Small sample: do not judge on a few trades.")
+
 else:
     page_head("07 / LOGS", "Data health", "Is the archive fresh, and what was loaded.")
     if pd.notna(latest_time):
